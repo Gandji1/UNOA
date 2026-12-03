@@ -45,6 +45,7 @@ const theses = '0032_theses.sql';
 const doctorate = '0033_doctorate.sql';
 const companiesInternships = '0034_companies_internships.sql';
 const careersJobs = '0035_careers_jobs.sql';
+const b2b = '0036_b2b.sql';
 
 test('Socle PostgreSQL UNOA', async context => {
   const name = 'unoa_test_' + randomUUID().replaceAll('-', '');
@@ -99,7 +100,7 @@ test('Socle PostgreSQL UNOA', async context => {
       [campus, alpha],
     );
     const results = await Promise.all([migrate(database), migrate(database)]);
-    assert.deepEqual(results.flat(), [next, sessions, config, territories, organisation, catalogue, learning, sites, admissions, administration, notifications, local, students, templates, hierarchy, registration, development, governance, teachers, assessments, grades, externalExams, finance, credentials, shortCourses, cascade, roleScopes, roleLevels, unitsByHead, accountSpaces, theses, doctorate, companiesInternships, careersJobs]);
+    assert.deepEqual(results.flat(), [next, sessions, config, territories, organisation, catalogue, learning, sites, admissions, administration, notifications, local, students, templates, hierarchy, registration, development, governance, teachers, assessments, grades, externalExams, finance, credentials, shortCourses, cascade, roleScopes, roleLevels, unitsByHead, accountSpaces, theses, doctorate, companiesInternships, careersJobs, b2b]);
     assert.deepEqual(await migrate(database), []);
     assert.equal((await one('SELECT count(*)::int AS total FROM unoa.scope')).total, 4);
     assert.equal((await one('SELECT count(*)::int AS total FROM unoa.account')).total, 0);
@@ -196,11 +197,12 @@ test('Socle PostgreSQL UNOA', async context => {
     await copyMigration(doctorate);
     await copyMigration(companiesInternships);
     await copyMigration(careersJobs);
+    await copyMigration(b2b);
     const broken = join(directory, '0099_atomic.sql');
     await writeFile(broken, 'CREATE TABLE unoa.atomic_test (id int); SELECT 1 / 0;');
     await assert.rejects(migrate(database, directory), { code: '22012' });
     assert.equal((await one("SELECT to_regclass('unoa.atomic_test') AS relation")).relation, null);
-    assert.equal((await one('SELECT count(*)::int AS total FROM unoa_meta.migration')).total, 35);
+    assert.equal((await one('SELECT count(*)::int AS total FROM unoa_meta.migration')).total, 36);
     await writeFile(join(directory, initial), 'SELECT 1');
     await assert.rejects(migrate(database, directory), /Historique incohérent/);
 

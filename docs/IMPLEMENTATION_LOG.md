@@ -293,3 +293,9 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 
 - Migration 0035, `lib/careers`, `@unoa/domain/pdf`, API `/api/v1/car`, écrans `/offres`, `/carriere`, `/carriere/referentiel`, `/entreprise/recrutement`, modération et insertion dans l’administration des entreprises.
 - Preuves : unitaires 41/41, base 7/7, recette HTTP 22/22 (`careers.fixture.mjs`).
+
+## 2026-12-03 — Plan de finalisation ; lot 029 : services aux entreprises
+
+- `docs/PLAN_FINALISATION.md` : 16 lots restants (029 à 044) en six phases, portes de sortie du TDR §21, actions externes attendues.
+- Lot 029 : migration 0036, `lib/b2b`, API `/api/v1/b2b`, cinq écrans ; facture à lignes réutilisant numérotation, échéances et grand livre.
+- Preuves : base 7/7, recette HTTP 23/23 (`b2b.fixture.mjs`).

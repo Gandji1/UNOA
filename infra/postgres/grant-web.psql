@@ -372,4 +372,24 @@ GRANT INSERT (opportunity_id, account_id, consent_statement, snapshot, snapshot_
 GRANT INSERT (application_id, kind, filename, size_bytes, sha256, content), UPDATE (content, purged_at) ON unoa.job_application_document TO :"web_role";
 GRANT INSERT (application_id, state, note, actor_id) ON unoa.job_application_event TO :"web_role";
 GRANT INSERT (application_id, starts_at, duration_minutes, mode, place, created_by), UPDATE (state, confirmed_at, cancel_reason) ON unoa.interview TO :"web_role";
+-- 0036: services to companies.
+GRANT SELECT ON unoa.b2b_request, unoa.b2b_proposal, unoa.b2b_contract, unoa.b2b_invoice, unoa.b2b_participant, unoa.b2b_project, unoa.b2b_project_member, unoa.b2b_deliverable,
+      unoa.b2b_project_review, unoa.b2b_sponsorship, unoa.b2b_award, unoa.career_event, unoa.event_stand, unoa.event_registration, unoa.stand_contact TO :"web_role";
+GRANT INSERT (scope_id, company_id, kind, title, need, participants, desired_start, confidential, created_by), UPDATE (state) ON unoa.b2b_request TO :"web_role";
+GRANT INSERT (request_id, version, program, lines, currency, total_minor, max_participants, valid_until, sha256, author_id),
+      UPDATE (state, decided_by, decided_at, decision_note) ON unoa.b2b_proposal TO :"web_role";
+GRANT INSERT (request_id, proposal_id, company_id, scope_id, kind, title, terms, ip_clause, data_access, currency, total_minor, max_participants, session_id, starts_on, ends_on, sha256, created_by),
+      UPDATE (state, funding, funding_note, company_signed_by, company_signed_at, institution_signed_by, institution_signed_at) ON unoa.b2b_contract TO :"web_role";
+GRANT INSERT (invoice_id, contract_id) ON unoa.b2b_invoice TO :"web_role";
+GRANT INSERT (contract_id, account_id, enrollment_id, added_by), UPDATE (enrollment_id, accepted_at, declined_at) ON unoa.b2b_participant TO :"web_role";
+GRANT INSERT (contract_id, title, brief, confidential, supervisor_id, created_by), UPDATE (state) ON unoa.b2b_project TO :"web_role";
+GRANT INSERT (project_id, account_id, added_by) ON unoa.b2b_project_member TO :"web_role";
+GRANT INSERT (project_id, title, summary, url, submitted_by) ON unoa.b2b_deliverable TO :"web_role";
+GRANT INSERT (project_id, party, reviewer_id, rating, comment) ON unoa.b2b_project_review TO :"web_role";
+GRANT INSERT (company_id, scope_id, kind, title, criteria, currency, amount_minor, recorded_by), UPDATE (state, state_note, company_confirmed_by) ON unoa.b2b_sponsorship TO :"web_role";
+GRANT INSERT (sponsorship_id, account_id, amount_minor, reason, decided_by) ON unoa.b2b_award TO :"web_role";
+GRANT INSERT (scope_id, title, description, starts_at, ends_at, online, place, created_by), UPDATE (state) ON unoa.career_event TO :"web_role";
+GRANT INSERT (event_id, company_id, pitch, meeting_url, opportunities, created_by), UPDATE (state, decided_by) ON unoa.event_stand TO :"web_role";
+GRANT INSERT (event_id, account_id) ON unoa.event_registration TO :"web_role";
+GRANT INSERT (stand_id, account_id, message, consent_statement) ON unoa.stand_contact TO :"web_role";
 COMMIT;

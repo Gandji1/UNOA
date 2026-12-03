@@ -111,6 +111,14 @@ export const events: EventDefinition[] = [
     fr: { subject: 'Entretien proposé : {{title}}', body: 'Un entretien vous est proposé le {{date}}. Confirmez-le dans votre espace carrière.' }, en: { subject: 'Interview proposed: {{title}}', body: 'An interview is proposed on {{date}}. Confirm it in your career space.' } } },
   { code: 'job.application', module: 'JOB', variables: ['title'], sensitive: false, defaults: {
     fr: { subject: 'Nouvelle candidature : {{title}}', body: 'Une candidature a été déposée sur votre offre.' }, en: { subject: 'New application: {{title}}', body: 'An application was submitted for your opportunity.' } } },
+  { code: 'b2b.proposal', module: 'B2B', variables: ['title'], sensitive: false, defaults: {
+    fr: { subject: 'Proposition et devis : {{title}}', body: 'L’établissement a répondu à votre demande. Consultez la proposition dans votre espace entreprise.' }, en: { subject: 'Proposal and quote: {{title}}', body: 'The institution answered your request. See the proposal in your company space.' } } },
+  { code: 'b2b.contract', module: 'B2B', variables: ['title'], sensitive: false, defaults: {
+    fr: { subject: 'Convention à signer : {{title}}', body: 'La convention est prête. Lisez-la et signez-la dans votre espace entreprise.' }, en: { subject: 'Agreement to sign: {{title}}', body: 'The agreement is ready. Read and sign it in your company space.' } } },
+  { code: 'b2b.participant', module: 'B2B', variables: ['title', 'company'], sensitive: false, defaults: {
+    fr: { subject: 'Formation proposée par {{company}} : {{title}}', body: 'Votre employeur vous inscrit à une formation. Acceptez ou refusez le suivi par votre entreprise.' }, en: { subject: 'Training offered by {{company}}: {{title}}', body: 'Your employer enrols you in a training. Accept or decline follow-up by your company.' } } },
+  { code: 'b2b.award', module: 'B2B', variables: ['title', 'status'], sensitive: true, defaults: {
+    fr: { subject: '{{title}} : {{status}}', body: 'Consultez le détail dans votre espace.' }, en: { subject: '{{title}}: {{status}}', body: 'See the details in your space.' } } },
 ];
 
 // Generic wording sent outside the platform for a sensitive event.

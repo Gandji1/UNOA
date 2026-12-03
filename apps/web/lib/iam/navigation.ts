@@ -29,6 +29,7 @@ const administration: [string, NavItem][] = [
   ['stg.read', { href: '/administration/stages', label: 'Stages', icon: 'file' }],
   ['ent.read', { href: '/administration/entreprises', label: 'Entreprises partenaires', icon: 'landmark' }],
   ['catalog.write', { href: '/carriere/referentiel', label: 'Compétences', icon: 'key' }],
+  ['b2b.read', { href: '/administration/partenariats', label: 'Partenariats entreprises', icon: 'landmark' }],
   ['gov.read', { href: '/administration/gouvernance', label: 'Conseils et décisions', icon: 'landmark' }],
   ['site.read', { href: '/administration/site', label: 'Site public', icon: 'globe' }],
   ['territory.read', { href: '/administration/territoires', label: 'Pays et établissements', icon: 'map' }],
@@ -46,6 +47,7 @@ export const studioDescriptions: Record<string, string> = {
   '/administration/scolarite': 'Matricules, cohortes et groupes, inscriptions administratives et pédagogiques, statuts et dossiers.',
   '/administration/gouvernance': 'Conseils, membres et mandats, séances, ordres du jour, quorum, votes, décisions, procès-verbaux signés et publication.',
   '/administration/finances': 'Tarifs approuvés, factures et avoirs, échéances, remises et bourses, paiements confirmés par le prestataire, reçus, remboursements, rapprochement et exports.',
+  '/administration/partenariats': 'Formations sur mesure, missions d’innovation et recherche appliquée, devis, conventions, facturation, mécénat, bourses, forums et impact.',
   '/administration/stages': 'Modèles de convention approuvés, grilles d’évaluation, demandes, encadrement, conventions signées, validation et statistiques par territoire.',
   '/administration/entreprises': 'Vérification des entreprises partenaires, conventions de partenariat, signalements et activité des recruteurs.',
   '/administration/memoires': 'Règlement des soutenances, sujets, validation des projets, encadrement, contrôle d’intégrité, jurys, procès-verbaux et dépôts.',
@@ -106,7 +108,7 @@ export async function allowedCreations(actor: string) {
 const sections: { label: string; icon: string; hrefs: string[] }[] = [
   { label: 'Organisation', icon: 'map', hrefs: ['/administration/territoires', '/administration/structures', '/administration/gouvernance', '/administration/site'] },
   { label: 'Formations et cours', icon: 'book', hrefs: ['/administration/catalogue', '/administration/cours', '/administration/enseignants', '/administration/formations-courtes', '/administration/memoires', '/administration/doctorat', '/carriere/referentiel'] },
-  { label: 'Stages et entreprises', icon: 'landmark', hrefs: ['/administration/stages', '/administration/entreprises'] },
+  { label: 'Stages et entreprises', icon: 'landmark', hrefs: ['/administration/stages', '/administration/entreprises', '/administration/partenariats'] },
   { label: 'Étudiants', icon: 'cap', hrefs: ['/administration/admissions', '/administration/scolarite', '/administration/notes', '/administration/examens-nationaux', '/administration/documents', '/administration/finances'] },
   { label: 'Utilisateurs', icon: 'key', hrefs: ['/administration/acces'] },
   { label: 'Réglages', icon: 'sliders', hrefs: ['/administration/notifications', '/administration/parametres'] },
@@ -125,6 +127,7 @@ export const navigation = cache(async () => {
       { href: '/memoires', label: 'Mémoires publiés', icon: 'book' },
       { href: '/offres', label: 'Offres de stage et d’emploi', icon: 'file' },
       { href: '/entreprises', label: 'Entreprises partenaires', icon: 'landmark' },
+      { href: '/forums', label: 'Forums emplois', icon: 'user' },
       { href: '/verifier', label: 'Vérifier un document', icon: 'key' },
     ],
   }];
@@ -162,6 +165,8 @@ export const navigation = cache(async () => {
         [spaces.has('internship') || spaces.has('student'), { href: '/stages', label: 'Mes stages', icon: 'file' }],
         [spaces.has('company'), { href: '/entreprise', label: 'Mon entreprise', icon: 'landmark' }],
         [spaces.has('company'), { href: '/entreprise/recrutement', label: 'Recrutement', icon: 'user' }],
+        [spaces.has('company'), { href: '/entreprise/partenariats', label: 'Partenariats', icon: 'file' }],
+        [spaces.has('partnership'), { href: '/partenariats/mes', label: 'Mes partenariats', icon: 'file' }],
         [spaces.has('career') || spaces.has('student') || spaces.has('learning') || !staff, { href: '/carriere', label: 'Ma carrière', icon: 'cap' }],
         [spaces.has('councils'), { href: '/conseils', label: 'Mes conseils', icon: 'landmark' }],
       ];

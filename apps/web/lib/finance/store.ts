@@ -163,6 +163,27 @@ async function issueInvoice(store: Queryable, actor: string, institution: string
   return { id, number };
 }
 
+// Invoice built from agreed lines (B2B agreements): same numbering, single instalment, ledger and notification as any invoice.
+export async function issueLinesInvoice(store: Queryable, actor: string, scopeId: string, payer: string, currency: string,
+  lines: { label: string; quantity: number; unit_minor: number }[], dueOn: string, correlation: string) {
+  const institution = await institutionOf(store, scopeId);
+  await require(store, actor, institution, 'invoice');
+  ensure(lines.length >= 1 && lines.length <= 100, 400, 'Lignes de facture invalides');
+  const total = lines.reduce((sum, line) => sum + line.quantity * line.unit_minor, 0);
+  ensure(total > 0, 400, 'Montant invalide');
+  const id = randomUUID();
+  const number = await nextNumber(store, institution, 'FAC');
+  await store.query(`INSERT INTO unoa.invoice(id, institution_id, number, kind, account_id, currency, total_minor, issued_by) VALUES ($1, $2, $3, 'invoice', $4, $5, $6, $7)`,
+    [id, institution, number, payer, currency, total, actor]);
+  for (const [index, line] of lines.entries()) await store.query('INSERT INTO unoa.invoice_line(invoice_id, ordinal, label, quantity, unit_minor, amount_minor) VALUES ($1, $2, $3, $4, $5, $6)',
+    [id, index + 1, line.label.slice(0, 200), line.quantity, line.unit_minor, line.quantity * line.unit_minor]);
+  await store.query('INSERT INTO unoa.instalment(invoice_id, ordinal, due_on, amount_minor) VALUES ($1, 1, $2, $3)', [id, dueOn, total]);
+  await ledger(store, { institution, account: payer, currency, amount: total, kind: 'invoice', invoice: id, label: 'Facture ' + number });
+  await audit(store, actor, institution, 'fin.invoice_issued', correlation, id);
+  await dispatch(store, { event: 'fin.invoice_issued', scopeId: institution, recipients: [payer], correlation, values: { number, amount: money(total, currency) }, link: '/finances' });
+  return { id, number, total };
+}
+
 async function invoiceAction(store: Queryable, actor: string, action: string, input: Input, correlation: string) {
   if (action === 'invoices' || action === 'bill-cohort') {
     const scopeId = uuid(input.scopeId);
