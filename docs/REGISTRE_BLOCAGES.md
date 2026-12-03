@@ -41,3 +41,10 @@ vérifié en recette avec une clé de test. Pour l'activer, fournir un serveur J
 compatible) avec authentification JWT, puis renseigner `UNOA_LIVE_JITSI_DOMAIN`,
 `UNOA_LIVE_JITSI_APP_ID` et `UNOA_LIVE_JITSI_SECRET` dans l'environnement serveur. Diffusion vidéo
 adaptative et stockage des enregistrements : à contractualiser.
+
+## Constats de la vérification du 3 décembre 2026
+
+| ID | Constat | Mesure | État |
+|---|---|---|---|
+| INT-001 | En production, rafales de 70 écrans lourds simultanés : 2 réponses 500 intermittentes sur 71 (connexions à la base au démarrage de nouvelles instances). 40 requêtes simultanées sur un même écran : 40/40 correctes. Contrôle séquentiel de 71 écrans × 8 profils : 0 anomalie. | Lot 042 : pool de connexions mutualisé (pooler Neon), reprise sur erreur transitoire, test de charge représentatif (REQ-OPS-008). | À TRAITER (haute priorité avant ouverture) |
+| INT-002 | Données de démonstration Campus IA présentes en production. | Retrait ou isolation avant ouverture (TDR §21). | À TRAITER EN LOT 044 |

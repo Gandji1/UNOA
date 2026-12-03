@@ -1,20 +1,23 @@
-# État actuel de UNOA — 28 novembre 2026
+# État actuel de UNOA — mis à jour le 3 décembre 2026
 
-Source : `docs/MATRICE_EXIGENCES.csv` (533 exigences, 44 modules), `python automation/verifier_tracabilite.py`, recettes HTTP (18/18) et base (7/7).
+Source : `docs/MATRICE_EXIGENCES.csv` (533 exigences, 44 modules), `python automation/verifier_tracabilite.py`.
+
+**Vérification du 3 décembre 2026** : unitaires 41/41 ; base 7/7 (36 migrations) ; recette complète 24/24 dont navigateur (accessibilité, clavier, mobile, réseau dégradé) ; CI verte sur les 8 derniers commits ; production : 71 écrans × 8 profils contrôlés un par un, 0 anomalie ; sous rafale de 71 écrans simultanés, 2 erreurs 500 intermittentes (INT-001, registre des blocages).
 
 ## 1. Synthèse
 
 | Statut | Exigences | Sens |
 |---|---:|---|
 | VERIFIE | 0 | Aucune exigence n’est encore déclarée « vérifiée » : la recette navigateur complète, l’accessibilité et la sécurité outillée manquent pour atteindre la définition de Done. |
-| EN_COURS | 328 (259 au début de la journée) | Implémenté (interface, API, base, droits, tests HTTP) mais sans toutes les preuves exigées. |
-| NON_DEMARRE | 205 (274 au début de la journée) | Rien de livré. |
+| EN_COURS | 338 | Implémenté (interface, API, base, droits, tests HTTP) mais sans toutes les preuves exigées. |
+| NON_DEMARRE | 195 | Rien de livré. |
 
-## 2. Modules livrés (EN_COURS, 25 modules)
+## 2. Modules livrés (EN_COURS, 32 modules)
 
 Socle et administration : CORE, TEN, CFG, IAM, ORG, NOT, CMS (site public), ADM (admissions), SIS (scolarité), GOV (conseils).
 Pédagogie : CAT (catalogue), LMS (cours), LIVE (séances en direct), TEA (enseignants), ASS (évaluations), GRD (notes et jurys).
 Services : EXN (suivi des examens nationaux), FIN (finances, bac à sable), CRED (documents et vérification), SHORT (formations courtes).
+Campus et insertion : MEM (mémoires), PHD (doctorat), ENT (entreprises), STG (stages), JOB (offres), CAR (compétences et portfolio), B2B (services aux entreprises).
 Transverses partiels : A11Y, SEC, OPS.
 
 Parcours réel en production : Bénin → Campus IA → Faculté de l’IA → 2 départements → 6 filières, 10 cours, 4 enseignants recrutés sur dossier.
@@ -31,12 +34,12 @@ Parcours réel en production : Bénin → Campus IA → Faculté de l’IA → 2
 | SEC | modèle de menaces, tests d’isolation dédiés, contrôle des fichiers, rotation des secrets, SAST/SCA/DAST, ASVS, revues d’accès, anti-fraude |
 | TEN | mobilité et transfert entre territoires |
 
-## 4. Modules non démarrés (19 modules)
+## 4. Modules non démarrés (14 modules)
 
 | Phase | Modules |
 |---|---|
-| P5 | B2B (entreprises clientes), RND (recherche), LIB (bibliothèque) — MEM, PHD, ENT, STG, JOB, CAR livrés le 28 novembre (lots 025 à 028) |
-| P6 | CAMP (vie universitaire), SUP (support), ALUM (anciens), QMS (qualité), DPO (protection des données), ANA (statistiques), AI (assistants IA) |
+| P5 | RND (recherche), LIB (bibliothèque), CAMP (vie universitaire), ALUM (anciens) |
+| P6 | SUP (support), QMS (qualité), DPO (protection des données), ANA (statistiques), AI (assistants IA) |
 | P1 | WF (moteur de circuits de validation), DOC (gestion documentaire), I18N (langues), INTG (intégrations), LAB (laboratoires virtuels) |
 
 ## 5. Blocages externes connus
@@ -47,6 +50,10 @@ Parcours réel en production : Bénin → Campus IA → Faculté de l’IA → 2
 - Envoi réel de courriels et SMS : prestataire non contractualisé.
 
 ## 6. Ordre d’exécution retenu
+
+Voir `docs/PLAN_FINALISATION.md` (lots 030 à 044).
+
+### Historique
 
 1. ~~Lots 025 MEM et 026 PHD~~ ; ~~027 ENT/STG~~ ; ~~028 JOB/CAR~~ (livrés).
 2. P5 : B2B, RND, LIB.
