@@ -413,4 +413,9 @@ GRANT INSERT (session_id, account_id, note), UPDATE (state, decided_by, decided_
 GRANT INSERT (session_id, account_id, body), UPDATE (answer, answered_by, answered_at, hidden_at, hidden_by, hidden_reason) ON unoa.live_question TO :"web_role";
 GRANT INSERT (question_id, account_id), DELETE ON unoa.live_question_vote TO :"web_role";
 GRANT INSERT (session_id, account_id, body), UPDATE (hidden_at, hidden_by) ON unoa.live_message TO :"web_role";
+-- 0040: model answers and multimedia returns.
+GRANT SELECT ON unoa.assessment_solution TO :"web_role";
+GRANT INSERT (assessment_id, title, body, asset_id, visibility, author_id),
+      UPDATE (title, body, asset_id, visibility, published_by, published_at) ON unoa.assessment_solution TO :"web_role";
+GRANT INSERT (attempt_id, round, grader_id, scores, total, feedback, feedback_asset_id) ON unoa.grading TO :"web_role";
 COMMIT;

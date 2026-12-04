@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { kindLabels } from '@unoa/domain/assessment';
+import { Markup } from '@/lib/lms/markup';
+import { solutionVisibility } from '@/lib/assessments/store';
 import { assessmentKindLabels, offeringAssessments } from '@/lib/assessments/store';
 import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
@@ -114,6 +116,35 @@ export default async function Gestion({ searchParams }: { searchParams: Promise<
                 <ActionForm inline action={api + 'add-question'} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit="Ajouter au sujet">
                   <label>Question<select name="questionId">{available.map(question => <option key={question.id} value={question.id}>{question.prompt.slice(0, 80)}</option>)}</select></label>
                 </ActionForm>
+              )}
+              <h4>Corrigé</h4>
+              {(data.solutions.find(entry => entry.assessmentId === item.id)?.items ?? []).map(solution => (
+                <div key={solution.id} className="studio-panel">
+                  <p><strong>{solution.title}</strong> {solution.published_at
+                    ? <Badge tone="ok">publié</Badge>
+                    : <Badge tone="warn">non publié</Badge>} <span className="muted">· {solutionVisibility[solution.visibility]}</span></p>
+                  {solution.body && <Markup source={solution.body} />}
+                  {solution.asset_id && <p><a className="secondary" href={`/api/v1/lms/files/${solution.asset_id}`} rel="noopener noreferrer">
+                    {solution.asset_kind === 'video' ? 'Voir la correction filmée' : solution.asset_kind === 'audio' ? 'Écouter la correction' : 'Ouvrir'} : {solution.asset_title}</a></p>}
+                  {can.author && !solution.published_at && (
+                    <div className="studio-actions">
+                      <ActionForm inline action={api + 'publish-solution'} back={back} hidden={{ ...hidden, solutionId: solution.id }} submit="Publier le corrigé"
+                        confirm="Les étudiants le verront selon la visibilité choisie." />
+                    </div>
+                  )}
+                </div>
+              ))}
+              {can.author && (
+                <Editor summary="Rédiger un corrigé (texte, document, vidéo ou audio)">
+                  <ActionForm action={api + 'solutions'} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit="Enregistrer le corrigé">
+                    <label className="studio-wide">Titre<input name="title" required maxLength={200} defaultValue={'Corrigé — ' + item.title} /></label>
+                    <label>Visibilité<select name="visibility" defaultValue="after_grading">
+                      {Object.entries(solutionVisibility).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>Fichier de la médiathèque<select name="assetId" defaultValue=""><option value="">— aucun —</option>
+                      {data.library.map(file => <option key={file.id} value={file.id}>{file.title} ({file.format})</option>)}</select></label>
+                    <label className="studio-wide">Corrigé rédigé (formules, images et tableaux acceptés)<textarea name="body" rows={5} maxLength={60000} /></label>
+                  </ActionForm>
+                </Editor>
               )}
               {can.author && <div className="studio-actions">
                 {item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit="Publier (le sujet sera figé)" />}

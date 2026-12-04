@@ -3,7 +3,7 @@ import { documentFormats } from '@unoa/domain/forms';
 import { Problem } from '@/lib/shared/validation';
 import { studioGet, studioPost } from '@/lib/server/route';
 import {
-  answerFile, assessmentArchive, authorAction, copyDetails, gradeAction, learnerAction, learnerSpace, offeringAssessments, uploadAnswerFile,
+  answerFile, assessmentArchive, authorAction, copyDetails, gradeAction, learnerAction, learnerSpace, offeringAssessments, solutionAction, uploadAnswerFile,
 } from '@/lib/assessments/store';
 
 type RouteContext = { params: Promise<{ operation: string[] }> };
@@ -49,6 +49,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   return studioPost(request, operation, options, async ({ settings, actor, correlation }, input) => {
     const [action] = operation;
     if (operation.length !== 1) throw new Problem(404, 'Opération inconnue');
+    // Model answers: written, illustrated, as a document, in video or in audio.
+    if (['solutions', 'update-solution', 'publish-solution'].includes(action)) return solutionAction(settings, actor, action, input, correlation);
     if (author.includes(action)) return authorAction(settings, actor, action, input, correlation);
     if (learner.includes(action)) return learnerAction(settings, actor, action, input, correlation);
     if (grading.includes(action)) return gradeAction(settings, actor, action, input, correlation);

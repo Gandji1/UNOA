@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { autoKinds, kindLabels } from '@unoa/domain/assessment';
 import { copyDetails } from '@/lib/assessments/store';
+import { Markup } from '@/lib/lms/markup';
 import { ActionForm, Badge, formatTime, Hidden, Notice, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
 
@@ -102,7 +103,9 @@ export default async function Copie({ searchParams }: { searchParams: Promise<{ 
           {data.gradings.length > 0 && <>
             <h3>Corrections et commentaires</h3>
             <ul>{data.gradings.map(item => <li key={item.round}><strong>{rounds[item.round]}</strong> : {Number(item.total)} / {data.maximum}{'grader' in item && item.grader ? ` — ${item.grader}` : ''}
-              {item.feedback && <p>{item.feedback}</p>}</li>)}</ul>
+              {item.feedback && <p>{item.feedback}</p>}
+              {item.feedback_asset_id && <p><a className="secondary" href={`/api/v1/lms/files/${item.feedback_asset_id}`} rel="noopener noreferrer">
+                {item.feedback_kind === 'video' ? 'Voir la correction filmée' : item.feedback_kind === 'audio' ? 'Écouter la correction' : 'Ouvrir la correction'} : {item.feedback_title}</a></p>}</li>)}</ul>
           </>}
         </Panel>
       )}
@@ -114,7 +117,27 @@ export default async function Copie({ searchParams }: { searchParams: Promise<{ 
             {manual.map(question => <label key={question.id}>{question.prompt.slice(0, 80)} (sur {question.points})<input name={`s.${question.id}`} inputMode="decimal" defaultValue="0" /></label>)}
             {assessment.rubric.map((row, index) => <label key={index}>{row.criterion} (sur {row.points})<input name={`c.${index}`} inputMode="decimal" defaultValue="0" /></label>)}
             <label className="studio-wide">Commentaire détaillé<textarea name="feedback" rows={4} maxLength={8000} /></label>
+            <label className="studio-wide">Correction filmée, parlée ou annotée (médiathèque)<input name="feedbackAssetId" maxLength={40} placeholder="Identifiant du fichier" /></label>
           </ActionForm>
+        </Panel>
+      )}
+
+      {data.solutions.length > 0 && (
+        <Panel title="Corrigé" id="corrige">
+          {data.solutions.map(solution => (
+            <section key={solution.id} className="studio-panel">
+              <h3>{solution.title}</h3>
+              {solution.body && <Markup source={solution.body} />}
+              {solution.asset_id && (solution.asset_kind === 'video'
+                ? <video className="player" controls preload="metadata" src={`/api/v1/lms/files/${solution.asset_id}`} aria-label={solution.title} />
+                : solution.asset_kind === 'audio'
+                  ? <audio controls preload="metadata" src={`/api/v1/lms/files/${solution.asset_id}`} aria-label={solution.title} />
+                  : solution.asset_format === 'pdf'
+                    ? <object className="document-frame" data={`/api/v1/lms/files/${solution.asset_id}`} type="application/pdf" aria-label={solution.title}>
+                        <p><a href={`/api/v1/lms/files/${solution.asset_id}`}>Ouvrir le corrigé</a></p></object>
+                    : <p><a className="secondary" href={`/api/v1/lms/files/${solution.asset_id}`} rel="noopener noreferrer">Ouvrir : {solution.asset_title}</a></p>)}
+            </section>
+          ))}
         </Panel>
       )}
 

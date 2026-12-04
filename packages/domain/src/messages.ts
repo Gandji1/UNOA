@@ -125,6 +125,8 @@ export const events: EventDefinition[] = [
     fr: { subject: 'Proposition {{decision}} : {{title}}', body: 'Consultez la décision et la suite à donner dans votre espace enseignant.' }, en: { subject: 'Proposal {{decision}}: {{title}}', body: 'See the decision in your teaching space.' } } },
   { code: 'live.started', module: 'LIVE', variables: ['title'], sensitive: false, defaults: {
     fr: { subject: 'La séance commence : {{title}}', body: 'La salle est ouverte. Rejoignez la séance depuis votre cours.' }, en: { subject: 'The session is starting: {{title}}', body: 'The room is open. Join from your course.' } } },
+  { code: 'ass.solution', module: 'ASS', variables: ['title'], sensitive: false, defaults: {
+    fr: { subject: 'Corrigé disponible : {{title}}', body: 'Le corrigé de cette évaluation est publié. Consultez-le depuis vos évaluations.' }, en: { subject: 'Model answer available: {{title}}', body: 'The model answer of this assessment is published. See it in your assessments.' } } },
 ];
 
 // Generic wording sent outside the platform for a sensitive event.

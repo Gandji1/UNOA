@@ -14,8 +14,6 @@ import { dispatch } from '@/lib/notifications/store';
 // server with their answers, copies are frozen at submission.
 
 const kinds = ['single', 'multiple', 'matching', 'numeric', 'text', 'code', 'file'] as const;
-const assessmentKinds = ['quiz', 'assignment', 'exam'] as const;
-export const assessmentKindLabels: Record<string, string> = { quiz: 'Quiz', assignment: 'Devoir', exam: 'Examen' };
 
 export interface Access {
   offeringId: string; scopeId: string; label: string; course: string; timeZone: string; role: string | null;
@@ -57,6 +55,15 @@ const rubricTotal = (rubric: { points: number }[]) => rubric.reduce((sum, item) 
 const round = (value: number) => Math.round(value * 100) / 100;
 
 // -------------------------------------------------------------- authoring
+
+export const assessmentKinds = ['quiz', 'assignment', 'exam', 'tutorial', 'practical', 'case_study', 'problem'] as const;
+export const assessmentKindLabels: Record<string, string> = {
+  quiz: 'Test', assignment: 'Devoir à déposer', exam: 'Examen chronométré', tutorial: 'Travaux dirigés',
+  practical: 'Travaux pratiques', case_study: 'Étude de cas', problem: 'Problème',
+};
+export const solutionVisibility: Record<string, string> = {
+  immediate: 'Dès la publication', after_close: 'Après la clôture de l’épreuve', after_grading: 'Après la correction de la copie',
+};
 
 export async function authorAction(settings: IamSettings, actor: string, action: string, input: Input, correlation: string) {
   return transaction(settings, 'unoa.ass.author', async store => {
@@ -330,6 +337,80 @@ async function respond(store: Queryable, actor: string, input: Input, correlatio
   return { attemptId: rows[0].attempt_id };
 }
 
+// ------------------------------------------------------- model answers
+
+// A file joined to a correction belongs to the library of the offering's scope.
+async function checkAsset(store: Queryable, scopeId: string, assetId: string | null, kinds: string[]) {
+  if (!assetId) return null;
+  const { rows } = await store.query(`SELECT 1 FROM unoa.lesson_asset AS asset WHERE asset.id = $1 AND asset.archived_at IS NULL AND asset.kind = ANY($3::text[])
+    AND (unoa.scope_within(asset.scope_id, $2) OR unoa.scope_within($2, asset.scope_id))`, [assetId, scopeId, kinds]);
+  ensure(rows[0], 422, 'Fichier absent de la médiathèque de la composante, ou de nature inattendue');
+  return assetId;
+}
+
+export async function solutionAction(settings: IamSettings, actor: string, action: string, input: Input, correlation: string) {
+  return transaction(settings, 'unoa.ass.solution', async store => {
+    if (action === 'solutions') {
+      const assessment = await assessmentOf(store, String(input.assessmentId ?? ''));
+      const granted = await access(store, actor, assessment.offering_id);
+      staffOnly(granted, 'author');
+      const body = optional(input.body, text(60000, 'Corrigé'));
+      const asset = await checkAsset(store, granted.scopeId, optional(input.assetId, uuid), ['document', 'video', 'audio', 'image', 'slides']);
+      ensure(body || asset, 400, 'Rédigez le corrigé ou choisissez un fichier de la médiathèque');
+      const { rows } = await store.query<{ id: string }>(`INSERT INTO unoa.assessment_solution(assessment_id, title, body, asset_id, visibility, author_id)
+        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, [assessment.id, boundedText(input.title, 200, 'Titre'), body, asset,
+        choice(input.visibility ?? 'after_grading', ['after_close', 'after_grading', 'immediate'] as const, 'Visibilité'), actor]);
+      await audit(store, actor, granted.scopeId, 'ass.solution_written', correlation, rows[0].id);
+      return { solutionId: rows[0].id, assessmentId: assessment.id };
+    }
+    const { rows: [solution] } = await store.query<{ id: string; assessment_id: string; title: string; published_at: Date | null; author_id: string }>(
+      'SELECT id, assessment_id, title, published_at, author_id FROM unoa.assessment_solution WHERE id = $1 FOR UPDATE', [uuid(input.solutionId)]);
+    ensure(solution, 404, 'Corrigé introuvable');
+    const assessment = await assessmentOf(store, solution.assessment_id);
+    const granted = await access(store, actor, assessment.offering_id);
+    staffOnly(granted, 'author');
+    if (action === 'update-solution') {
+      ensure(!solution.published_at, 409, 'Un corrigé publié n’est plus modifié');
+      const body = optional(input.body, text(60000, 'Corrigé'));
+      const asset = await checkAsset(store, granted.scopeId, optional(input.assetId, uuid), ['document', 'video', 'audio', 'image', 'slides']);
+      ensure(body || asset, 400, 'Rédigez le corrigé ou choisissez un fichier de la médiathèque');
+      await store.query('UPDATE unoa.assessment_solution SET title = $2, body = $3, asset_id = $4, visibility = $5 WHERE id = $1',
+        [solution.id, boundedText(input.title, 200, 'Titre'), body, asset,
+          choice(input.visibility ?? 'after_grading', ['after_close', 'after_grading', 'immediate'] as const, 'Visibilité')]);
+      return { assessmentId: assessment.id };
+    }
+    if (action === 'publish-solution') {
+      ensure(!solution.published_at, 409, 'Corrigé déjà publié');
+      await store.query('UPDATE unoa.assessment_solution SET published_by = $2, published_at = now() WHERE id = $1', [solution.id, actor]);
+      const { rows: learners } = await store.query<{ account_id: string }>(
+        "SELECT account_id FROM unoa.offering_member WHERE offering_id = $1 AND role = 'learner' AND removed_at IS NULL", [assessment.offering_id]);
+      await dispatch(store, { event: 'ass.solution', scopeId: granted.scopeId, recipients: learners.map(row => row.account_id), correlation,
+        values: { title: assessment.title }, link: '/evaluations' });
+      await audit(store, actor, granted.scopeId, 'ass.solution_published', correlation, solution.id);
+      return { assessmentId: assessment.id };
+    }
+    throw new Problem(404, 'Opération inconnue');
+  });
+}
+
+/** Model answers an account may read now: staff see all, a learner sees what its visibility allows. */
+export async function solutionsFor(store: Queryable, assessmentId: string, actor: string, staff: boolean) {
+  const { rows } = await store.query<{ id: string; title: string; body: string | null; asset_id: string | null; asset_title: string | null; asset_kind: string | null;
+    asset_format: string | null; visibility: string; published_at: Date | null; closed: boolean; marked: boolean }>(`
+    SELECT solution.id, solution.title, solution.body, solution.asset_id, asset.title AS asset_title, asset.kind AS asset_kind, asset.format AS asset_format,
+      solution.visibility, solution.published_at,
+      assessment.state = 'closed' OR assessment.closes_at <= now() AS closed,
+      EXISTS (SELECT 1 FROM unoa.attempt JOIN unoa.grading ON grading.attempt_id = attempt.id
+        WHERE attempt.assessment_id = assessment.id AND (attempt.account_id = $2 OR $2 = ANY(attempt.team_members))) AS marked
+    FROM unoa.assessment_solution AS solution
+    JOIN unoa.assessment ON assessment.id = solution.assessment_id
+    LEFT JOIN unoa.lesson_asset AS asset ON asset.id = solution.asset_id
+    WHERE solution.assessment_id = $1 ORDER BY solution.created_at`, [assessmentId, actor]);
+  if (staff) return rows;
+  return rows.filter(row => row.published_at && (row.visibility === 'immediate' || (row.visibility === 'after_close' && row.closed) || (row.visibility === 'after_grading' && row.marked)))
+    .map(({ closed, marked, ...row }) => { void closed; void marked; return row; });
+}
+
 // ---------------------------------------------------------------- grading
 
 async function attemptForStaff(store: Queryable, actor: string, id: unknown) {
@@ -404,8 +485,9 @@ export async function gradeAction(settings: IamSettings, actor: string, action: 
       scores['c' + index] = value;
     });
     const total = round(Number(attempt.auto_score ?? 0) + Object.values(scores).reduce((sum, value) => sum + value, 0));
-    await store.query('INSERT INTO unoa.grading(attempt_id, round, grader_id, scores, total, feedback) VALUES ($1, $2, $3, $4, $5, $6)',
-      [attempt.id, roundName, actor, JSON.stringify(scores), total, optional(input.feedback, text(8000, 'Commentaire'))]);
+    const feedbackAsset = await checkAsset(store, granted.scopeId, optional(input.feedbackAssetId, uuid), ['document', 'video', 'audio', 'image']);
+    await store.query('INSERT INTO unoa.grading(attempt_id, round, grader_id, scores, total, feedback, feedback_asset_id) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [attempt.id, roundName, actor, JSON.stringify(scores), total, optional(input.feedback, text(8000, 'Commentaire')), feedbackAsset]);
     await audit(store, actor, granted.scopeId, 'ass.graded_' + roundName, correlation, attempt.id);
     const after = finalMark(assessment.double_grading, [...previous, { round: roundName, total }], maximum);
     if (after.mark !== null) {
@@ -477,7 +559,14 @@ export async function offeringAssessments(settings: IamSettings, actor: string, 
       JOIN unoa.assessment ON assessment.id = attempt.assessment_id JOIN unoa.account ON account.id = attempt.account_id
       WHERE assessment.offering_id = $1 ORDER BY integrity.reported_at DESC`, [granted.offeringId]),
   ]);
-  return { access: granted, banks: banks.rows, questions: questions.rows, assessments: assessments.rows, subject: subject.rows, copies: copies.rows,
+  const solutions = await Promise.all(assessments.rows.map(async item => ({ assessmentId: item.id, items: await solutionsFor(store, item.id, actor, true) })));
+  const { rows: library } = granted.author
+    ? await store.query<{ id: string; title: string; kind: string; format: string }>(`SELECT id, title, kind, format FROM unoa.lesson_asset
+        WHERE archived_at IS NULL AND kind IN ('document', 'video', 'audio', 'image', 'slides')
+          AND (unoa.scope_within(scope_id, $1) OR unoa.scope_within($1, scope_id)) ORDER BY created_at DESC LIMIT 200`, [granted.scopeId])
+    : { rows: [] };
+  return {
+    solutions, library, access: granted, banks: banks.rows, questions: questions.rows, assessments: assessments.rows, subject: subject.rows, copies: copies.rows,
     learners: learners.rows, accommodations: accommodations.rows, cases: cases.rows };
 }
 
@@ -500,9 +589,12 @@ export async function copyDetails(settings: IamSettings, actor: string, attemptI
       'SELECT id, kind, prompt, choices, answer, points FROM unoa.question WHERE id = ANY($1::uuid[])', [attempt.questions]),
     store.query<{ id: string; question_id: string; filename: string; sha256: string; size_bytes: number; uploaded_at: Date }>(
       'SELECT id, question_id, filename, sha256, size_bytes, uploaded_at FROM unoa.attempt_file WHERE attempt_id = $1 ORDER BY uploaded_at', [attempt.id]),
-    store.query<{ round: string; total: string; scores: Record<string, number>; feedback: string | null; created_at: Date; grader: string | null; grader_id: string }>(`
-      SELECT grading.round, grading.total, grading.scores, grading.feedback, grading.created_at, account.display_name AS grader, grading.grader_id FROM unoa.grading
-      JOIN unoa.account ON account.id = grading.grader_id WHERE attempt_id = $1 ORDER BY grading.created_at`, [attempt.id]),
+    store.query<{ round: string; total: string; scores: Record<string, number>; feedback: string | null; created_at: Date; grader: string | null; grader_id: string;
+      feedback_asset_id: string | null; feedback_title: string | null; feedback_kind: string | null; feedback_format: string | null }>(`
+      SELECT grading.round, grading.total, grading.scores, grading.feedback, grading.created_at, account.display_name AS grader, grading.grader_id,
+        grading.feedback_asset_id, asset.title AS feedback_title, asset.kind AS feedback_kind, asset.format AS feedback_format FROM unoa.grading
+      JOIN unoa.account ON account.id = grading.grader_id LEFT JOIN unoa.lesson_asset AS asset ON asset.id = grading.feedback_asset_id
+      WHERE attempt_id = $1 ORDER BY grading.created_at`, [attempt.id]),
     store.query<{ id: string; reason: string; state: string; learner_response: string | null; decision: string | null; reported_by: string; reported_at: Date }>(
       'SELECT id, reason, state, learner_response, decision, reported_by, reported_at FROM unoa.integrity_case WHERE attempt_id = $1 ORDER BY reported_at', [attempt.id]),
   ]);
@@ -522,7 +614,9 @@ export async function copyDetails(settings: IamSettings, actor: string, attemptI
   }));
   return {
     attempt: { ...attempt, account_id: staff ? attempt.account_id : undefined }, assessment, access: granted, own, staff, subject, files: files.rows, maximum,
-    gradings: staff ? gradings.rows : final.mark !== null ? gradings.rows.map(item => ({ round: item.round, total: item.total, scores: item.scores, feedback: item.feedback, created_at: item.created_at })) : [],
+    gradings: staff ? gradings.rows : final.mark !== null ? gradings.rows.map(item => ({ round: item.round, total: item.total, scores: item.scores, feedback: item.feedback,
+      created_at: item.created_at, feedback_asset_id: item.feedback_asset_id, feedback_title: item.feedback_title, feedback_kind: item.feedback_kind, feedback_format: item.feedback_format })) : [],
+    solutions: await solutionsFor(store, assessment.id, actor, staff),
     mark: sanctioned ? 0 : underReview ? null : final.mark, pending: final.pending, underReview, sanctioned,
     cases: staff ? cases.rows : cases.rows.map(item => ({ id: item.id, reason: item.reason, state: item.state, learner_response: item.learner_response, decision: item.decision, reported_at: item.reported_at })),
   };

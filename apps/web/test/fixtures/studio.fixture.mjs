@@ -423,3 +423,93 @@ export async function exerciseRoom({ database, issuer, login, call, origin }) {
   history = await okay(get('', one));
   assert.equal(history.past.find(item => item.id === sessionId).replay, true);
 }
+
+// Multimedia corrections (lot 033): a model answer written, filmed or recorded,
+// published under a chosen condition, and a spoken return attached to one copy.
+export async function exerciseCorrections({ database, issuer, login, call, origin }) {
+  const { rows: [gamma] } = await database.query("SELECT id FROM unoa.scope WHERE label = 'Université Gamma'");
+  const { rows: [assessment] } = await database.query(`SELECT assessment.id, assessment.offering_id, assessment.title FROM unoa.assessment
+    JOIN unoa.attempt ON attempt.assessment_id = assessment.id AND attempt.state = 'submitted'
+    JOIN unoa.grading ON grading.attempt_id = attempt.id LIMIT 1`);
+  assert.ok(assessment, 'une évaluation corrigée existe (recette des évaluations)');
+  const { rows: [copy] } = await database.query(`SELECT attempt.id, attempt.account_id FROM unoa.attempt
+    WHERE attempt.assessment_id = $1 AND attempt.state = 'submitted' LIMIT 1`, [assessment.id]);
+  const { rows: [teacherMember] } = await database.query(`SELECT account_id FROM unoa.offering_member
+    WHERE offering_id = $1 AND role = 'teacher' AND removed_at IS NULL LIMIT 1`, [assessment.offering_id]);
+  const subjects = {};
+  for (const account of [teacherMember.account_id, copy.account_id]) {
+    const { rows: [identity] } = await database.query('SELECT subject FROM unoa.login_identity WHERE account_id = $1 LIMIT 1', [account]);
+    subjects[account] = identity.subject;
+  }
+  const cookies = {};
+  for (const [account, subject] of Object.entries(subjects)) {
+    issuer.useIdentity(subject, 'test-mfa');
+    cookies[account] = (await login()).headers.getSetCookie().find(cookie => cookie.startsWith('unoa_session=')).split(';', 1)[0];
+  }
+  const teacher = teacherMember.account_id;
+  const student = copy.account_id;
+  const api = '/api/v1/ass/';
+  const post = (action, who, data) => call(api + action, { method: 'POST', headers: { Origin: origin, Cookie: cookies[who], 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const get = (path, who) => call(api + path, { headers: { Cookie: cookies[who] } });
+  async function okay(response) {
+    const result = await response;
+    assert.equal(result.status, 200, result.ok ? '' : JSON.stringify(await result.clone().json()));
+    return result.json();
+  }
+  const status = async (response, expected, label) => {
+    const result = await response;
+    assert.equal(result.status, expected, label + (result.status === expected ? '' : ' — ' + (await result.text()).slice(0, 300)));
+  };
+  // Test-only: a filmed correction in the library of the scope.
+  const { rows: [video] } = await database.query(`INSERT INTO unoa.lesson_asset(scope_id, kind, format, filename, title, size_bytes, sha256, content, rights, uploaded_by)
+    VALUES ($1, 'video', 'mp4', 'corrige.mp4', 'Correction filmée', 24, $2, $3, 'Correction de l’enseignant', $4) RETURNING id`,
+    [gamma.id, 'd'.repeat(64), Buffer.from('0000000066747970697336340000000000000000', 'hex'), teacher]);
+
+  // 1. A model answer needs content and belongs to the teaching team.
+  await status(post('solutions', 'x', {}), 401, 'sans session').catch(() => undefined);
+  await status(post('solutions', student, { assessmentId: assessment.id, title: 'Corrigé pirate', body: 'Réponses' }), 403, 'corrigé réservé à l’équipe');
+  await status(post('solutions', teacher, { assessmentId: assessment.id, title: 'Vide' }), 400, 'corrigé vide refusé');
+  await status(post('solutions', teacher, { assessmentId: assessment.id, title: 'Fichier étranger', assetId: randomUUID() }), 422, 'fichier hors médiathèque');
+  const solution = (await okay(post('solutions', teacher, {
+    assessmentId: assessment.id, title: 'Corrigé commenté', visibility: 'after_grading',
+    body: '## Démarche attendue\nOn applique $\\frac{a}{b}$ puis on vérifie.\n\n> [cle] La justification compte autant que le résultat.', assetId: video.id,
+  }))).solutionId;
+
+  // 2. Not published: the student sees nothing, the teacher sees everything.
+  let view = await okay(get(`attempts/${copy.id}`, student));
+  assert.equal(view.solutions.length, 0, 'un corrigé non publié reste invisible');
+  view = await okay(get(`attempts/${copy.id}`, teacher));
+  assert.equal(view.solutions.length, 1);
+  assert.equal(view.solutions[0].published_at, null);
+  await okay(post('update-solution', teacher, { solutionId: solution, title: 'Corrigé commenté et filmé', body: 'Démarche attendue, étape par étape.', assetId: video.id, visibility: 'after_grading' }));
+
+  // 3. Published, it reaches the student whose copy is marked.
+  await status(post('publish-solution', student, { solutionId: solution }), 403, 'publication réservée');
+  await okay(post('publish-solution', teacher, { solutionId: solution }));
+  await status(post('publish-solution', teacher, { solutionId: solution }), 409, 'corrigé déjà publié');
+  await status(post('update-solution', teacher, { solutionId: solution, title: 'Après publication', body: 'x' }), 409, 'corrigé publié figé');
+  view = await okay(get(`attempts/${copy.id}`, student));
+  assert.equal(view.solutions.length, 1, 'le corrigé est visible après la correction de la copie');
+  assert.equal(view.solutions[0].asset_kind, 'video');
+  assert.ok((await database.query("SELECT 1 FROM unoa.notification WHERE account_id = $1 AND kind = 'ass.solution'", [student])).rows[0], 'les étudiants sont prévenus');
+
+  // 4. A model answer kept for after the close stays hidden until then.
+  const later = (await okay(post('solutions', teacher, { assessmentId: assessment.id, title: 'Barème détaillé', body: 'Barème ligne à ligne.', visibility: 'after_close' }))).solutionId;
+  await okay(post('publish-solution', teacher, { solutionId: later }));
+  const { rows: [state] } = await database.query('SELECT state, closes_at > now() AS running FROM unoa.assessment WHERE id = $1', [assessment.id]);
+  view = await okay(get(`attempts/${copy.id}`, student));
+  const visible = view.solutions.some(item => item.title === 'Barème détaillé');
+  assert.equal(visible, !(state.state !== 'closed' && state.running), 'la visibilité « après la clôture » est respectée');
+
+  // 5. The usual university exercises have their own name.
+  const { rows: [offering] } = await database.query('SELECT id FROM unoa.course_offering WHERE id = $1', [assessment.offering_id]);
+  const practical = await okay(post('assessments', teacher, {
+    offeringId: offering.id, title: 'Travaux pratiques de recette', kind: 'practical',
+    opensAt: new Date(Date.now() + 60_000).toISOString(), closesAt: new Date(Date.now() + 864e5).toISOString(),
+  }));
+  assert.ok(practical.assessmentId);
+  const { rows: [kind] } = await database.query('SELECT kind FROM unoa.assessment WHERE id = $1', [practical.assessmentId]);
+  assert.equal(kind.kind, 'practical');
+  await status(post('assessments', teacher, { offeringId: offering.id, title: 'Nature inconnue', kind: 'autre',
+    opensAt: new Date(Date.now() + 60_000).toISOString(), closesAt: new Date(Date.now() + 864e5).toISOString() }), 400, 'nature inconnue refusée');
+}

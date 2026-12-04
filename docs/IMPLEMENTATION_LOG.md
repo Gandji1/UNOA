@@ -316,3 +316,8 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 
 - Migration 0039 ; salle d’attente, demandes de parole, questions avec soutien et réponses, échanges écrits, modération qui masque sans réécrire, ouverture et clôture, historique, rediffusion liée à la médiathèque et soumise au consentement.
 - Preuves : base 7/7, recette HTTP 26/26.
+
+## 2026-12-04 — Lot 033 : corrections multimédias
+
+- Migration 0040 ; corrigé type écrit, illustré, en document, en vidéo ou en audio, publié selon une visibilité choisie ; retour individuel filmé ou parlé joint à une copie ; travaux dirigés, travaux pratiques, étude de cas et problème ajoutés aux natures d’épreuves.
+- Preuves : base 7/7, recette HTTP 27/27.
