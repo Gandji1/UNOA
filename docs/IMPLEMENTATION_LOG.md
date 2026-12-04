@@ -321,3 +321,9 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 
 - Migration 0040 ; corrigé type écrit, illustré, en document, en vidéo ou en audio, publié selon une visibilité choisie ; retour individuel filmé ou parlé joint à une copie ; travaux dirigés, travaux pratiques, étude de cas et problème ajoutés aux natures d’épreuves.
 - Preuves : base 7/7, recette HTTP 27/27.
+
+## 2026-12-04 — Lot 034 : espace étudiant
+
+- Tableau de bord de l’étudiant : reprise du cours là où il s’était arrêté, à faire de la semaine, séances, dernières notes.
+- Calendrier universitaire mensuel et fichier d’agenda iCalendar.
+- Preuves : base 7/7, recette HTTP 28/28.

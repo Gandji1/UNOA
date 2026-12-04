@@ -151,6 +151,7 @@ export const navigation = cache(async () => {
       const personal: [boolean, NavItem][] = [
         [true, { href: '/espace', label: 'Mon espace', icon: 'user' }],
         [spaces.has('learning') || spaces.has('teaching'), { href: '/apprendre', label: spaces.has('teaching') && !spaces.has('learning') ? 'Mes cours et séances' : 'Mes cours', icon: 'play' }],
+        [spaces.has('learning') || spaces.has('student') || spaces.has('teaching'), { href: '/calendrier', label: 'Mon calendrier', icon: 'map' }],
         [spaces.has('learning'), { href: '/evaluations', label: 'Mes évaluations', icon: 'file' }],
         [spaces.has('learning') || spaces.has('student'), { href: '/resultats', label: 'Mes résultats', icon: 'cap' }],
         [spaces.has('teaching') || (!staff && !spaces.has('learning')), { href: '/enseignement', label: spaces.has('teaching') ? 'Studio enseignant' : 'Devenir enseignant', icon: 'studio' }],

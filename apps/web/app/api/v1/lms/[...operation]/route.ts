@@ -8,6 +8,7 @@ import { markRead, notifications } from '@/lib/notifications/store';
 import { assetAction, assetFile, assetMime, uploadAsset } from '@/lib/lms/assets';
 import { saveDraft } from '@/lib/lms/studio';
 import { classList, courseRequestAction, teacherDashboard } from '@/lib/teachers/studio';
+import { agenda, calendarFile } from '@/lib/students/dashboard';
 
 type RouteContext = { params: Promise<{ operation: string[] }> };
 const options = {
@@ -34,6 +35,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (resource === 'offerings' && action === 'threads' && extra) return forumThread(settings, actor, id, extra);
     if (resource === 'notifications') return { notifications: await notifications(settings, actor) };
     if (resource === 'teaching' && operation.length === 1) return teacherDashboard(settings, actor);
+    // The university calendar as a file, to be opened in any diary application.
+    if (resource === 'calendrier.ics' && operation.length === 1) {
+      const now = new Date();
+      const items = await agenda(settings, actor, new Date(now.getTime() - 30 * 864e5), new Date(now.getTime() + 180 * 864e5));
+      file = { body: new TextEncoder().encode(calendarFile(items, settings.origin.origin)), name: 'unoa.ics', type: 'text/calendar; charset=utf-8', inline: false };
+      return {};
+    }
     if (resource === 'offerings' && action === 'learners') return classList(settings, actor, id);
     if (resource === 'files' && operation.length === 2) {
       const asset = await assetFile(settings, actor, id);

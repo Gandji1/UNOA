@@ -14,7 +14,7 @@ import { exerciseConfiguration } from './fixtures/configuration.fixture.mjs';
 import { exerciseTerritory } from './fixtures/territory.fixture.mjs';
 import { exerciseAcademic } from './fixtures/academic.fixture.mjs';
 import { exerciseLearning } from './fixtures/learning.fixture.mjs';
-import { exerciseCorrections, exerciseRoom, exerciseStudio, exerciseTeachingStudio } from './fixtures/studio.fixture.mjs';
+import { exerciseCorrections, exerciseRoom, exerciseStudentSpace, exerciseStudio, exerciseTeachingStudio } from './fixtures/studio.fixture.mjs';
 import { exerciseAdmissions } from './fixtures/admissions.fixture.mjs';
 import { exerciseAdministration } from './fixtures/administration.fixture.mjs';
 import { exerciseNotifications, startRelay } from './fixtures/notifications.fixture.mjs';
@@ -258,6 +258,9 @@ test('Connexion, droits et configuration via HTTP', { timeout: 2_400_000 }, asyn
     );
     await context.test('Corrections multimédias : corrigé écrit, filmé ou sonore, publication conditionnelle, natures d’épreuves', () =>
       exerciseCorrections({ database, issuer, call, login, origin }),
+    );
+    await context.test('Espace étudiant : tableau de bord, reprise du cours, calendrier universitaire et fichier d’agenda', () =>
+      exerciseStudentSpace({ database, issuer, call, login, origin }),
     );
     await context.test('Notes et jurys : règles héritées, validation, quorum, PV signé, publication, crédits, recours, avenant, seconde session, relevé', () =>
       exerciseGrades({ database, issuer, call, login, origin }),

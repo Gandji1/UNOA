@@ -513,3 +513,62 @@ export async function exerciseCorrections({ database, issuer, login, call, origi
   await status(post('assessments', teacher, { offeringId: offering.id, title: 'Nature inconnue', kind: 'autre',
     opensAt: new Date(Date.now() + 60_000).toISOString(), closesAt: new Date(Date.now() + 864e5).toISOString() }), 400, 'nature inconnue refusée');
 }
+
+// Student space (lot 034): the dashboard of the day, picking the course up
+// again, the university calendar and its diary file.
+export async function exerciseStudentSpace({ database, issuer, login, call, origin }) {
+  const { rows: [member] } = await database.query(`SELECT member.account_id, member.offering_id, offering.time_zone FROM unoa.offering_member AS member
+    JOIN unoa.course_offering AS offering ON offering.id = member.offering_id AND offering.state = 'open'
+    WHERE member.role = 'learner' AND member.removed_at IS NULL
+      AND EXISTS (SELECT 1 FROM unoa.lesson_progress WHERE offering_id = member.offering_id AND account_id = member.account_id) LIMIT 1`);
+  assert.ok(member, 'un apprenant avec de la progression existe (recette des cours)');
+  const { rows: [identity] } = await database.query('SELECT subject FROM unoa.login_identity WHERE account_id = $1 LIMIT 1', [member.account_id]);
+  issuer.useIdentity(identity.subject, 'test-mfa');
+  const cookie = (await login()).headers.getSetCookie().find(item => item.startsWith('unoa_session=')).split(';', 1)[0];
+  const page = async path => { const response = await call(path, { headers: { Cookie: cookie } }); return [response, await response.text()]; };
+
+  // 1. The dashboard tells where to pick up, what is due and which session comes.
+  const { rows: [lesson] } = await database.query(`SELECT lesson.id, lesson.title FROM unoa.lesson
+    JOIN unoa.course_module AS module ON module.id = lesson.module_id
+    JOIN unoa.course_offering AS offering ON offering.course_version_id = lesson.version_id AND offering.id = $1
+    WHERE NOT EXISTS (SELECT 1 FROM unoa.lesson_progress WHERE offering_id = $1 AND lesson_id = lesson.id AND account_id = $2)
+    ORDER BY module.ordinal, lesson.ordinal LIMIT 1`, [member.offering_id, member.account_id]);
+  let [response, html] = await page('/apprendre');
+  assert.equal(response.status, 200);
+  assert.match(html, /Reprendre/, 'la reprise est proposée');
+  if (lesson) assert.match(html, new RegExp(`/apprendre/${member.offering_id}/lecon/${lesson.id}`), 'le lien mène à la première leçon non terminée');
+  assert.match(html, /de mon parcours terminé/, 'les chiffres du parcours sont affichés');
+
+  // 2. A due date set by the teacher appears among the things to do.
+  const { rows: [due] } = await database.query(`SELECT lesson.id, lesson.title FROM unoa.lesson
+    JOIN unoa.course_offering AS offering ON offering.course_version_id = lesson.version_id AND offering.id = $1 LIMIT 1`, [member.offering_id]);
+  const { rows: [teacherRow] } = await database.query("SELECT account_id FROM unoa.offering_member WHERE offering_id = $1 AND role = 'teacher' LIMIT 1", [member.offering_id]);
+  await database.query(`INSERT INTO unoa.lesson_due(offering_id, lesson_id, due_at, set_by) VALUES ($1, $2, now() + interval '3 days', $3)
+    ON CONFLICT (offering_id, lesson_id) DO UPDATE SET due_at = now() + interval '3 days'`, [member.offering_id, due.id, teacherRow.account_id]);
+  [, html] = await page('/apprendre');
+  assert.match(html, /À faire/, 'la liste des choses à faire apparaît');
+
+  // 3. The calendar shows the month and its items.
+  const stamp = new Date().toISOString().slice(0, 7);
+  [response, html] = await page('/calendrier');
+  assert.equal(response.status, 200);
+  assert.match(html, /Calendrier universitaire/);
+  assert.match(html, /Ajouter à mon agenda/);
+  assert.match(html, new RegExp(due.title.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'l’échéance figure au calendrier');
+  const [other] = await page(`/calendrier?mois=${stamp}`);
+  assert.equal(other.status, 200);
+  const [wrong] = await page('/calendrier?mois=pas-un-mois');
+  assert.equal(wrong.status, 200, 'un mois illisible ramène au mois courant sans erreur');
+
+  // 4. The diary file is a real calendar, served only to its owner.
+  const [ics, body] = await page('/api/v1/lms/calendrier.ics');
+  assert.equal(ics.status, 200);
+  assert.equal(ics.headers.get('content-type'), 'text/calendar; charset=utf-8');
+  assert.match(body, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(body, /PRODID:-\/\/UNOA\/\//);
+  assert.match(body, /BEGIN:VEVENT/);
+  assert.match(body, /SUMMARY:Leçon à terminer/);
+  assert.ok(body.trimEnd().endsWith('END:VCALENDAR'));
+  const anonymous = await call('/api/v1/lms/calendrier.ics');
+  assert.equal(anonymous.status, 401, 'le calendrier exige une session');
+}
