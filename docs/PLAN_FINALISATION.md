@@ -17,6 +17,16 @@ Non démarrées par module : INTG 13 · ANA 12 · QMS 12 · AI 11 · LAB 11 · O
 
 Chaque lot suit la boucle de CLAUDE.md : fiche → tests positifs et négatifs → code → recette → matrice, journal, ADR → déploiement vérifié.
 
+### Phase F0 — Studio universitaire (demande du 4 décembre 2026, livrée)
+
+| Lot | Contenu | État |
+|---|---|---|
+| 030 | Médiathèque, documents Word et PDF, formules scientifiques, galeries, éditeur avec aperçu et sauvegarde automatique, modification et déplacement des leçons | livré |
+| 031 | Tableau de bord enseignant, liste de classe, proposition de cours au chef de département | livré |
+| 032 | Salle de conférence intégrée : salle d’attente, parole, questions, modération, archives | livré |
+| 033 | Corrections multimédias et natures d’épreuves universitaires | livré |
+| 034 | Espace étudiant : tableau de bord, reprise du cours, calendrier et fichier d’agenda | livré |
+
 ### Phase F1 — Campus et recherche (fin du lot TDR 5)
 | Lot | Contenu | Exigences |
 |---|---|---|
