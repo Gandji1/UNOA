@@ -101,9 +101,13 @@ Le logiciel sera livré avec adaptateurs, paramètres vides et tests en bac à s
 
 Ce plan est mis à jour à la fin de chaque lot (cases ci-dessous) et dans `docs/PLAN_DES_LOTS.md`.
 
-- [x] 029 B2B · [ ] 030 RND · [ ] 031 LIB · [ ] 032 CAMP/ALUM
-- [ ] 033 SUP/DPO · [ ] 034 QMS/ANA · [ ] 035 AI
-- [ ] 036 WF · [ ] 037 DOC · [ ] 038 I18N · [ ] 039 INTG/LAB
-- [ ] 040 compléments
-- [ ] 041 SEC · [ ] 042 CORE/OPS
-- [ ] 043 recette complète · [ ] 044 livrables et réception
+Studio universitaire (demande du 4 décembre) :
+- [x] 030 médiathèque et éditeur · [x] 031 studio enseignant · [x] 032 salle de conférence · [x] 033 corrections multimédias · [x] 034 espace étudiant
+
+Suite du plan (les numéros suivent la livraison du studio) :
+- [x] 029 B2B · [ ] RND recherche · [ ] LIB bibliothèque · [ ] CAMP vie universitaire et ALUM anciens
+- [ ] SUP support et DPO données · [ ] QMS qualité et ANA statistiques · [ ] AI assistants encadrés
+- [ ] WF circuits de validation · [ ] DOC gestion documentaire · [ ] I18N langues · [ ] INTG intégrations et LAB laboratoires
+- [ ] Compléments des modules livrés (site, comptes, configuration, hors-ligne)
+- [ ] SEC sécurité outillée · [ ] CORE/OPS exploitation et tenue en charge
+- [ ] Recette complète par rôle et par région · [ ] Livrables et réception
