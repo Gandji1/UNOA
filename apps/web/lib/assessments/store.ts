@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Key } from '@unoa/domain/i18n';
 import { createHash, randomUUID } from 'node:crypto';
 import { matchesFormat } from '@unoa/domain/forms';
 import { AssessmentError, autoKinds, autoScore, draw, needsModeration, parseQuestion, type QuestionDefinition, type QuestionKind } from '@unoa/domain/assessment';
@@ -57,12 +58,16 @@ const round = (value: number) => Math.round(value * 100) / 100;
 // -------------------------------------------------------------- authoring
 
 export const assessmentKinds = ['quiz', 'assignment', 'exam', 'tutorial', 'practical', 'case_study', 'problem'] as const;
-export const assessmentKindLabels: Record<string, string> = {
-  quiz: 'Test', assignment: 'Devoir à déposer', exam: 'Examen chronométré', tutorial: 'Travaux dirigés',
-  practical: 'Travaux pratiques', case_study: 'Étude de cas', problem: 'Problème',
+// Kinds and visibilities name their catalogue key; the words come from the
+// dictionary in the reader's language.
+export const assessmentKindKeys: Record<string, Key> = {
+  quiz: 'assess.kind.quiz', assignment: 'assess.kind.assignment', exam: 'assess.kind.exam',
+  tutorial: 'assess.kind.tutorial', practical: 'assess.kind.practical',
+  case_study: 'assess.kind.case_study', problem: 'assess.kind.problem',
 };
-export const solutionVisibility: Record<string, string> = {
-  immediate: 'Dès la publication', after_close: 'Après la clôture de l’épreuve', after_grading: 'Après la correction de la copie',
+export const solutionVisibilityKeys: Record<string, Key> = {
+  immediate: 'assess.visibility.immediate', after_close: 'assess.visibility.after_close',
+  after_grading: 'assess.visibility.after_grading',
 };
 
 export async function authorAction(settings: IamSettings, actor: string, action: string, input: Input, correlation: string) {

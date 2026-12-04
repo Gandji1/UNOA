@@ -38,6 +38,7 @@ export function storageError(error: unknown, label: string, unavailable: string)
   const code = typeof error === 'object' && error && 'code' in error ? error.code : undefined;
   if (code === 'U0403') return new Problem(403, 'Action non autorisée');
   if (code === 'U0409') return new Problem(409, 'Déjà effectué');
+  if (code === 'U0422') return new Problem(422, 'Valeur refusée par la règle en vigueur');
   if (code === '23514' || code === '23503' || code === 'P0002') {
     return new Problem(422, 'Valeur ou transition incompatible avec la règle en vigueur');
   }

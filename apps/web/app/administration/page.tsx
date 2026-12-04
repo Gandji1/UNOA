@@ -10,8 +10,13 @@ import { developmentMode } from '@/lib/iam/local';
 import { handoffs, myTasks } from '@/lib/iam/handoff';
 import { allowedCreations } from '@/lib/iam/navigation';
 import { HandoffPanel } from './handoff';
+import { speak } from '@/lib/i18n/locale';
+import { Crumbs } from '@/lib/i18n/ui';
 
-export const metadata: Metadata = { title: 'Administration' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('admin.title') };
+}
 export const dynamic = 'force-dynamic';
 
 // Studios grouped by level: what the platform configures, what each
@@ -22,7 +27,7 @@ export default async function Administration() {
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
-  const { groups } = await navigation();
+  const [{ groups }, { t, tn }] = await Promise.all([navigation(), speak()]);
   const studios = new Map(groups.flatMap(group => group.items).filter(item => item.href.startsWith('/administration/') && !item.href.includes('?')).map(item => [item.href, item]));
   const { rows: [root] } = await database(settings).query<{ platform: boolean; country: boolean }>(
     `SELECT unoa.has_scope_permission($1, 'iam.read', id) AS platform, 'territory.write' = ANY(unoa.account_permissions($1)) AS country
@@ -35,33 +40,33 @@ export default async function Administration() {
     'SELECT role_label, role_code, scope_label FROM unoa.iam_account($1, $1) WHERE revoked_at IS NULL AND (effective_until IS NULL OR effective_until > now())', [actor]);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Administration</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Console d’administration</p><h1>Administration</h1>
-        <p>Vos rôles : {mine.length ? mine.map(item => `${item.role_label ?? item.role_code} (${item.scope_label})`).join(' · ') : 'aucun'}.
-          {' '}<a href="/administration/guide">Qui fait quoi ?</a></p></section>
+      <Crumbs t={t} trail={[{ href: '/espace', label: t('nav.my_space') }]} current={t('admin.title')} />
+      <section className="studio-heading"><p className="eyebrow">{t('admin.console')}</p><h1>{t('admin.title')}</h1>
+        <p>{t('admin.your_roles', { roles: mine.length ? mine.map(item => `${item.role_label ?? item.role_code} (${item.scope_label})`).join(' · ') : t('admin.no_role') })}
+          {' '}<a href="/administration/guide">{t('admin.who')}</a></p></section>
       <HandoffPanel items={relay} tasks={tasks} />
       {creations.length > 0 && (
         <section className="studio-panel" aria-labelledby="creer">
-          <h2 id="creer">Ce que vous pouvez créer</h2>
+          <h2 id="creer">{t('admin.can_create')}</h2>
           <p className="studio-actions">{creations.map(item => <a key={item.kind} className="action" href={'/administration/creer?quoi=' + item.kind}>
-            {item.kind === 'responsable' ? item.label : 'Créer ' + item.label.toLowerCase()}</a>)}</p>
+            {item.kind === 'responsable' ? t(item.key) : t('admin.create_x', { what: t(item.key).toLocaleLowerCase() })}</a>)}</p>
         </section>
       )}
       {root?.platform && (
         <section className="studio-panel" aria-labelledby="developpement">
-          <h2 id="developpement">Mode développement</h2>
-          <p>{development ? 'Activé : mots de passe libres, aucun blocage après erreurs. À désactiver avant l’ouverture au public.' : 'Désactivé : mots de passe robustes et blocage après 5 erreurs.'}</p>
+          <h2 id="developpement">{t('admin.dev_mode')}</h2>
+          <p>{development ? t('admin.dev_on') : t('admin.dev_off')}</p>
           <ActionForm inline action="/api/v1/iam/development-mode" back="/administration" hidden={{ enabled: development ? 'false' : 'true' }}
-            submit={development ? 'Désactiver le mode développement' : 'Activer le mode développement'} />
+            submit={development ? t('admin.dev_disable') : t('admin.dev_enable')} />
         </section>
       )}
-      {studios.size === 0 && <p className="card-note">Aucun rôle d’administration ne vous est attribué. Demandez une invitation à un administrateur.</p>}
+      {studios.size === 0 && <p className="card-note">{t('admin.no_admin_role')}</p>}
 
       {progress && (
         <section className="studio-panel" aria-labelledby="mise-en-route">
-          <h2 id="mise-en-route">Mise en route de la plateforme</h2>
-          <p><strong>Hiérarchie :</strong> Super-administrateur → Administrateur pays → Administrateur d’établissement (campus) → Doyen → Chef de département → Enseignants.</p>
-          <p className="studio-help">Ordre conseillé : chaque étape s’appuie sur la précédente. Les étapes « Établissement » sont réalisées par les personnes nommées pour chaque établissement.</p>
+          <h2 id="mise-en-route">{t('admin.setup')}</h2>
+          <p><strong>{t('admin.hierarchy')}</strong> {t('admin.hierarchy_path')}</p>
+          <p className="studio-help">{t('admin.order_hint')}</p>
           <ol className="setup-steps">
             {setupSteps.map(step => {
               const count = progress[step.key];
@@ -69,9 +74,9 @@ export default async function Administration() {
                 <li key={step.key}>
                   <div>
                     <strong><a href={step.href}>{step.title}</a></strong> <Badge tone={step.level === 'platform' ? 'info' : 'muted'}>{levelLabels[step.level]}</Badge>
-                    {count !== undefined && (count > 0 ? <Badge tone="ok">{count} réalisé(s)</Badge> : <Badge tone="warn">À faire</Badge>)}
+                    {count !== undefined && (count > 0 ? <Badge tone="ok">{tn('admin.done', count)}</Badge> : <Badge tone="warn">{t('admin.todo')}</Badge>)}
                     <p className="muted">{step.detail}</p>
-                    <p className="muted">Par : {step.roles.map(code => roleLabel.get(code) ?? code).join(', ')}</p>
+                    <p className="muted">{t('admin.by', { roles: step.roles.map(code => roleLabel.get(code) ?? code).join(', ') })}</p>
                   </div>
                 </li>
               );
@@ -85,9 +90,9 @@ export default async function Administration() {
         if (!available.length) return null;
         return (
           <section aria-labelledby="outils">
-            <h2 id="outils">Vos outils</h2>
+            <h2 id="outils">{t('admin.your_tools')}</h2>
             <ul className="admin-grid">
-              {available.map(item => <li key={item!.href}><a href={item!.href}><strong>{item!.label}</strong><span className="muted">{studioDescriptions[item!.href]}</span></a></li>)}
+              {available.map(item => <li key={item!.href}><a href={item!.href}><strong>{item!.label}</strong><span className="muted">{t(studioDescriptions[item!.href])}</span></a></li>)}
             </ul>
           </section>
         );

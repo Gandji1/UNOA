@@ -3,9 +3,10 @@
 
 export type QuestionKind = 'single' | 'multiple' | 'matching' | 'numeric' | 'text' | 'code' | 'file';
 export const autoKinds: QuestionKind[] = ['single', 'multiple', 'matching', 'numeric'];
-export const kindLabels: Record<QuestionKind, string> = {
-  single: 'Choix unique', multiple: 'Choix multiples', matching: 'Appariement', numeric: 'Calcul (valeur numérique)',
-  text: 'Réponse rédigée', code: 'Code', file: 'Fichier à déposer',
+// Each kind names its catalogue key; the words are said in the reader's language.
+export const kindKeys: Record<QuestionKind, string> = {
+  single: 'question.kind.single', multiple: 'question.kind.multiple', matching: 'question.kind.matching',
+  numeric: 'question.kind.numeric', text: 'question.kind.text', code: 'question.kind.code', file: 'question.kind.file',
 };
 
 export interface QuestionDefinition { kind: QuestionKind; choices: string[]; answer: unknown; points: number }

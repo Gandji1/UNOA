@@ -367,3 +367,9 @@ main { width: 100%; max-width: 88rem; margin: 0 auto; padding: clamp(1.1rem, 2.6
   .calendar-day { min-height: auto; }
   .calendar-day:not(:has(li)) { display: none; }
 }
+
+/* Language picker of the header: a plain form, so it works without script. */
+.language-tool { display: inline-flex; align-items: center; gap: .35rem; padding-inline: .5rem; }
+.language-tool select { border: 0; background: transparent; color: inherit; font: inherit; padding: .15rem .2rem; max-width: 9rem; }
+.language-tool button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 620; cursor: pointer; padding: .15rem .35rem; border-radius: .4rem; }
+.language-tool button:hover, .language-tool button:focus-visible { background: color-mix(in oklab, currentColor 14%, transparent); }

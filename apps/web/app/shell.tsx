@@ -60,7 +60,19 @@ function usePreference(name: 'dark' | 'eco') {
   return [on, setOn] as const;
 }
 
-export function Shell({ groups, brand, title, children, signedIn = false, accounts = [] }: { groups: NavGroup[]; brand: string | null; title: string; children: ReactNode; signedIn?: boolean; accounts?: { index: number; name: string; login: string | null; current: boolean }[] }) {
+// Words the chrome needs, resolved by the layout on the server: this component
+// runs in the browser and cannot read the dictionary itself.
+export interface ShellWords {
+  campus: string; spaces: string; mainNav: string; quickAccess: string; menuSpaces: string; closeMenu: string;
+  homeOf: string; unconfigured: string; ecoOn: string; ecoOff: string; ecoTitle: string; myAccount: string;
+  addAccount: string; signOut: string; signIn: string; darkTitle: string; language: string; changeLanguage: string;
+}
+
+export function Shell({ groups, brand, title, children, words, languages = [], language, signedIn = false, accounts = [] }: {
+  groups: NavGroup[]; brand: string | null; title: string; children: ReactNode; words: ShellWords;
+  languages?: { language: string; endonym: string }[]; language?: string;
+  signedIn?: boolean; accounts?: { index: number; name: string; login: string | null; current: boolean }[];
+}) {
   const path = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const [dark, setDark] = usePreference('dark');
@@ -70,19 +82,19 @@ export function Shell({ groups, brand, title, children, signedIn = false, accoun
   const current = [...all].sort((a, b) => b.href.length - a.href.length).find(item => isActive(path, item.href));
   return (
     <div className={'campus' + (open ? ' nav-open' : '')}>
-      <aside className="sidebar" aria-label="Espaces du campus">
+      <aside className="sidebar" aria-label={words.spaces}>
         <div className="sidebar-head">
-          <a href="/" className="sidebar-brand" aria-label={(brand ?? title) + ', accueil'}>
+          <a href="/" className="sidebar-brand" aria-label={words.homeOf.replace('{name}', brand ?? title)}>
             <Mark />
-            <span><strong>{brand ?? 'Campus'}</strong><small>{brand ? title : 'Site non configuré'}</small></span>
+            <span><strong>{brand ?? words.campus}</strong><small>{brand ? title : words.unconfigured}</small></span>
           </a>
-          <button type="button" className="icon-button only-mobile" onClick={() => setOpen(false)} aria-label="Fermer le menu"><Icon name="close" /></button>
+          <button type="button" className="icon-button only-mobile" onClick={() => setOpen(false)} aria-label={words.closeMenu}><Icon name="close" /></button>
         </div>
-        <nav className="sidebar-nav" aria-label="Navigation principale">
+        <nav className="sidebar-nav" aria-label={words.mainNav}>
           {groups.map(group => {
-            const here = group.items.includes(current!) || (path === '/administration/creer' && group.label === 'Créer');
+            const here = group.items.includes(current!) || (path === '/administration/creer' && group.id === 'nav.create');
             return (
-              <details key={group.label} className="sidebar-group" open={here || groups.length <= 3 || undefined}>
+              <details key={group.id} className="sidebar-group" open={here || groups.length <= 3 || undefined}>
                 <summary className="sidebar-caption">{group.label}</summary>
                 {group.items.map(item => (
                   <a key={item.href} href={item.href} className={item === current ? 'nav-item active' : 'nav-item'}
@@ -98,17 +110,29 @@ export function Shell({ groups, brand, title, children, signedIn = false, accoun
         <header className="topbar">
           <div className="head-line">
             <div className="head-left">
-              <button type="button" className="icon-button only-mobile" onClick={() => setOpen(true)} aria-label="Menu des espaces" aria-expanded={open}><Icon name="menu" /></button>
-              <span className="head-badge">{brand ?? 'CAMPUS'}</span>
+              <button type="button" className="icon-button only-mobile" onClick={() => setOpen(true)} aria-label={words.menuSpaces} aria-expanded={open}><Icon name="menu" /></button>
+              <span className="head-badge">{brand ?? words.campus.toUpperCase()}</span>
               <span className="head-title">{current?.label ?? ''}</span>
             </div>
             <div className="head-tools">
+              {languages.length > 1 && (
+                <form method="post" action="/api/v1/me/preferences" className="tool language-tool">
+                  <label className="sr" htmlFor="shell-language">{words.language}</label>
+                  <Icon name="globe" />
+                  <select id="shell-language" name="langue" defaultValue={language} aria-label={words.language}
+                    onChange={event => event.currentTarget.form?.requestSubmit()}>
+                    {languages.map(item => <option key={item.language} value={item.language}>{item.endonym}</option>)}
+                  </select>
+                  <input type="hidden" name="return" value={path} />
+                  <button type="submit">{words.changeLanguage}</button>
+                </form>
+              )}
               <button type="button" className={'tool' + (eco ? ' on' : '')} onClick={() => setEco(!eco)} aria-pressed={eco}
-                title="Mode faible débit : sans illustrations ni animations"><Icon name="wifi" /><span>{eco ? 'Éco' : 'Débit normal'}</span></button>
+                title={words.ecoTitle}><Icon name="wifi" /><span>{eco ? words.ecoOn : words.ecoOff}</span></button>
               {signedIn
                 ? (
                   <details className="account-menu">
-                    <summary className="tool account-button"><Icon name="user" /><span>{accounts.find(item => item.current)?.name ?? 'Mon compte'}</span></summary>
+                    <summary className="tool account-button"><Icon name="user" /><span>{accounts.find(item => item.current)?.name ?? words.myAccount}</span></summary>
                     <div className="account-list" role="menu">
                       {accounts.filter(item => !item.current).map(item => (
                         <form key={item.index} action="/api/v1/auth/switch" method="post">
@@ -116,16 +140,16 @@ export function Shell({ groups, brand, title, children, signedIn = false, accoun
                           <button type="submit" role="menuitem">{item.name}{item.login && <small>{item.login}</small>}</button>
                         </form>
                       ))}
-                      <a href="/connexion" role="menuitem">Ajouter un compte</a>
-                      <form action="/api/v1/auth/logout" method="post"><button type="submit" role="menuitem">Se déconnecter</button></form>
+                      <a href="/connexion" role="menuitem">{words.addAccount}</a>
+                      <form action="/api/v1/auth/logout" method="post"><button type="submit" role="menuitem">{words.signOut}</button></form>
                     </div>
                   </details>
                 )
-                : <a href="/connexion" className="tool account-button"><Icon name="user" /><span>Se connecter</span></a>}
-              <button type="button" className={'tool' + (dark ? ' on' : '')} onClick={() => setDark(!dark)} aria-pressed={dark} title="Mode sombre"><Icon name="moon" /><span className="sr">Mode sombre</span></button>
+                : <a href="/connexion" className="tool account-button"><Icon name="user" /><span>{words.signIn}</span></a>}
+              <button type="button" className={'tool' + (dark ? ' on' : '')} onClick={() => setDark(!dark)} aria-pressed={dark} title={words.darkTitle}><Icon name="moon" /><span className="sr">{words.darkTitle}</span></button>
             </div>
           </div>
-          <nav className="role-strip" aria-label="Accès rapides">
+          <nav className="role-strip" aria-label={words.quickAccess}>
             {(groups.find(group => current && group.items.includes(current))?.items ?? groups[0]?.items ?? []).map(item => (
               <a key={item.href} href={item.href} className={item === current ? 'pill active' : 'pill'}><Icon name={item.icon} />{item.label}</a>
             ))}

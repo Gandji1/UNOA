@@ -418,4 +418,22 @@ GRANT SELECT ON unoa.assessment_solution TO :"web_role";
 GRANT INSERT (assessment_id, title, body, asset_id, visibility, author_id),
       UPDATE (title, body, asset_id, visibility, published_by, published_at) ON unoa.assessment_solution TO :"web_role";
 GRANT INSERT (attempt_id, round, grader_id, scores, total, feedback, feedback_asset_id) ON unoa.grading TO :"web_role";
+-- 0041: interface languages, dictionary, terminology and academic calendars.
+GRANT SELECT ON unoa.locale, unoa.scope_locale, unoa.account_preference, unoa.translation,
+      unoa.academic_calendar, unoa.calendar_period, unoa.non_working_day TO :"web_role";
+GRANT EXECUTE ON FUNCTION unoa.scope_chain(uuid), unoa.interface_locales(uuid),
+      unoa.translations(uuid, text), unoa.non_working_days(uuid, date, date) TO :"web_role";
+GRANT INSERT (code, endonym, english_name, text_direction, active),
+      UPDATE (endonym, english_name, text_direction, active, updated_at) ON unoa.locale TO :"web_role";
+GRANT INSERT (scope_id, language, is_default, added_by), UPDATE (is_default), DELETE ON unoa.scope_locale TO :"web_role";
+GRANT INSERT (account_id, language, time_zone, date_style),
+      UPDATE (language, time_zone, date_style, updated_at) ON unoa.account_preference TO :"web_role";
+GRANT INSERT (scope_id, language, key, value, note, updated_by),
+      UPDATE (value, note, updated_at, updated_by), DELETE ON unoa.translation TO :"web_role";
+GRANT INSERT (scope_id, academic_year, label, starts_on, ends_on, time_zone, created_by),
+      UPDATE (label, starts_on, ends_on, time_zone, state) ON unoa.academic_calendar TO :"web_role";
+GRANT INSERT (calendar_id, kind, label, starts_on, ends_on, ordinal),
+      UPDATE (kind, label, starts_on, ends_on, ordinal), DELETE ON unoa.calendar_period TO :"web_role";
+GRANT INSERT (scope_id, day, label, kind, recurring, created_by),
+      UPDATE (label, kind, recurring), DELETE ON unoa.non_working_day TO :"web_role";
 COMMIT;
