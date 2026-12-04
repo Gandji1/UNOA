@@ -305,3 +305,9 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 - `docs/AUDIT_STUDIO.md` : cartographie du studio (opérationnel, partiel, absent) et décisions techniques.
 - Migration 0037 ; importation réelle des fichiers (15 formats) ; lecture des documents Word et PowerPoint sans dépendance ; PDF affiché dans la page ; formules TeX rendues en MathML ; galeries et tableaux ; éditeur à deux volets avec aperçu et sauvegarde automatique ; modification et déplacement des leçons et des modules ; reprise de lecture vidéo.
 - Preuves : unitaires 50/50, base 7/7, recette HTTP 24/24 (`studio.fixture.mjs`).
+
+## 2026-12-04 — Lot 031 : studio enseignant
+
+- Tableau de bord de l’enseignant (cours, étudiants, copies à corriger, séances, chiffres), liste de classe, dossier de carrière séparé.
+- Proposition de cours au chef de département (migration 0038) : acceptée, elle crée le cours et confie son brouillon à l’enseignant.
+- Preuves : base 7/7, recette HTTP 25/25.

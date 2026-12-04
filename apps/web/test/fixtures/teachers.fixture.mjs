@@ -117,6 +117,7 @@ export async function exerciseTeachers({ database, issuer, login, call, origin }
   await okay(await post('end', 'admin', { contractId: contract, reason: 'Fin anticipée' }));
   assert.ok((await member()).rows[0].removed_at, 'accès au cours retiré');
   assert.equal(typeof (await database.query('SELECT unoa.expire_teacher_contracts() AS total')).rows[0].total, 'number');
-  assert.match(await (await get('/enseignement', 'candidate')).text(), /Espace enseignant/);
+  assert.match(await (await get('/enseignement', 'candidate')).text(), /Studio enseignant/);
+  assert.match(await (await get('/enseignement/carriere', 'candidate')).text(), /Dossier d’enseignant/);
   assert.match(await (await get(`/administration/enseignants?scope=${gamma.id}`, 'admin')).text(), /Contrats et affectations/);
 }

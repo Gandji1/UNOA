@@ -195,3 +195,101 @@ export async function exerciseStudio({ database, issuer, login, call, origin }) 
   const copy = await okay(get(`course-versions/${derived}`, 'author'));
   assert.equal(copy.lessons.filter(item => item.asset_id).length, 1, 'le fichier suit la nouvelle édition');
 }
+
+// Teaching dashboard and course proposals (lot 031): the teacher sees their
+// courses, learners and copies to mark, and proposes a course that the head of
+// the department accepts, which creates the course and its first draft.
+export async function exerciseTeachingStudio({ database, issuer, login, call, origin }) {
+  const { rows: [gamma] } = await database.query("SELECT id FROM unoa.scope WHERE label = 'Université Gamma'");
+  const names = ['teacher', 'head', 'learner'];
+  const ids = Object.fromEntries(names.map(name => [name, randomUUID()]));
+  await database.query(`
+    INSERT INTO unoa.access_role(code) VALUES ('ens_teacher_t'), ('ens_head_t');
+    INSERT INTO unoa.role_permission VALUES ('ens_teacher_t', 'lms.read'), ('ens_teacher_t', 'lms.write'), ('ens_teacher_t', 'lms.propose'),
+      ('ens_head_t', 'lms.read'), ('ens_head_t', 'catalog.read'), ('ens_head_t', 'catalog.write');
+  `);
+  const roles = { teacher: 'ens_teacher_t', head: 'ens_head_t' };
+  for (const [name, id] of Object.entries(ids)) {
+    await database.query('INSERT INTO unoa.account (id, display_name) VALUES ($1, $2)', [id, 'Enseigner ' + name]);
+    await database.query('INSERT INTO unoa.login_identity VALUES ($1, $2, $3)', [issuer.origin, 'ens-' + name, id]);
+    if (roles[name]) await database.query('INSERT INTO unoa.role_grant(account_id, scope_id, role_code, effective_from, include_descendants) VALUES ($1, $2, $3, now(), true)', [id, gamma.id, roles[name]]);
+  }
+  const cookies = {};
+  for (const name of names) {
+    issuer.useIdentity('ens-' + name, 'test-mfa');
+    cookies[name] = (await login()).headers.getSetCookie().find(cookie => cookie.startsWith('unoa_session=')).split(';', 1)[0];
+  }
+  const lms = '/api/v1/lms/';
+  const post = (path, who, data) => call(lms + path, { method: 'POST', headers: { Origin: origin, Cookie: cookies[who], 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const get = (path, who) => call(lms + path, { headers: { Cookie: cookies[who] } });
+  async function okay(response) {
+    const result = await response;
+    assert.equal(result.status, 200, result.ok ? '' : JSON.stringify(await result.clone().json()));
+    return result.json();
+  }
+  const status = async (response, expected, label) => {
+    const result = await response;
+    assert.equal(result.status, expected, label + (result.status === expected ? '' : ' — ' + (await result.text()).slice(0, 300)));
+  };
+  const proposal = {
+    scopeId: gamma.id, code: 'G-IA', title: 'Introduction à l’apprentissage automatique',
+    summary: 'Un cours d’introduction aux modèles qui apprennent à partir d’exemples.',
+    objectives: 'Décrire la chaîne d’apprentissage, évaluer un modèle, reconnaître les limites.', expectedHours: 24, language: 'fr',
+  };
+
+  // 1. Dashboard of a teacher who has nothing yet.
+  let board = await okay(get('teaching', 'teacher'));
+  assert.deepEqual([board.offerings.length, board.drafts.length, board.requests.length], [0, 0, 0]);
+  assert.equal(board.figures.progress, null);
+  assert.ok(board.scopes.some(item => item.id === gamma.id), 'la composante où proposer un cours est connue');
+
+  // 2. Proposal: checked, unique, decided by someone else.
+  await status(post('course-requests/propose', 'learner', proposal), 403, 'proposition réservée aux enseignants');
+  await status(post('course-requests/propose', 'teacher', { ...proposal, summary: 'Trop court' }), 400, 'présentation trop courte');
+  const request = (await okay(post('course-requests/propose', 'teacher', proposal))).requestId;
+  await status(post('course-requests/propose', 'teacher', proposal), 409, 'proposition déjà en examen');
+  board = await okay(get('teaching', 'teacher'));
+  assert.equal(board.requests[0].state, 'submitted');
+  assert.ok((await database.query("SELECT 1 FROM unoa.notification WHERE account_id = $1 AND kind = 'lms.course_proposed'", [ids.head])).rows[0], 'le chef est prévenu');
+  await status(post('course-requests/decide-request', 'teacher', { requestId: request, decision: 'accept' }), 403, 'décision par une autre personne');
+  await status(post('course-requests/decide-request', 'learner', { requestId: request, decision: 'accept' }), 403, 'décision réservée au catalogue');
+  await status(post('course-requests/decide-request', 'head', { requestId: request, decision: 'decline' }), 400, 'refus motivé');
+  const overview = await okay(get(`scopes?scopeId=${gamma.id}`, 'head'));
+  assert.ok(overview.requests.some(item => item.id === request), 'la proposition est visible du chef');
+
+  // 3. Acceptance creates the course and hands its first draft to its author.
+  await okay(post('course-requests/decide-request', 'head', { requestId: request, decision: 'accept', note: 'Cours utile au département.' }));
+  await status(post('course-requests/decide-request', 'head', { requestId: request, decision: 'accept' }), 409, 'proposition déjà décidée');
+  board = await okay(get('teaching', 'teacher'));
+  assert.equal(board.requests[0].state, 'accepted');
+  assert.equal(board.drafts.length, 1, 'le brouillon revient à l’enseignant');
+  assert.equal(board.drafts[0].code, 'G-IA');
+  assert.equal(board.figures.drafts, 1);
+  const { rows: [course] } = await database.query("SELECT id, title FROM unoa.course WHERE code = 'G-IA' AND owner_scope_id = $1", [gamma.id]);
+  assert.equal(course.title, proposal.title);
+  const { rows: [version] } = await database.query('SELECT author_id, state, expected_hours FROM unoa.course_version WHERE course_id = $1', [course.id]);
+  assert.deepEqual([version.author_id, version.state, Number(version.expected_hours)], [ids.teacher, 'draft', 24]);
+  assert.ok((await database.query("SELECT 1 FROM unoa.notification WHERE account_id = $1 AND kind = 'lms.course_decided'", [ids.teacher])).rows[0]);
+  await status(post('course-requests/propose', 'teacher', proposal), 409, 'un cours porte déjà ce code');
+
+  // 4. Withdrawal of a proposal by its author only.
+  const second = (await okay(post('course-requests/propose', 'teacher', { ...proposal, code: 'G-IA2', title: 'Apprentissage profond' }))).requestId;
+  await status(post('course-requests/withdraw-request', 'head', { requestId: second }), 403, 'retrait par l’auteur');
+  await okay(post('course-requests/withdraw-request', 'teacher', { requestId: second }));
+
+  // 5. Class list: teaching team only.
+  const { rows: [offering] } = await database.query(`SELECT offering.id FROM unoa.course_offering AS offering
+    JOIN unoa.offering_member AS member ON member.offering_id = offering.id AND member.role = 'teacher' LIMIT 1`);
+  await status(get(`offerings/${offering.id}/learners`, 'teacher'), 403, 'offre d’une autre équipe');
+  const { rows: [teaching] } = await database.query(`SELECT member.account_id, member.offering_id FROM unoa.offering_member AS member
+    WHERE member.role = 'teacher' AND member.removed_at IS NULL LIMIT 1`);
+  issuer.useIdentity('lms-teacher', 'test-mfa');
+  const owner = (await login()).headers.getSetCookie().find(cookie => cookie.startsWith('unoa_session=')).split(';', 1)[0];
+  const list = await okay(call(lms + `offerings/${teaching.offering_id}/learners`, { headers: { Cookie: owner } }));
+  assert.ok(list.offering.lessons >= 1);
+  assert.ok(list.learners.length >= 1, 'les étudiants de la promotion sont listés');
+  assert.ok(list.learners.every(item => 'done' in item && 'submitted' in item), 'avancement et copies rendues');
+  const board2 = await okay(call(lms + 'teaching', { headers: { Cookie: owner } }));
+  assert.ok(board2.offerings.length >= 1, 'la promotion apparaît au tableau de bord de son enseignant');
+  assert.ok(board2.figures.learners >= 1);
+}

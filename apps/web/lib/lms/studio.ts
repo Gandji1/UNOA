@@ -10,6 +10,7 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, flag, https, integer, language, numeric, optional, optionalText, Problem, text, timeZone, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { libraryOf } from './assets';
+import { pendingRequests } from '@/lib/teachers/studio';
 
 export const lessonKinds = ['page', 'video', 'audio', 'document', 'link', 'activity'] as const;
 export type Right = 'read' | 'write' | 'review' | 'manage';
@@ -56,7 +57,9 @@ export async function lmsOverview(settings: IamSettings, actor: string, scopeId:
         WHERE version.course_id = course.id) AS offerings
     FROM unoa.course WHERE course.owner_scope_id = $1 ORDER BY course.code LIMIT 500
   `, [scopeId]);
-  return { scope: { id: scopeId, label: scope[0]?.label ?? '' }, rights: granted, courses: rows };
+  const { rows: [catalog] } = await store.query<{ write: boolean }>("SELECT unoa.has_scope_permission($1, 'catalog.write', $2) AS write", [actor, scopeId]);
+  return { scope: { id: scopeId, label: scope[0]?.label ?? '' }, rights: { ...granted, catalog: !!catalog?.write },
+    courses: rows, requests: await pendingRequests(store, actor, scopeId) };
 }
 
 export async function courseDetails(settings: IamSettings, actor: string, courseId: string) {

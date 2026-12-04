@@ -7,6 +7,7 @@ import { courseDetails, courseVersionDetails, createCourseVersion, editCourseVer
 import { markRead, notifications } from '@/lib/notifications/store';
 import { assetAction, assetFile, assetMime, uploadAsset } from '@/lib/lms/assets';
 import { saveDraft } from '@/lib/lms/studio';
+import { classList, courseRequestAction, teacherDashboard } from '@/lib/teachers/studio';
 
 type RouteContext = { params: Promise<{ operation: string[] }> };
 const options = {
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (resource === 'offerings' && action === 'lessons' && extra) return lessonView(settings, actor, id, extra);
     if (resource === 'offerings' && action === 'threads' && extra) return forumThread(settings, actor, id, extra);
     if (resource === 'notifications') return { notifications: await notifications(settings, actor) };
+    if (resource === 'teaching' && operation.length === 1) return teacherDashboard(settings, actor);
+    if (resource === 'offerings' && action === 'learners') return classList(settings, actor, id);
     if (resource === 'files' && operation.length === 2) {
       const asset = await assetFile(settings, actor, id);
       // Images, PDF, audio, video and captions are displayed in place; office files are downloaded.
@@ -58,6 +61,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     if (resource === 'courses' && action === 'versions') return createCourseVersion(settings, actor, id, input, correlation);
     if (resource === 'courses' && action === 'import') return importCourseVersion(settings, actor, id, input, correlation);
     if (resource === 'files' && operation.length === 1) return uploadAsset(settings, actor, input, correlation);
+    if (resource === 'course-requests' && operation.length === 2) return courseRequestAction(settings, actor, id, input, correlation);
     if (resource === 'files' && ['archive-file', 'describe-file'].includes(id)) return assetAction(settings, actor, id, input, correlation);
     if (resource === 'course-versions' && action === 'draft') return saveDraft(settings, actor, id, input);
     if (resource === 'course-versions' && ['update', 'modules', 'lessons', 'update-lesson', 'update-module', 'move'].includes(action)) {

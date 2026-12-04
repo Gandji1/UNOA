@@ -1,100 +1,133 @@
 import type { Metadata } from 'next';
-import { teacherSpace, functionLabels } from '@/lib/teachers/store';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../administration/forms';
+import { requestStates, teacherDashboard } from '@/lib/teachers/studio';
+import { formatInZone } from '@unoa/domain/time';
+import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../administration/forms';
 import { learner } from '../apprendre/session';
 
-export const metadata: Metadata = { title: 'Espace enseignant' };
+export const metadata: Metadata = { title: 'Studio enseignant' };
 export const dynamic = 'force-dynamic';
 
-const api = '/api/v1/tea/';
+const api = '/api/v1/lms/course-requests/';
 const back = '/enseignement';
-const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info' | 'danger']> = {
-  draft: ['Brouillon', 'warn'], submitted: ['Déposée', 'info'], review: ['En expertise', 'info'], decided: ['Décidée', 'ok'], withdrawn: ['Retirée', 'muted'],
-};
-const contractStates: Record<string, string> = { draft: 'À signer', signed: 'Signé', suspended: 'Suspendu', ended: 'Terminé' };
+const versionStates: Record<string, [string, 'warn' | 'info']> = { draft: ['Brouillon', 'warn'], review: ['En validation', 'info'] };
+const kindLabels: Record<string, string> = { quiz: 'Test', assignment: 'Devoir', exam: 'Examen' };
 
 export default async function Enseignement({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const data = await teacherSpace(settings, actor);
-  const profile = data.profile as Record<string, string | null> | null;
+  const data = await teacherDashboard(settings, actor);
+  const figures = data.figures;
+  const nothing = data.offerings.length === 0 && data.drafts.length === 0 && data.requests.length === 0;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Espace enseignant</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Espace enseignant</h1>
-        <p>Profil, appels à candidatures, candidature (syllabus, proposition pédagogique, diplôme, CV), contrats, affectations et obligations.</p></section>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Studio enseignant</span></nav>
+      <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Studio enseignant</h1>
+        <p>Vos cours, vos étudiants, les copies à corriger, vos séances en direct et vos propositions de cours, réunis sur une seule page.</p></section>
       <Notice error={search.error} message={search.message} />
-      <Panel title="Mon profil enseignant" id="profil">
-        <ActionForm action={api + 'profile'} back={back} submit="Enregistrer le profil">
-          <label>Titre<input name="title" maxLength={120} defaultValue={profile?.title ?? ''} placeholder="ex. Docteur, Maître de conférences" /></label>
-          <label>Discipline<input name="discipline" required maxLength={200} defaultValue={profile?.discipline ?? ''} /></label>
-          <label className="studio-wide">Parcours<textarea name="biography" maxLength={4000} defaultValue={profile?.biography ?? ''} /></label>
-          <label className="studio-wide">Publications<textarea name="publications" maxLength={8000} defaultValue={profile?.publications ?? ''} /></label>
-          <label className="studio-wide">Disponibilités<input name="availability" maxLength={1000} defaultValue={profile?.availability ?? ''} /></label>
-        </ActionForm>
+
+      <ul className="admin-grid figures">
+        <li><strong>{figures.offerings}</strong><span className="muted">promotion(s) en cours</span></li>
+        <li><strong>{figures.learners}</strong><span className="muted">étudiant(s) suivis</span></li>
+        <li><strong>{figures.progress === null ? '—' : figures.progress + ' %'}</strong><span className="muted">progression moyenne</span></li>
+        <li><strong>{figures.waiting}</strong><span className="muted">copie(s) à corriger</span></li>
+        <li><strong>{figures.sessions}</strong><span className="muted">séance(s) à venir</span></li>
+        <li><strong>{figures.drafts}</strong><span className="muted">cours en rédaction</span></li>
+      </ul>
+
+      {nothing && <p className="card-note">Vous n’avez pas encore d’enseignement. Proposez un cours à votre département ci-dessous, ou consultez <a href="/enseignement/carriere">votre dossier d’enseignant</a>.</p>}
+
+      {data.grading.length > 0 && (
+        <Panel title="À corriger" id="corriger">
+          <Table label="Copies en attente" head={['Évaluation', 'Promotion', 'Nature', 'Clôture', 'Copies', '']}>
+            {data.grading.map(item => (
+              <tr key={item.assessment_id}><td>{item.title}</td><td>{item.offering}</td><td>{kindLabels[item.kind] ?? item.kind}</td>
+                <td>{new Date(item.closes_at).toLocaleDateString('fr-FR')}</td><td><Badge tone="warn">{item.waiting}</Badge></td>
+                <td><a className="secondary" href={`/evaluations/gestion?offering=${item.offering_id}`}>Corriger</a></td></tr>
+            ))}
+          </Table>
+        </Panel>
+      )}
+
+      <Panel title="Mes cours et promotions" id="cours">
+        {data.offerings.length === 0 ? <p>Aucune promotion ne vous est confiée.</p> : (
+          <Table label="Promotions" head={['Cours', 'Promotion', 'Période', 'Étudiants', 'Avancement', '']}>
+            {data.offerings.map(item => {
+              const expected = item.learners * item.lessons;
+              return (
+                <tr key={item.id}><td>{item.course}</td><td>{item.label} {item.state === 'closed' && <Badge tone="muted">close</Badge>}</td>
+                  <td>{item.starts_on} → {item.ends_on}</td><td>{item.learners}</td>
+                  <td>{expected ? Math.round(item.done / expected * 100) + ' %' : '—'}</td>
+                  <td><a href={`/apprendre/${item.id}`}>Ouvrir</a> · <a href={`/enseignement/classe?offering=${item.id}`}>Mes étudiants</a></td></tr>
+              );
+            })}
+          </Table>
+        )}
       </Panel>
-      <Panel title="Appels à candidatures" id="appels">
-        {data.openings.length === 0 ? <p>Aucun appel ouvert.</p> : (
-          <ul className="program-grid">{data.openings.map(item => (
-            <li key={item.id} className="program-card"><p className="eyebrow">{item.scope_label} · {item.level}{item.region ? ' · ' + item.region : ''}</p>
-              <h3>{item.title}</h3><p className="muted">{item.discipline} — clôture le {formatTime(item.closes_at)}</p><p>{item.description}</p>
-              <ActionForm action={api + 'apply'} back={back} hidden={{ openingId: item.id }} submit="Candidater">
-                <label className="studio-wide">Cours proposé<input name="courseTitle" required maxLength={200} /></label>
-              </ActionForm></li>
+
+      <Panel title="Mes cours en rédaction" id="redaction">
+        {data.drafts.length === 0 ? <p>Aucun cours en cours de rédaction.</p> : (
+          <Table label="Rédaction" head={['Cours', 'Version', 'Modules', 'Leçons', 'État', '']}>
+            {data.drafts.map(item => (
+              <tr key={item.id}><td>{item.code} — {item.title}</td><td>v{item.number}</td><td>{item.modules}</td><td>{item.lessons}</td>
+                <td><Badge tone={versionStates[item.state][1]}>{versionStates[item.state][0]}</Badge></td>
+                <td><a className="secondary" href={`/administration/cours?version=${item.id}`}>Ouvrir le studio</a></td></tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+
+      <Panel title="Mes séances en direct" id="seances">
+        {data.sessions.length === 0 ? <p>Aucune séance programmée. Les séances se planifient depuis la page de la promotion.</p> : (
+          <ul>{data.sessions.map(item => (
+            <li key={item.id}><strong>{item.title}</strong> — {item.offering} · {formatInZone(item.starts_at, item.time_zone)}
+              {item.state === 'live' && <Badge tone="ok">en cours</Badge>} · <a href={`/apprendre/${item.offering_id}/seances/${item.id}`}>Ouvrir la séance</a></li>
           ))}</ul>
         )}
-        {data.openings[0] && (
-          <Editor summary="Candidature spontanée (proposition de cours)">
-            <ActionForm action={api + 'apply'} back={back} submit="Créer la candidature">
-              <label>Établissement ou composante<select name="scopeId">{[...new Map(data.openings.map(item => [item.scope_id, item.scope_label])).entries()].map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-              <label>Cours proposé<input name="courseTitle" required maxLength={200} /></label>
+      </Panel>
+
+      {data.obligations.length > 0 && (
+        <Panel title="Mes obligations" id="obligations">
+          <ul>{data.obligations.map(item => <li key={item.id}>{item.label}{item.course ? ' — ' + item.course : ''} · échéance {item.due_on}</li>)}</ul>
+          <p className="studio-help">Marquez-les faites depuis <a href="/enseignement/carriere">votre dossier d’enseignant</a>.</p>
+        </Panel>
+      )}
+
+      <Panel title="Proposer un cours à mon département" id="proposer">
+        <p className="studio-help">Le chef de département examine la proposition. Acceptée, elle crée le cours au catalogue et vous confie aussitôt son premier brouillon dans le studio.</p>
+        {data.requests.length > 0 && (
+          <Table label="Mes propositions" head={['Code', 'Intitulé', 'Composante', 'État', '']}>
+            {data.requests.map(item => (
+              <tr key={item.id}><td>{item.code}</td><td>{item.title}</td><td>{item.scope}</td>
+                <td><Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'submitted' ? 'info' : 'muted'}>{requestStates[item.state]}</Badge>
+                  {item.decision_note && <span className="muted"> — {item.decision_note}</span>}</td>
+                <td>{item.state === 'submitted' && <ActionForm inline action={api + 'withdraw-request'} back={back} hidden={{ requestId: item.id }} submit="Retirer" />}
+                  {item.state === 'accepted' && item.course_id && <a className="secondary" href={`/administration/cours?course=${item.course_id}`}>Rédiger</a>}</td></tr>
+            ))}
+          </Table>
+        )}
+        {data.scopes.length === 0 ? <p className="muted">Aucune composante ne vous permet de proposer un cours.</p> : (
+          <Editor summary="Nouvelle proposition de cours">
+            <ActionForm action={api + 'propose'} back={back} submit="Envoyer la proposition">
+              <label>Composante<select name="scopeId">{data.scopes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+              <label>Code du cours<input name="code" required maxLength={32} placeholder="IA201" /></label>
+              <label className="studio-wide">Intitulé<input name="title" required maxLength={200} /></label>
+              <label className="studio-wide">Présentation<textarea name="summary" required rows={3} maxLength={4000} /></label>
+              <label className="studio-wide">Objectifs pédagogiques<textarea name="objectives" required rows={3} maxLength={4000} /></label>
+              <label className="studio-wide">Public visé<input name="audience" maxLength={1000} /></label>
+              <label>Volume horaire<input name="expectedHours" type="number" min={1} step="0.5" /></label>
+              <label>Langue<input name="language" maxLength={6} defaultValue="fr" /></label>
             </ActionForm>
           </Editor>
         )}
       </Panel>
-      <Panel title="Mes candidatures" id="candidatures">
-        {data.applications.length === 0 ? <p>Aucune candidature.</p> : data.applications.map(item => (
-          <section key={item.id} className="studio-panel">
-            <h3>{item.course_title} <Badge tone={states[item.state][1]}>{states[item.state][0]}</Badge>
-              {item.decision && <Badge tone={item.decision === 'accepted' ? 'ok' : 'danger'}>{item.decision === 'accepted' ? 'Retenue' : 'Non retenue'}</Badge>}</h3>
-            <p className="muted">{item.opening_title ?? 'Candidature spontanée'} · {item.scope_label}{item.decision_reason ? ' · ' + item.decision_reason : ''}</p>
-            {item.state === 'draft' && <>
-              <ActionForm action={api + 'proposal'} back={back} hidden={{ applicationId: item.id }} submit="Enregistrer la proposition">
-                <label className="studio-wide">Cours proposé<input name="courseTitle" required maxLength={200} defaultValue={item.course_title} /></label>
-                <label className="studio-wide">Syllabus (objectifs, plan, séances, évaluation)<textarea name="syllabus" rows={6} maxLength={12000} /></label>
-                <label className="studio-wide">Proposition pédagogique<textarea name="pedagogy" rows={4} maxLength={6000} /></label>
-              </ActionForm>
-              <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
-                <Hidden values={{ return: back, applicationId: item.id }} />
-                <select name="kind" aria-label="Pièce"><option value="diploma">Diplôme</option><option value="cv">CV</option><option value="reference">Référence</option><option value="publication">Publication</option></select>
-                <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label="Fichier" />
-                <button className="secondary" type="submit">Déposer la pièce</button>
-              </form>
-              <div className="studio-actions">
-                <ActionForm inline action={api + 'submit'} back={back} hidden={{ applicationId: item.id }} submit="Déposer la candidature" />
-                <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ applicationId: item.id }} submit="Retirer" />
-              </div>
-            </>}
-          </section>
-        ))}
+
+      <Panel title="Mes publications" id="publications">
+        {data.publications ? <p style={{ whiteSpace: 'pre-wrap' }}>{data.publications}</p> : <p>Aucune publication enregistrée.</p>}
+        <p className="studio-help">Les publications se saisissent dans <a href="/enseignement/carriere">votre dossier d’enseignant</a>.</p>
       </Panel>
-      <Panel title="Mes contrats" id="contrats">
-        {data.contracts.length === 0 ? <p>Aucun contrat.</p> : (
-          <Table label="Contrats" head={['Établissement', 'Fonction', 'Période', 'Heures', 'Rémunération', 'État', '']}>
-            {data.contracts.map(item => <tr key={item.id}><td>{item.scope_label}</td><td>{functionLabels[item.function]}</td><td>{item.starts_on} → {item.ends_on}</td>
-              <td>{Number(item.hours)}</td><td>{(Number(item.hours) * Number(item.hourly_rate)).toFixed(2)} {item.currency}</td>
-              <td>{contractStates[item.state]}{item.state === 'draft' && <p className="muted">Vous : {item.teacher_signed_at ? 'signé' : 'à signer'} · établissement : {item.institution_signed_at ? 'signé' : 'en attente'}</p>}</td>
-              <td>{item.state === 'draft' && !item.teacher_signed_at && <ActionForm inline action={api + 'my-sign'} back={back} hidden={{ contractId: item.id }} submit="Signer le contrat" />}</td></tr>)}
-          </Table>
-        )}
-      </Panel>
-      <Panel title="Mes affectations et obligations" id="affectations">
-        {data.assignments.length === 0 ? <p>Aucune affectation.</p> : <ul>{data.assignments.map(item => (
-          <li key={item.id}><strong>{item.course}</strong> · {item.offering} · {functionLabels[item.function]} · {Number(item.hours)} h {item.state === 'ended' && <Badge tone="muted">terminée</Badge>}
-            <ul>{item.obligations.map(obligation => <li key={obligation.id}>{obligation.label} — échéance {obligation.due_on} {obligation.done_at ? <Badge tone="ok">fait</Badge>
-              : <ActionForm inline action={api + 'obligation-done'} back={back} hidden={{ obligationId: obligation.id }} submit="Marquer fait" />}</li>)}</ul></li>
-        ))}</ul>}
-      </Panel>
+
+      <p className="studio-help">Candidatures, contrats, affectations et profil : <a href="/enseignement/carriere">dossier d’enseignant</a>.
+        Médiathèque et rédaction : <a href="/administration/cours">studio pédagogique</a>. Évaluations : <a href="/evaluations/gestion">gestion des évaluations</a>.</p>
     </main>
   );
 }

@@ -353,6 +353,32 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           <button className="action" type="submit">Consulter</button>
         </form>
       </section>
+      {data.requests.length > 0 && (
+        <Panel title="Cours proposés par les enseignants" id="propositions">
+          {data.requests.map(request => (
+            <section key={request.id} className="studio-panel">
+              <h3>{request.code} — {request.title}</h3>
+              <p className="muted">Proposé par {request.author} le {formatTime(request.created_at)}
+                {request.expected_hours ? ` · ${Number(request.expected_hours)} h` : ''} · langue {request.language}</p>
+              <p>{request.summary}</p>
+              <h4>Objectifs</h4><p>{request.objectives}</p>
+              {request.audience && <p className="muted">Public : {request.audience}</p>}
+              {data.rights.catalog && !request.own && (
+                <div className="editor-grid">
+                  <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'accept' }}
+                    submit="Accepter et créer le cours" confirm="Le cours sera créé au catalogue et son brouillon confié à l’enseignant.">
+                    <label className="studio-wide">Observation<input name="note" maxLength={2000} /></label>
+                  </ActionForm>
+                  <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'decline' }} submit="Refuser">
+                    <label className="studio-wide">Motif<textarea name="note" required maxLength={2000} /></label>
+                  </ActionForm>
+                </div>
+              )}
+              {request.own && <p className="muted">Vous êtes l’auteur de cette proposition : la décision revient à une autre personne.</p>}
+            </section>
+          ))}
+        </Panel>
+      )}
       <Panel title="Cours" id="cours">
         {data.courses.length === 0 ? <p>Aucun cours dans cette structure. Créez-les dans le catalogue des formations.</p> : (
           <Table label="Cours" head={['Code', 'Intitulé', 'Versions', 'Offres']}>

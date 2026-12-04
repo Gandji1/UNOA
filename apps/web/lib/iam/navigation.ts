@@ -153,7 +153,7 @@ export const navigation = cache(async () => {
         [spaces.has('learning') || spaces.has('teaching'), { href: '/apprendre', label: spaces.has('teaching') && !spaces.has('learning') ? 'Mes cours et séances' : 'Mes cours', icon: 'play' }],
         [spaces.has('learning'), { href: '/evaluations', label: 'Mes évaluations', icon: 'file' }],
         [spaces.has('learning') || spaces.has('student'), { href: '/resultats', label: 'Mes résultats', icon: 'cap' }],
-        [spaces.has('teaching') || (!staff && !spaces.has('learning')), { href: '/enseignement', label: spaces.has('teaching') ? 'Espace enseignant' : 'Devenir enseignant', icon: 'studio' }],
+        [spaces.has('teaching') || (!staff && !spaces.has('learning')), { href: '/enseignement', label: spaces.has('teaching') ? 'Studio enseignant' : 'Devenir enseignant', icon: 'studio' }],
         [spaces.has('admission') || (!staff && !spaces.has('learning') && !spaces.has('teaching')), { href: '/candidature', label: 'Mes candidatures', icon: 'file' }],
         [spaces.has('student'), { href: '/etudiant', label: 'Mon dossier étudiant', icon: 'user' }],
         [spaces.has('finance'), { href: '/finances', label: 'Mes finances', icon: 'sliders' }],

@@ -401,4 +401,8 @@ GRANT UPDATE (asset_id, captions_asset_id, ordinal, kind, title, body, media_url
       expected_minutes, requires_lesson_id, downloadable, rights) ON unoa.lesson TO :"web_role";
 GRANT UPDATE (ordinal, title, summary, access_mode) ON unoa.course_module TO :"web_role";
 GRANT INSERT (version_id, author_id, lesson_id, title, body), UPDATE (lesson_id, title, body, saved_at), DELETE ON unoa.lesson_draft TO :"web_role";
+-- 0038: course proposals of the teaching studio.
+GRANT SELECT ON unoa.course_request TO :"web_role";
+GRANT INSERT (scope_id, code, title, summary, objectives, audience, expected_hours, language, proposed_by),
+      UPDATE (state, decision_note, course_id, decided_by, decided_at) ON unoa.course_request TO :"web_role";
 COMMIT;

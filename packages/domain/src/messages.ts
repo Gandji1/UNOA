@@ -119,6 +119,10 @@ export const events: EventDefinition[] = [
     fr: { subject: 'Formation proposée par {{company}} : {{title}}', body: 'Votre employeur vous inscrit à une formation. Acceptez ou refusez le suivi par votre entreprise.' }, en: { subject: 'Training offered by {{company}}: {{title}}', body: 'Your employer enrols you in a training. Accept or decline follow-up by your company.' } } },
   { code: 'b2b.award', module: 'B2B', variables: ['title', 'status'], sensitive: true, defaults: {
     fr: { subject: '{{title}} : {{status}}', body: 'Consultez le détail dans votre espace.' }, en: { subject: '{{title}}: {{status}}', body: 'See the details in your space.' } } },
+  { code: 'lms.course_proposed', module: 'LMS', variables: ['title'], sensitive: false, defaults: {
+    fr: { subject: 'Cours proposé : {{title}}', body: 'Un enseignant propose un cours à votre département. Examinez la proposition dans le studio.' }, en: { subject: 'Course proposed: {{title}}', body: 'A teacher proposes a course to your department. Review it in the studio.' } } },
+  { code: 'lms.course_decided', module: 'LMS', variables: ['title', 'decision'], sensitive: false, defaults: {
+    fr: { subject: 'Proposition {{decision}} : {{title}}', body: 'Consultez la décision et la suite à donner dans votre espace enseignant.' }, en: { subject: 'Proposal {{decision}}: {{title}}', body: 'See the decision in your teaching space.' } } },
 ];
 
 // Generic wording sent outside the platform for a sensitive event.
