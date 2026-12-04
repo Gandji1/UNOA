@@ -25,7 +25,9 @@ const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info']> = {
   draft: ['Brouillon', 'warn'], review: ['En revue', 'info'], published: ['Publiée', 'ok'], retired: ['Remplacée', 'muted'],
 };
 const State = ({ state }: { state: string }) => <Badge tone={states[state][1]}>{states[state][0]}</Badge>;
-const megabytes = (bytes: number) => bytes >= 1024 * 1024 * 1024 ? (bytes / 1024 / 1024 / 1024).toFixed(1) + ' Go' : Math.max(1, Math.round(bytes / 1024 / 1024)) + ' Mo';
+const megabytes = (bytes: number) => bytes >= 1024 * 1024 * 1024 ? (bytes / 1024 / 1024 / 1024).toFixed(1) + ' Go'
+  : bytes >= 1024 * 1024 ? Math.round(bytes / 1024 / 1024) + ' Mo'
+  : bytes > 0 ? Math.max(1, Math.round(bytes / 1024)) + ' Ko' : 'rien';
 
 // An imported document is shown in place: the browser reads a PDF, the text of
 // a Word file is displayed, every file stays downloadable.
