@@ -1,113 +1,189 @@
-# Plan de finalisation UNOA — établi le 3 décembre 2026
+# Plan de finalisation de la plateforme UNOA
 
-Sources : TDR §2.3 (« terminé signifie démontré »), §21 (livrables et critères de réception), §22 (prérequis externes), §23 (ordre par dépendances), catalogue §26 ; `docs/MATRICE_EXIGENCES.csv`.
+Établi le 4 décembre 2026. Remplace la version du 3 décembre.
 
-## 1. Point de départ
+Principe retenu par le propriétaire : **rien de partiel**. Un domaine n’est pas « commencé » puis laissé en l’état : il est livré entier, du premier écran à la dernière preuve, au niveau de ce que font les meilleures universités numériques. Ce document dit où nous en sommes réellement, ce qui manque, et dans quel ordre finir.
 
-| | Exigences |
+---
+
+## 1. Critère de fini — opposable, sans exception
+
+Un lot n’est déclaré fini que si **les douze points** sont vrais. Tant qu’un seul manque, le lot reste en cours et n’est pas annoncé comme livré.
+
+| | Point | Vérification |
+|---|---|---|
+| 1 | **Parcours complet** : l’enchaînement métier va du début à la fin sans impasse ni écran mort | recette de bout en bout |
+| 2 | **Tous les rôles concernés** ont leur écran : qui crée, qui décide, qui consulte, qui subit la décision | revue par rôle |
+| 3 | **Interface, API, base, droits** cohérents ; aucune action sans contrôle côté serveur | revue de code et tests de refus |
+| 4 | **Cas d’erreur et états vides** traités : première utilisation, zéro donnée, refus, conflit, panne | tests négatifs |
+| 5 | **Deux langues** au moins (français, anglais) pour l’interface, les notifications et les contenus configurables | contrôle automatique des textes |
+| 6 | **Accessibilité** : clavier, lecteur d’écran, contraste, zoom 200 %, mobile | recette navigateur et axe-core |
+| 7 | **Faible connexion** : la page utile passe en réseau dégradé ; la saisie en cours n’est jamais perdue | recette réseau dégradé |
+| 8 | **Recherche et navigation** : ce que le module produit est retrouvable sans connaître le chemin | recherche globale |
+| 9 | **Sortie papier et export** : ce qui a valeur officielle s’imprime proprement ; les données de la personne s’exportent | contrôle du document produit |
+| 10 | **Journal et audit** : toute décision est tracée, horodatée, attribuée | journal d’audit |
+| 11 | **Tests positifs et négatifs** dans la recette, exécutés en intégration continue | CI verte |
+| 12 | **Preuve en production** et documentation à jour (fiche de lot, matrice, journal) | lien vérifiable |
+
+Conséquence sur la matrice : une exigence passe en `VERIFIE` **seulement** quand ces douze points sont vrais pour elle. Aujourd’hui aucune n’y est : c’est exact et assumé.
+
+---
+
+## 2. Où nous en sommes réellement
+
+### 2.1 Chiffres
+
+| | Valeur |
 |---|---:|
-| Total | 533 |
-| Implémentées, preuves incomplètes (`EN_COURS`) | 328 |
-| Non démarrées | 205 |
-| Vérifiées | 0 |
+| Exigences du cahier des charges | 533 |
+| Programmées et testées (`EN_COURS`) | 343 |
+| Non démarrées | 190 |
+| **Vérifiées au sens du critère ci-dessus** | **0** |
+| Écrans | 84 |
+| Familles d’API | 31 |
+| Migrations de base | 40 |
+| Recettes de bout en bout | 28 |
 
-Non démarrées par module : INTG 13 · ANA 12 · QMS 12 · AI 11 · LAB 11 · OPS 11 · WF 11 · B2B 10 · CAMP 10 · DOC 10 · DPO 10 · I18N 10 · LIB 10 · RND 10 · SEC 10 · SUP 10 · ALUM 8 · A11Y 6 · CFG 6 · CMS 5 · CORE 4 · IAM 2 · LMS 2 · TEN 1.
+### 2.2 Les 29 domaines livrés
 
-## 2. Étapes restantes (lots)
+Socle et administration : CORE, TEN, CFG, IAM, ORG, NOT, CMS, ADM, SIS, GOV.
+Pédagogie : CAT, LMS, LIVE, TEA, ASS, GRD.
+Services : EXN, FIN, CRED, SHORT.
+Campus et insertion : MEM, PHD, ENT, STG, JOB, CAR, B2B.
+Transverses partiels : A11Y, SEC, OPS.
 
-Chaque lot suit la boucle de CLAUDE.md : fiche → tests positifs et négatifs → code → recette → matrice, journal, ADR → déploiement vérifié.
+### 2.3 Cinq incomplétudes transversales — elles abîment tout le reste
 
-### Phase F0 — Studio universitaire (demande du 4 décembre 2026, livrée)
+Constatées sur le code, avec leur preuve :
 
-| Lot | Contenu | État |
+| | Constat | Preuve | Effet |
+|---|---|---|---|
+| T1 | **Interface monolingue.** 688 textes français écrits en dur dans les écrans. Seuls les messages de notification et le site public sont bilingues | relevé sur `apps/web/app` | Une université ouest-africaine ne peut pas accueillir un étudiant anglophone. Rédhibitoire pour une comparaison internationale |
+| T2 | **Aucune recherche globale.** On ne trouve un cours, une personne, un document ou une décision qu’en connaissant le chemin | aucune occurrence dans le code | Une plateforme de premier rang se parcourt par la recherche, pas par l’arborescence |
+| T3 | **Documents officiels en texte brut.** Diplômes, procès-verbaux, conventions et attestations sont rendus en texte simple | `credentials/store.ts` : `rendered` = titre + corps | Un diplôme doit être un document imprimable, scellé, avec QR et mise en page institutionnelle |
+| T4 | **Rien hors ligne.** Pas d’application installable, pas de reprise après coupure, pas de brouillon synchronisé hors éditeur de leçon | aucun manifeste ni agent de service | Contraire au TDR §16.9 ; inutilisable dans les zones à connexion intermittente |
+| T5 | **Tenue en charge non prouvée.** Sous rafale de 70 écrans simultanés, 2 réponses en erreur sur 71 | mesure du 3 décembre, registre des blocages INT-001 | Une ouverture publique est impossible tant que ce n’est pas corrigé et mesuré |
+
+### 2.4 Huit domaines livrés mais incomplets
+
+| Domaine | Ce qui manque |
+|---|---|
+| CMS site public | actualités et événements, formulaire de renseignements protégé, tarifs et calendrier publiés, référencement et plan du site, campagnes d’information |
+| IAM comptes | récupération de compte, accès de secours tracé |
+| CFG configuration | contraintes légales non dérogeables, instantané de configuration par transaction, règles déclaratives, retour arrière, import et export |
+| A11Y accessibilité | sous-titres et transcription des médias, version texte téléchargeable d’un cours, adaptation du débit, brouillons synchronisés, reprise après reconnexion |
+| LMS cours | importation de fichiers depuis d’autres plateformes, téléchargement permis et cache hors ligne |
+| TEN territoires | mobilité et transfert d’un étudiant entre territoires |
+| SEC sécurité | modèle de menaces, tests d’isolation dédiés, analyse automatique du code et des dépendances, contrôles OWASP, revues d’accès, anti-fraude |
+| CORE / OPS exploitation | observabilité, sauvegarde chiffrée et restauration prouvée, quotas, seuils et alertes, test de charge, rétention et purge, export total, retour arrière, inventaire des dépendances |
+
+### 2.5 Quatorze domaines absents
+
+| Domaine | Attendu |
+|---|---|
+| LIB | bibliothèque : catalogue, licences, prêts numériques, dépôt institutionnel, embargos |
+| RND | recherche : laboratoires, projets, budgets, publications, éthique, propriété intellectuelle |
+| LAB | laboratoires virtuels et travaux pratiques à distance |
+| CAMP | vie universitaire : associations, événements, logement, santé, sport |
+| ALUM | anciens étudiants : annuaire, réseau, mécénat, suivi d’insertion |
+| SUP | support : tickets, base de connaissance, délais de réponse |
+| QMS | qualité : enquêtes, audits, plans correctifs, preuves |
+| ANA | statistiques : tableaux de bord par région, réussite, insertion |
+| DPO | protection des données : registre, demandes d’accès, rectification, effacement, violations |
+| WF | circuits de validation configurables, branchés sur les admissions, contrats, stages et jurys |
+| DOC | gestion documentaire : classement, versions, conservation, partage contrôlé |
+| I18N | langues de l’interface et des contenus |
+| INTG | intégrations : API publique documentée, événements sortants, imports et exports |
+| AI | assistants encadrés : périmètre, consentement, traçabilité, contrôle humain |
+
+---
+
+## 3. Le plan — quatre paliers, aucun domaine laissé à moitié
+
+Chaque palier se termine par un état de la plateforme présentable et utilisable. Les lots d’un palier peuvent être livrés l’un après l’autre, mais le palier n’est clos qu’une fois tous ses lots passés au critère de fini.
+
+### Palier A — Mettre le livré au niveau (transversal)
+
+Sans ce palier, les 29 domaines livrés restent « corrects » sans être au niveau international. C’est la priorité.
+
+| Lot | Contenu | Touche |
 |---|---|---|
-| 030 | Médiathèque, documents Word et PDF, formules scientifiques, galeries, éditeur avec aperçu et sauvegarde automatique, modification et déplacement des leçons | livré |
-| 031 | Tableau de bord enseignant, liste de classe, proposition de cours au chef de département | livré |
-| 032 | Salle de conférence intégrée : salle d’attente, parole, questions, modération, archives | livré |
-| 033 | Corrections multimédias et natures d’épreuves universitaires | livré |
-| 034 | Espace étudiant : tableau de bord, reprise du cours, calendrier et fichier d’agenda | livré |
+| **A1 — Langues** | Toutes les phrases d’interface sorties du code vers un catalogue ; français et anglais complets ; choix de langue par personne et par établissement ; contenus déjà multilingues reliés (site, notifications, libellés de rôles, types de documents) ; contrôle automatique qui refuse un texte en dur | les 84 écrans |
+| **A2 — Recherche globale** | Une barre unique : cours, formations, personnes (selon droits), documents, décisions, offres, séances, entreprises ; index tenu en base ; résultats filtrés par habilitation ; accès clavier | tous les modules |
+| **A3 — Documents officiels** | Mise en page institutionnelle imprimable pour diplôme, attestation, relevé, procès-verbal, convention de stage et de partenariat, reçu : en-tête de l’établissement, sceau, QR de vérification, pagination, mentions légales ; archivage du document tel que délivré | CRED, GRD, GOV, STG, B2B, FIN |
+| **A4 — Faible connexion et hors ligne** | Application installable, cours consultable hors connexion une fois ouvert, file d’envois différés, reprise après coupure sans doublon, brouillons synchronisés partout où l’on saisit | LMS, ASS, A11Y, tous les formulaires |
+| **A5 — Tenue en charge** | Connexions à la base mutualisées, reprise sur erreur passagère, mesure de charge représentative publiée, correction de l’anomalie INT-001 | plateforme entière |
+| **A6 — Finitions des domaines partiels** | Les manques listés en 2.4 pour CMS, IAM, CFG, A11Y, LMS, TEN | 8 domaines |
 
-### Phase F1 — Campus et recherche (fin du lot TDR 5)
-| Lot | Contenu | Exigences |
-|---|---|---|
-| 029 | Entreprises clientes : demandes sur mesure, propositions et devis, groupes sponsorisés, suivi par l’entreprise, projets d’innovation, conventions de recherche appliquée, mécénat et bourses, forums et stands virtuels, facturation liée au contrat, impact | B2B 001–010 |
-| 030 | Recherche : laboratoires, chercheurs, appels à projets, budgets, jalons, livrables, financements, publications, éthique, conflits d’intérêts et propriété intellectuelle, accès aux données, archivage et embargo | RND 001–010 |
-| 031 | Bibliothèque : catalogue, métadonnées, abonnements et licences par établissement, consultation sous licence, prêts numériques, acquisitions, recherche avancée, dépôt institutionnel des mémoires et thèses, embargos, demandes aux bibliothécaires | LIB 001–010 |
-| 032 | Vie universitaire et anciens étudiants | CAMP 001–010, ALUM 001–008 |
+### Palier B — Compléter l’université
 
-### Phase F2 — Services, qualité et pilotage (lot TDR 6)
-| Lot | Contenu | Exigences |
-|---|---|---|
-| 033 | Support (tickets, base de connaissance, délais) et protection des données (registre, demandes d’accès, rectification, effacement, consentements, violations) | SUP, DPO |
-| 034 | Qualité (enquêtes, audits, plans correctifs, preuves) et statistiques (tableaux de bord par région, insertion, réussite) | QMS, ANA |
-| 035 | Assistants IA encadrés : périmètre, consentement, traçabilité, contrôle humain, fournisseur en bac à sable | AI |
+Chaque lot est un domaine entier, livré du premier écran à la preuve.
 
-### Phase F3 — Socle restant (lot TDR 1, à rattraper)
-| Lot | Contenu | Exigences |
-|---|---|---|
-| 036 | Moteur de circuits de validation configurables, branché sur admissions, contrats, stages et jurys | WF |
-| 037 | Gestion documentaire (classement, versions, conservation, partage contrôlé) | DOC |
-| 038 | Langues de l’interface et des contenus | I18N |
-| 039 | Intégrations (API publique documentée, webhooks, imports/exports) et laboratoires virtuels | INTG, LAB |
+| Lot | Domaine |
+|---|---|
+| **B1** | Bibliothèque (LIB) : catalogue, métadonnées, abonnements et licences par établissement, consultation sous licence, prêts numériques, acquisitions, recherche avancée, dépôt institutionnel des mémoires, embargos, demandes aux bibliothécaires |
+| **B2** | Recherche (RND) : laboratoires, équipes, appels à projets, budgets et jalons, livrables, financements, publications, éthique, conflits d’intérêts, propriété intellectuelle, archivage |
+| **B3** | Laboratoires virtuels (LAB) : travaux pratiques à distance, environnements, jeux de données, rendus |
+| **B4** | Vie universitaire (CAMP) et anciens (ALUM) |
+| **B5** | Support (SUP) et protection des données (DPO) |
+| **B6** | Qualité (QMS) et statistiques (ANA) |
 
-### Phase F4 — Compléments des modules livrés
-| Lot | Contenu | Exigences |
-|---|---|---|
-| 040 | Site : formulaire anti-spam, actualités, tarifs et calendrier publiés, SEO et plan du site, campagnes ; comptes : récupération, accès de secours ; configuration : règles non dérogeables, instantanés, règles déclaratives, retour arrière, import/export ; mobilité entre territoires ; cours : import de fichiers, hors-ligne, sous-titres, version texte, brouillons synchronisés | CMS, IAM, CFG, TEN, LMS, A11Y |
+### Palier C — Industrialiser
 
-### Phase F5 — Sécurité et exploitation
-| Lot | Contenu | Exigences |
-|---|---|---|
-| 041 | Modèle de menaces par module, tests d’isolation inter-entités et inter-régions dédiés, contrôle des fichiers, analyses SAST/SCA/secrets en CI, contrôles OWASP ASVS, revues d’accès, anti-fraude notes/paiements/diplômes | SEC |
-| 042 | Observabilité, sauvegardes chiffrées et restauration prouvée, quotas, SLO et alertes, test de charge, rétention et purge, export total, retour arrière, inventaire des dépendances et licences, CI bloquante, versions et changelog | CORE, OPS |
+| Lot | Domaine |
+|---|---|
+| **C1** | Circuits de validation configurables (WF), branchés sur les admissions, les contrats, les stages et les jurys |
+| **C2** | Gestion documentaire (DOC) : classement, versions, conservation, partage contrôlé |
+| **C3** | Intégrations (INTG) : catalogue d’API publié, événements sortants, imports et exports de référentiels |
+| **C4** | Assistants encadrés (AI) : périmètre déclaré, consentement, traçabilité, contrôle humain, fournisseur en bac à sable |
 
-### Phase F6 — Recette de la version complète (lot TDR 7)
+### Palier D — Durcir, exploiter, recevoir
+
 | Lot | Contenu |
 |---|---|
-| 043 | Recette navigateur par rôle et par région (deux régions fictives aux règles différentes), accessibilité WCAG 2.2 AA, réseau dégradé ; passage des exigences prouvées en `VERIFIE` |
-| 044 | Livrables §21 : catalogue OpenAPI, manuels (administration et configuration régionale, enseignant, étudiant, entreprise), matrice d’habilitation, dossier sécurité, rapport de recette, procédure de réversibilité ; remise des verrous de sécurité (fin du mode développement) sur décision du propriétaire |
+| **D1** | Sécurité (SEC) : modèle de menaces par module, tests d’isolation entre établissements et entre régions, contrôle des fichiers, analyse automatique du code, des dépendances et des secrets, contrôles OWASP, revues d’accès, anti-fraude sur notes, paiements et diplômes |
+| **D2** | Exploitation (CORE/OPS) : observabilité, sauvegarde chiffrée, restauration prouvée par exercice, quotas, seuils et alertes, rétention et purge, export total, retour arrière, inventaire des dépendances et des licences, blocage du déploiement sur échec |
+| **D3** | Recette complète : tous les parcours, par rôle et par région, sur deux régions fictives aux règles différentes ; accessibilité ; réseau dégradé ; passage des exigences en `VERIFIE` |
+| **D4** | Réception : livrables du cahier des charges §21 (manuels administration, enseignant, étudiant, entreprise ; matrice d’habilitation ; dossier sécurité ; rapport de recette ; procédure de réversibilité), retrait des données de démonstration, remise des verrous de sécurité |
 
-## 3. Portes de sortie (TDR §21)
+---
 
-La plateforme ne sera dite « prête » que si :
-1. aucune exigence `MUST` n’est non testée (`python automation/verifier_tracabilite.py --gate-release` en succès) ;
-2. aucune faille critique ou haute n’est ouverte sans décision formelle ;
-3. aucune migration destructrice non approuvée ;
-4. aucune erreur ouverte sur paiements, notes ou diplômes ;
-5. aucune donnée de démonstration en production (la démonstration Campus IA sera retirée ou isolée) ;
-6. documents officiels verrouillés sans habilitation ;
-7. aucun parcours en régression ;
-8. documentation à jour ;
-9. mode développement désactivé (mots de passe forts, verrouillage, MFA des rôles sensibles).
+## 4. Règles de conduite pendant la finalisation
 
-## 4. Actions qui dépendent du propriétaire ou de tiers (`BLOCKED_EXTERNAL`)
+1. **Un lot à la fois, fini avant le suivant.** Pas d’ouverture d’un nouveau domaine tant que le précédent n’a pas passé les douze points.
+2. **Aucun écran sans action réelle.** Pas de bouton décoratif, pas de page vide, pas de donnée fictive présentée comme réelle.
+3. **Chaque livraison est poussée en production** et vérifiée en ligne, par rôle.
+4. **Ce qui dépend d’un tiers est isolé** : l’adaptateur est écrit, testé en bac à sable, et la plateforme dit clairement à l’utilisateur ce qui attend une activation. Jamais de faux fonctionnement.
+5. **La matrice, le journal et les fiches de lot sont tenus à jour** à chaque fin de lot : sans preuve, pas de livraison.
 
-Le logiciel sera livré avec adaptateurs, paramètres vides et tests en bac à sable ; l’activation réelle attend :
+---
 
-| Sujet | Action attendue |
-|---|---|
-| Visioconférence | compte Jitsi as a Service (ou serveur Jitsi) : domaine, identifiant d’application, clé |
-| Paiements | contrat avec un prestataire (mobile money, carte) et ses clés |
-| Courriels et SMS | prestataire d’envoi et domaine expéditeur vérifié |
-| Formations diplômantes | preuves d’habilitation officielles à saisir |
-| Diplômes | signataires habilités, modèles validés juridiquement |
-| Registre des entreprises | accès à un registre officiel (sinon contrôle documentaire humain) |
-| Similarité des mémoires | outil anti-plagiat sous contrat |
-| Assistants IA | fournisseur, contrat et politique d’usage |
-| Domaine, identité légale, marque | décision du propriétaire |
-| Bibliothèque | abonnements et licences des éditeurs |
+## 5. Ce qui dépend du propriétaire ou d’un tiers
 
-## 5. Suivi
+Ces points n’empêchent aucun développement : la plateforme est livrée prête, inactive sur ces seuls points, et le dit à l’écran.
 
-Ce plan est mis à jour à la fin de chaque lot (cases ci-dessous) et dans `docs/PLAN_DES_LOTS.md`.
+| Sujet | Action attendue | Bloque |
+|---|---|---|
+| Visioconférence | compte chez un fournisseur (domaine, identifiant, clé) | image et son des conférences |
+| Paiements | contrat prestataire et clés | encaissement réel |
+| Courriels et SMS | prestataire d’envoi, domaine expéditeur vérifié | notifications hors plateforme |
+| Habilitations des formations | preuves officielles à saisir | publication des diplômes nationaux |
+| Signataires et modèles de diplômes | désignation et validation juridique | délivrance officielle |
+| Registre des entreprises | accès officiel | vérification automatique (contrôle humain en attendant) |
+| Anti-plagiat | contrat outil | similarité automatique des mémoires |
+| Bibliothèque | abonnements et licences éditeurs | consultation des ressources sous licence |
+| Fournisseur d’IA | contrat et politique d’usage | assistants encadrés |
+| Domaine, identité légale, marque | décision du propriétaire | mise en service publique |
 
-Studio universitaire (demande du 4 décembre) :
-- [x] 030 médiathèque et éditeur · [x] 031 studio enseignant · [x] 032 salle de conférence · [x] 033 corrections multimédias · [x] 034 espace étudiant
+---
 
-Suite du plan (les numéros suivent la livraison du studio) :
-- [x] 029 B2B · [ ] RND recherche · [ ] LIB bibliothèque · [ ] CAMP vie universitaire et ALUM anciens
-- [ ] SUP support et DPO données · [ ] QMS qualité et ANA statistiques · [ ] AI assistants encadrés
-- [ ] WF circuits de validation · [ ] DOC gestion documentaire · [ ] I18N langues · [ ] INTG intégrations et LAB laboratoires
-- [ ] Compléments des modules livrés (site, comptes, configuration, hors-ligne)
-- [ ] SEC sécurité outillée · [ ] CORE/OPS exploitation et tenue en charge
-- [ ] Recette complète par rôle et par région · [ ] Livrables et réception
+## 6. Suivi
+
+| Palier | Lots | État |
+|---|---|---|
+| A — mise à niveau du livré | A1 à A6 | à faire |
+| B — compléter l’université | B1 à B6 | à faire |
+| C — industrialiser | C1 à C4 | à faire |
+| D — durcir et recevoir | D1 à D4 | à faire |
+
+Déjà livrés avant ce plan : socle, pédagogie, évaluations, notes, finances, documents, formations courtes, mémoires, doctorat, entreprises, stages, offres, carrières, services aux entreprises, studio universitaire complet (médiathèque, éditeur, tableau de bord enseignant, salle de conférence, corrections multimédias, espace étudiant).

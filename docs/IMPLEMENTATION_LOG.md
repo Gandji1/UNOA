@@ -327,3 +327,33 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 - Tableau de bord de l’étudiant : reprise du cours là où il s’était arrêté, à faire de la semaine, séances, dernières notes.
 - Calendrier universitaire mensuel et fichier d’agenda iCalendar.
 - Preuves : base 7/7, recette HTTP 28/28.
+
+## 2026-12-04 — Analyse de complétude et plan de finalisation
+
+Demande du propriétaire : aucun développement générique, aucune fonctionnalité
+partielle ; la plateforme doit soutenir la comparaison avec les meilleures
+universités numériques.
+
+Mesures prises sur le dépôt : 533 exigences (343 programmées, 190 non démarrées,
+0 vérifiée au sens du critère de réception), 84 écrans, 31 familles d'API,
+40 migrations, 28 recettes de bout en bout.
+
+Cinq incomplétudes transversales constatées, qui dégradent l'ensemble du livré :
+688 textes d'interface écrits en dur en français (interface monolingue), absence
+de recherche globale, documents officiels rendus en texte brut alors que le
+générateur PDF existe, absence de fonctionnement hors ligne (contraire au
+TDR §16.9), tenue en charge non prouvée (anomalie INT-001).
+
+Quatorze domaines absents (LIB, RND, LAB, CAMP, ALUM, SUP, QMS, ANA, DPO, WF,
+DOC, I18N, INTG, AI) et huit domaines livrés mais incomplets (CMS, IAM, CFG,
+A11Y, LMS, TEN, SEC, CORE/OPS).
+
+`docs/PLAN_FINALISATION.md` réécrit : critère de fini opposable en douze points,
+état réel chiffré avec preuves, plan en quatre paliers (mise à niveau du livré,
+complétion de l'université, industrialisation, durcissement et réception),
+règles de conduite et dépendances externes séparées du niveau de complétude du
+logiciel.
+
+Preuve : `python automation/verifier_tracabilite.py` — PASS (intégrité du
+référentiel), 0 exigence vérifiée, ce qui est exact et assumé : le critère de
+réception n'est encore passé nulle part.
