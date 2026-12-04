@@ -293,3 +293,133 @@ export async function exerciseTeachingStudio({ database, issuer, login, call, or
   assert.ok(board2.offerings.length >= 1, 'la promotion apparaît au tableau de bord de son enseignant');
   assert.ok(board2.figures.learners >= 1);
 }
+
+// Conference room (lot 032): admission, floor, questions and answers, written
+// exchanges, moderation, history and recording kept with the course.
+export async function exerciseRoom({ database, issuer, login, call, origin }) {
+  const { rows: [offering] } = await database.query(`SELECT offering.id, offering.owner_scope_id FROM unoa.course_offering AS offering
+    JOIN unoa.offering_member AS member ON member.offering_id = offering.id AND member.role = 'teacher' AND member.removed_at IS NULL
+    WHERE offering.state = 'open' ORDER BY offering.created_at LIMIT 1`);
+  const { rows: members } = await database.query(`SELECT account_id, role FROM unoa.offering_member WHERE offering_id = $1 AND removed_at IS NULL`, [offering.id]);
+  const teacher = members.find(row => row.role === 'teacher').account_id;
+  const learners = members.filter(row => row.role === 'learner').map(row => row.account_id);
+  assert.ok(learners.length >= 2, 'la promotion de recette compte au moins deux apprenants');
+  const subjects = {};
+  for (const account of [teacher, ...learners.slice(0, 2)]) {
+    const { rows: [identity] } = await database.query('SELECT subject FROM unoa.login_identity WHERE account_id = $1 LIMIT 1', [account]);
+    subjects[account] = identity.subject;
+  }
+  const outsiderId = randomUUID();
+  await database.query('INSERT INTO unoa.account (id, display_name) VALUES ($1, $2)', [outsiderId, 'Salle outsider']);
+  await database.query('INSERT INTO unoa.login_identity VALUES ($1, $2, $3)', [issuer.origin, 'salle-outsider', outsiderId]);
+  subjects[outsiderId] = 'salle-outsider';
+  const cookies = {};
+  for (const [account, subject] of Object.entries(subjects)) {
+    issuer.useIdentity(subject, 'test-mfa');
+    cookies[account] = (await login()).headers.getSetCookie().find(cookie => cookie.startsWith('unoa_session=')).split(';', 1)[0];
+  }
+  const [one, two] = learners;
+  const live = '/api/v1/live/sessions/';
+  const post = (path, who, data = {}) => call(live + path, { method: 'POST', headers: { Origin: origin, Cookie: cookies[who], 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const get = (path, who) => call((live + path).replace(/\/$/, ''), { headers: { Cookie: cookies[who] } });
+  async function okay(response) {
+    const result = await response;
+    assert.equal(result.status, 200, result.ok ? '' : JSON.stringify(await result.clone().json()));
+    return result.json();
+  }
+  const status = async (response, expected, label) => {
+    const result = await response;
+    assert.equal(result.status, expected, label + (result.status === expected ? '' : ' — ' + (await result.text()).slice(0, 300)));
+  };
+  // Test-only: a session happening now, so the room is open. A trigger forbids
+  // scheduling in the past, so the row is written with replication paused.
+  const sessionId = randomUUID();
+  const room = randomUUID().replaceAll('-', '') + 'aa';
+  await database.query(`BEGIN; SET LOCAL session_replication_role = replica;
+    INSERT INTO unoa.live_session(id, offering_id, title, agenda, starts_at, ends_at, room, created_by, lobby)
+    VALUES ('${sessionId}', '${offering.id}', 'Conférence de recette', 'Questions et réponses', now() - interval '5 minutes', now() + interval '55 minutes', '${room}', '${teacher}', true);
+    COMMIT;`);
+
+  // 1. The room belongs to the promotion.
+  await status(get(`${sessionId}/room`, outsiderId), 403, 'salle réservée aux participants');
+  let view = await okay(get(`${sessionId}/room`, teacher));
+  assert.equal(view.moderator, true);
+  assert.equal(view.open, true);
+  view = await okay(get(`${sessionId}/room`, one));
+  assert.deepEqual([view.moderator, view.admitted], [false, false], 'salle d’attente : l’étudiant n’est pas encore admis');
+  assert.equal(view.admissions.length, 0, 'un étudiant ne voit pas la liste des entrées');
+
+  // 2. Admission: knocking, letting in, refusing, excluding.
+  await okay(post(`${sessionId}/knock`, one));
+  await okay(post(`${sessionId}/knock`, two));
+  view = await okay(get(`${sessionId}/room`, teacher));
+  assert.equal(view.waiting, 2);
+  await status(post(`${sessionId}/admit`, one, { accountId: two }), 403, 'admission réservée à l’équipe');
+  await status(post(`${sessionId}/refuse`, teacher, { accountId: two }), 400, 'refus motivé');
+  await okay(post(`${sessionId}/admit`, teacher, { accountId: one }));
+  await okay(post(`${sessionId}/refuse`, teacher, { accountId: two, reason: 'Hors de la promotion concernée' }));
+  assert.equal((await okay(get(`${sessionId}/room`, one))).admitted, true);
+  await status(post(`${sessionId}/knock`, two), 403, 'entrée refusée');
+  await status(post(`${sessionId}/say`, two, { body: 'Malgré le refus' }), 403, 'exclu des échanges');
+
+  // 3. Floor: a hand is raised, granted, then closed.
+  await okay(post(`${sessionId}/raise`, one, { note: 'Une précision sur le plan' }));
+  view = await okay(get(`${sessionId}/room`, teacher));
+  assert.equal(view.hands.length, 1);
+  assert.equal(view.hands[0].note, 'Une précision sur le plan');
+  const hand = view.hands[0].id;
+  await status(post(`${sessionId}/hand`, one, { handId: hand, state: 'speaking' }), 403, 'parole donnée par l’équipe');
+  await okay(post(`${sessionId}/hand`, teacher, { handId: hand, state: 'speaking' }));
+  assert.equal((await okay(get(`${sessionId}/room`, one))).myHand.state, 'speaking');
+  await okay(post(`${sessionId}/lower`, one));
+  assert.equal((await okay(get(`${sessionId}/room`, teacher))).hands.length, 0);
+
+  // 4. Questions: asked, supported by others, answered, moderated.
+  const question = (await okay(post(`${sessionId}/ask`, one, { body: 'Quelle est la différence entre les deux méthodes ?' }))).questionId;
+  await status(post(`${sessionId}/vote`, one, { questionId: question }), 422, 'on ne soutient pas sa propre question');
+  await okay(post(`${sessionId}/admit`, teacher, { accountId: two }));
+  await okay(post(`${sessionId}/vote`, two, { questionId: question }));
+  view = await okay(get(`${sessionId}/room`, one));
+  assert.equal(view.questions[0].votes, 1);
+  await status(post(`${sessionId}/answer`, one, { questionId: question, answer: 'Réponse d’un étudiant' }), 403, 'réponse par l’équipe');
+  await okay(post(`${sessionId}/answer`, teacher, { questionId: question, answer: 'La première procède par itération, la seconde par élimination.' }));
+  await status(post(`${sessionId}/answer`, teacher, { questionId: question, answer: 'Bis' }), 404, 'question déjà répondue');
+  const rude = (await okay(post(`${sessionId}/ask`, two, { body: 'Question hors sujet' }))).questionId;
+  await okay(post(`${sessionId}/hide`, teacher, { kind: 'question', itemId: rude, reason: 'Hors sujet' }));
+  view = await okay(get(`${sessionId}/room`, one));
+  assert.equal(view.questions.find(item => item.id === rude).body, null, 'la question masquée n’est plus lisible');
+  assert.ok((await okay(get(`${sessionId}/room`, teacher))).questions.find(item => item.id === rude).body, 'l’équipe garde la trace');
+
+  // 5. Written exchanges, kept as said.
+  await okay(post(`${sessionId}/say`, one, { body: 'Bonjour à tous' }));
+  const { rows: [message] } = await database.query("SELECT id FROM unoa.live_message WHERE session_id = $1 ORDER BY created_at DESC LIMIT 1", [sessionId]);
+  await assert.rejects(database.query("UPDATE unoa.live_message SET body = 'réécrit' WHERE id = $1", [message.id]), /never rewritten/);
+  await assert.rejects(database.query('DELETE FROM unoa.live_message WHERE id = $1', [message.id]), /is kept/);
+  await okay(post(`${sessionId}/hide`, teacher, { kind: 'message', itemId: message.id }));
+  assert.equal((await okay(get(`${sessionId}/room`, two))).messages.find(item => item.id === message.id).body, null);
+
+  // 6. Opening and closing, then the history.
+  await status(post(`${sessionId}/start`, one), 403, 'ouverture par l’équipe');
+  await okay(post(`${sessionId}/start`, teacher));
+  assert.ok((await database.query("SELECT 1 FROM unoa.notification WHERE account_id = $1 AND kind = 'live.started'", [one])).rows[0], 'les étudiants sont prévenus');
+  let history = await okay(get('', one));
+  assert.ok(history.live.some(item => item.id === sessionId), 'la séance figure parmi celles en cours');
+  await okay(post(`${sessionId}/end`, teacher));
+  history = await okay(get('', one));
+  assert.ok(history.past.some(item => item.id === sessionId), 'la séance passe dans l’historique');
+  await status(post(`${sessionId}/end`, teacher), 409, 'séance déjà close');
+
+  // 7. The recording joins the course, unless someone refused to be recorded.
+  const { rows: [video] } = await database.query(`INSERT INTO unoa.lesson_asset(scope_id, kind, format, filename, title, size_bytes, sha256, content, rights, uploaded_by)
+    VALUES ($1, 'video', 'mp4', 'seance.mp4', 'Rediffusion de la séance', 24, $2, $3, 'Séance enregistrée avec consentement', $4) RETURNING id`,
+    [offering.owner_scope_id, 'c'.repeat(64), Buffer.from('0000000066747970697336340000000000000000', 'hex'), teacher]);
+  await status(post(`${sessionId}/room/recording`, one, { assetId: video.id }), 403, 'dépôt réservé à l’équipe');
+  await status(post(`${sessionId}/room/recording`, teacher, { assetId: randomUUID() }), 422, 'fichier hors médiathèque');
+  await database.query("INSERT INTO unoa.live_consent(session_id, account_id, decision) VALUES ($1, $2, 'refused') ON CONFLICT (session_id, account_id) DO UPDATE SET decision = 'refused'", [sessionId, two]);
+  await status(post(`${sessionId}/room/recording`, teacher, { assetId: video.id }), 422, 'une personne a refusé l’enregistrement');
+  await database.query("UPDATE unoa.live_consent SET decision = 'granted' WHERE session_id = $1 AND account_id = $2", [sessionId, two]);
+  await okay(post(`${sessionId}/room/recording`, teacher, { assetId: video.id }));
+  assert.equal((await okay(get(`${sessionId}/room`, one))).session.replay_asset_id, video.id, 'la rediffusion est jointe à la séance');
+  history = await okay(get('', one));
+  assert.equal(history.past.find(item => item.id === sessionId).replay, true);
+}

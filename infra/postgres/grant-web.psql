@@ -405,4 +405,12 @@ GRANT INSERT (version_id, author_id, lesson_id, title, body), UPDATE (lesson_id,
 GRANT SELECT ON unoa.course_request TO :"web_role";
 GRANT INSERT (scope_id, code, title, summary, objectives, audience, expected_hours, language, proposed_by),
       UPDATE (state, decision_note, course_id, decided_by, decided_at) ON unoa.course_request TO :"web_role";
+-- 0039: integrated conference room.
+GRANT SELECT ON unoa.live_admission, unoa.live_hand, unoa.live_question, unoa.live_question_vote, unoa.live_message TO :"web_role";
+GRANT UPDATE (lobby, questions_open, chat_open, replay_asset_id, started_at, ended_at) ON unoa.live_session TO :"web_role";
+GRANT INSERT (session_id, account_id), UPDATE (state, reason, decided_by, decided_at) ON unoa.live_admission TO :"web_role";
+GRANT INSERT (session_id, account_id, note), UPDATE (state, decided_by, decided_at) ON unoa.live_hand TO :"web_role";
+GRANT INSERT (session_id, account_id, body), UPDATE (answer, answered_by, answered_at, hidden_at, hidden_by, hidden_reason) ON unoa.live_question TO :"web_role";
+GRANT INSERT (question_id, account_id), DELETE ON unoa.live_question_vote TO :"web_role";
+GRANT INSERT (session_id, account_id, body), UPDATE (hidden_at, hidden_by) ON unoa.live_message TO :"web_role";
 COMMIT;

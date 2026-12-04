@@ -14,7 +14,7 @@ import { exerciseConfiguration } from './fixtures/configuration.fixture.mjs';
 import { exerciseTerritory } from './fixtures/territory.fixture.mjs';
 import { exerciseAcademic } from './fixtures/academic.fixture.mjs';
 import { exerciseLearning } from './fixtures/learning.fixture.mjs';
-import { exerciseStudio, exerciseTeachingStudio } from './fixtures/studio.fixture.mjs';
+import { exerciseRoom, exerciseStudio, exerciseTeachingStudio } from './fixtures/studio.fixture.mjs';
 import { exerciseAdmissions } from './fixtures/admissions.fixture.mjs';
 import { exerciseAdministration } from './fixtures/administration.fixture.mjs';
 import { exerciseNotifications, startRelay } from './fixtures/notifications.fixture.mjs';
@@ -237,6 +237,9 @@ test('Connexion, droits et configuration via HTTP', { timeout: 2_400_000 }, asyn
     );
     await context.test('Studio enseignant : tableau de bord, étudiants, copies à corriger, proposition de cours acceptée par le chef', () =>
       exerciseTeachingStudio({ database, issuer, call, login, origin }),
+    );
+    await context.test('Salle de conférence : salle d’attente, parole, questions, modération, historique et rediffusion', () =>
+      exerciseRoom({ database, issuer, call, login, origin }),
     );
     await context.test('Admissions : campagnes, dossiers, instruction, décisions et recours', () =>
       exerciseAdmissions({ database, issuer, call, login, origin }),

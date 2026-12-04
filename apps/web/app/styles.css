@@ -335,3 +335,17 @@ main { width: 100%; max-width: 88rem; margin: 0 auto; padding: clamp(1.1rem, 2.6
 @media (max-width: 60rem) { .editor-panes { grid-template-columns: 1fr; } }
 .player-bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-top: .4rem; }
 .figures li strong { display: block; font-size: 1.6rem; line-height: 1.2; color: var(--blue); }
+
+/* Conference room */
+.room-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; align-items: start; }
+.room-stage { grid-column: 1 / -1; }
+.room-frame { width: 100%; height: min(70vh, 40rem); border: 0; border-radius: .6rem; background: #000; }
+.room-placeholder { display: grid; gap: .6rem; place-items: center; padding: 2.5rem 1rem; background: var(--surface-alt); border: 1px dashed var(--line); border-radius: .6rem; text-align: center; }
+.room-list, .room-questions, .room-chat { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .45rem; }
+.room-list li { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; align-items: center; }
+.room-actions { display: flex; gap: .3rem; flex-wrap: wrap; }
+.room-questions li { border-left: 3px solid var(--line); padding-left: .6rem; }
+.room-questions li.answered { border-color: var(--ok-ink); }
+.room-answer { background: var(--ok); color: var(--ok-ink); padding: .4rem .6rem; border-radius: .4rem; }
+.room-chat { max-height: 20rem; overflow-y: auto; font-size: .92rem; }
+@media (max-width: 60rem) { .room-grid { grid-template-columns: 1fr; } }

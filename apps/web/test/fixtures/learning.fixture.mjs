@@ -186,7 +186,7 @@ export async function exerciseLearning({ database, issuer, login, call, origin, 
   await okay(await join(first, 'first'));
   assert.equal((await database.query('SELECT joins FROM unoa.live_attendance WHERE session_id = $1 AND account_id = $2', [first, ids.first])).rows[0].joins, 2);
   const page = await (await get(`/apprendre/${offering}`, 'first')).text();
-  assert.match(page, /Rejoindre la séance/);
+  assert.match(page, /Entrer dans la salle/);
   assert.match(page, /enregistrement annoncé/);
 
   await status(await post(`${liveApi}sessions/${first}/reschedule`, 'teacher', { startsAt: local(30), durationMinutes: 45 }), 400, 'report non motivé');
@@ -222,7 +222,7 @@ export async function exerciseLearning({ database, issuer, login, call, origin, 
   assert.match(await (await get(`/apprendre/${offering}/lecon/${video.id}`, 'first')).text(), /<track/);
   assert.match(await (await get('/apprendre', 'first')).text(), /Séance planifiée/);
   assert.match(await (await get(`/administration/cours?version=${v}`, 'author')).text(), /Développement web/);
-  assert.doesNotMatch(await (await get(`/apprendre/${offering}`, 'outsider')).text(), /Rejoindre la séance/);
+  assert.doesNotMatch(await (await get(`/apprendre/${offering}`, 'outsider')).text(), /Entrer dans la salle/);
   const formJoin = await call(`${liveApi}sessions/${third}/join`, {
     method: 'POST', headers: { Origin: origin, Cookie: cookies.first, 'Content-Type': 'application/x-www-form-urlencoded' }, body: '',
   });

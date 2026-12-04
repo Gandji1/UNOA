@@ -123,6 +123,8 @@ export const events: EventDefinition[] = [
     fr: { subject: 'Cours proposé : {{title}}', body: 'Un enseignant propose un cours à votre département. Examinez la proposition dans le studio.' }, en: { subject: 'Course proposed: {{title}}', body: 'A teacher proposes a course to your department. Review it in the studio.' } } },
   { code: 'lms.course_decided', module: 'LMS', variables: ['title', 'decision'], sensitive: false, defaults: {
     fr: { subject: 'Proposition {{decision}} : {{title}}', body: 'Consultez la décision et la suite à donner dans votre espace enseignant.' }, en: { subject: 'Proposal {{decision}}: {{title}}', body: 'See the decision in your teaching space.' } } },
+  { code: 'live.started', module: 'LIVE', variables: ['title'], sensitive: false, defaults: {
+    fr: { subject: 'La séance commence : {{title}}', body: 'La salle est ouverte. Rejoignez la séance depuis votre cours.' }, en: { subject: 'The session is starting: {{title}}', body: 'The room is open. Join from your course.' } } },
 ];
 
 // Generic wording sent outside the platform for a sensitive event.

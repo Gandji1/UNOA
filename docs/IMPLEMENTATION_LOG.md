@@ -311,3 +311,8 @@ Voir LOT_001.md. Compilation Next.js, cinq tests et contrôles HTTP locaux réus
 - Tableau de bord de l’enseignant (cours, étudiants, copies à corriger, séances, chiffres), liste de classe, dossier de carrière séparé.
 - Proposition de cours au chef de département (migration 0038) : acceptée, elle crée le cours et confie son brouillon à l’enseignant.
 - Preuves : base 7/7, recette HTTP 25/25.
+
+## 2026-12-04 — Lot 032 : salle de conférence intégrée
+
+- Migration 0039 ; salle d’attente, demandes de parole, questions avec soutien et réponses, échanges écrits, modération qui masque sans réécrire, ouverture et clôture, historique, rediffusion liée à la médiathèque et soumise au consentement.
+- Preuves : base 7/7, recette HTTP 26/26.

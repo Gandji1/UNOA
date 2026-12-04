@@ -69,11 +69,8 @@ export default async function Offering({ params, searchParams }: Props) {
                       submit={item.consent === 'refused' ? '✓ Je refuse l’enregistrement' : 'Je refuse l’enregistrement'} />
                   </>
                 )}
-                {offering.role && (live
-                  ? <form method="post" action={`/api/v1/live/sessions/${item.id}/join`}>
-                      <button className="action" type="submit">Rejoindre la séance</button>
-                    </form>
-                  : <p className="muted">La salle de conférence ouvrira dès que l’établissement aura activé son service de visioconférence.</p>)}
+                {offering.role && <a className="action" href={`/apprendre/${offering.id}/salle/${item.id}`}>Entrer dans la salle</a>}
+                {offering.role && !live && <p className="muted">Image et son seront disponibles dès l’activation du service de visioconférence ; la salle, les questions et la modération fonctionnent déjà.</p>}
               </div>
             )}
             {teach && item.state === 'scheduled' && (
