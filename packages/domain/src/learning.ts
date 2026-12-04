@@ -1,8 +1,10 @@
 // Learning rules shared by the server and the tests: a restricted markup that
 // never carries HTML, and access gating for sequential or conditional lessons.
+import { parseMath, type Formula } from './math.ts';
 
 export type Inline =
   | { type: 'text'; value: string }
+  | { type: 'math'; formula: Formula }
   | { type: 'strong'; value: string }
   | { type: 'em'; value: string }
   | { type: 'code'; value: string }
@@ -13,13 +15,16 @@ export type Block =
   | { type: 'paragraph'; inlines: Inline[] }
   | { type: 'list'; items: Inline[][] }
   | { type: 'image'; src: string; alt: string; caption: string | null }
-  | { type: 'callout'; tone: 'info' | 'key' | 'warn'; inlines: Inline[] };
+  | { type: 'callout'; tone: 'info' | 'key' | 'warn'; inlines: Inline[] }
+  | { type: 'math'; formula: Formula }
+  | { type: 'gallery'; images: { src: string; alt: string; caption: string | null }[] }
+  | { type: 'table'; head: Inline[][]; rows: Inline[][][] };
 
 // Images: HTTPS or a path of the platform's own illustrations; the description is required.
-const imagePattern = /^!\[([^\]]{3,200})\]\(((?:https:\/\/|\/)[^\s)]+)(?:\s+"([^"]{1,200})")?\)$/;
+const imagePattern = /^!\[([^\]]{3,200})\]\(((?:https:\/\/|\/|fichier:)[^\s)]+)(?:\s+"([^"]{1,200})")?\)$/;
 const calloutPattern = /^>\s*(?:\[(info|cle|attention)\]\s*)?(.+)$/;
 
-const inlinePattern = /\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
+const inlinePattern = /\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|\$([^$\n]{1,400})\$/g;
 
 export function parseInline(text: string): Inline[] {
   const result: Inline[] = [];
@@ -29,7 +34,11 @@ export function parseInline(text: string): Inline[] {
     if (match[1] !== undefined) result.push({ type: 'strong', value: match[1] });
     else if (match[2] !== undefined) result.push({ type: 'em', value: match[2] });
     else if (match[3] !== undefined) result.push({ type: 'code', value: match[3] });
-    else result.push({ type: 'link', value: match[4], href: match[5] });
+    else if (match[4] !== undefined) result.push({ type: 'link', value: match[4], href: match[5] });
+    else {
+      const formula = parseMath(match[6]);
+      result.push(formula ? { type: 'math', formula } : { type: 'text', value: match[0] });
+    }
     last = match.index + match[0].length;
   }
   if (last < text.length) result.push({ type: 'text', value: text.slice(last) });
@@ -48,10 +57,45 @@ export function parseMarkup(source: string): Block[] {
     if (list) blocks.push({ type: 'list', items: list });
     list = null;
   };
-  for (const raw of source.replace(/\r\n?/g, '\n').split('\n')) {
+  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+  for (let index = 0; index < lines.length; index++) {
+    const raw = lines[index];
     const line = raw.trim();
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     if (!line) { flush(); continue; }
+    // Display formula: $$ … $$ alone on its lines.
+    if (line === '$$') {
+      flush();
+      const parts: string[] = [];
+      while (++index < lines.length && lines[index].trim() !== '$$') parts.push(lines[index]);
+      const formula = parseMath(parts.join(' '), true);
+      if (formula) blocks.push({ type: 'math', formula });
+      continue;
+    }
+    // Gallery: ::: galerie … ::: with one image per line.
+    if (/^:::\s*galerie\s*$/i.test(line)) {
+      flush();
+      const images: { src: string; alt: string; caption: string | null }[] = [];
+      while (++index < lines.length && !/^:::\s*$/.test(lines[index].trim())) {
+        const item = imagePattern.exec(lines[index].trim());
+        if (item && !item[2].startsWith('//')) images.push({ alt: item[1], src: item[2], caption: item[3] ?? null });
+      }
+      if (images.length) blocks.push({ type: 'gallery', images });
+      continue;
+    }
+    // Table: lines of cells separated by |, the second line being dashes.
+    if (line.startsWith('|') && line.endsWith('|') && /^\|[\s:|-]+\|$/.test((lines[index + 1] ?? '').trim())) {
+      flush();
+      const cells = (row: string) => row.trim().slice(1, -1).split('|').map(cell => parseInline(cell.trim()));
+      const head = cells(line);
+      index++;
+      const rows: Inline[][][] = [];
+      while (index + 1 < lines.length && lines[index + 1].trim().startsWith('|') && lines[index + 1].trim().endsWith('|')) {
+        rows.push(cells(lines[++index]));
+      }
+      blocks.push({ type: 'table', head, rows });
+      continue;
+    }
     const image = imagePattern.exec(line);
     if (image && !image[2].startsWith('//')) {
       flush();

@@ -45,3 +45,22 @@ test('Images et encadrés dans les leçons', async () => {
   assert.equal(blocks[1].type, 'callout');
   assert.equal(blocks[2].type, 'paragraph', 'adresse non HTTPS refusée');
 });
+
+test('Formules, galeries et tableaux dans les leçons', async () => {
+  const { parseMarkup, parseInline } = await import('../src/learning.ts');
+  const inline = parseInline('Soit $x^2$ la surface.');
+  assert.equal(inline[1].type, 'math');
+  assert.equal(inline[1].formula.source, 'x^2');
+  assert.equal(parseInline('Le prix est de $12 et $15.')[0].type, 'text', 'une somme d’argent reste du texte');
+  const blocks = parseMarkup([
+    '$$', '\\frac{a}{b} = c', '$$',
+    '::: galerie', '![Vue 1](/cours/a.svg)', '![Vue 2](fichier:11111111-1111-4111-8111-111111111111 "Légende")', ':::',
+    '| Année | Effectif |', '|---|---|', '| 2026 | 120 |', '| 2027 | 180 |',
+  ].join('\n'));
+  assert.deepEqual(blocks.map(block => block.type), ['math', 'gallery', 'table']);
+  assert.equal(blocks[0].formula.display, true);
+  assert.equal(blocks[1].images.length, 2);
+  assert.equal(blocks[1].images[1].src, 'fichier:11111111-1111-4111-8111-111111111111');
+  assert.equal(blocks[2].rows.length, 2);
+  assert.equal(blocks[2].head[1][0].value, 'Effectif');
+});

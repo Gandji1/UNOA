@@ -14,6 +14,8 @@ export const metadata: Metadata = { title: 'Leçon' };
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string; lessonId: string }>; searchParams: Promise<{ error?: string; message?: string }> };
 
+const files = '/api/v1/lms/files/';
+
 export default async function Lesson({ params, searchParams }: Props) {
   const { id, lessonId } = await params;
   if (!scopeIdFormat.test(id) || !scopeIdFormat.test(lessonId)) notFound();
@@ -44,12 +46,28 @@ export default async function Lesson({ params, searchParams }: Props) {
         <p className="badges">{lesson.expected_minutes && <Badge tone="muted">{lesson.expected_minutes} min</Badge>}
           {due && <Badge tone="warn">Échéance : {formatInZone(due.due_at, offering.time_zone)}</Badge>}
           {done && <Badge tone="ok">Terminée</Badge>}</p>
-        {(lesson.kind === 'video' || lesson.kind === 'audio') && lesson.media_url && (
-          <Player kind={lesson.kind} src={lesson.media_url} captions={lesson.captions_url} captionsLanguage={lesson.captions_language ?? offering.language}
-            chapters={lesson.chapters} title={lesson.title} />
+        {(lesson.kind === 'video' || lesson.kind === 'audio') && (lesson.media_url || lesson.asset_id) && (
+          <Player kind={lesson.kind} src={lesson.asset_id ? files + lesson.asset_id : lesson.media_url!}
+            captions={lesson.captions_asset_id ? files + lesson.captions_asset_id : lesson.captions_url}
+            captionsLanguage={lesson.captions_language ?? offering.language} chapters={lesson.chapters} title={lesson.title}
+            lessonId={lesson.id} offeringId={offering.id} resumable={offering.role === 'learner'} />
         )}
         {lesson.chapters.length > 0 && lesson.kind !== 'video' && lesson.kind !== 'audio' &&
           <ul>{lesson.chapters.map(item => <li key={item.at}>{formatOffset(item.at)} {item.title}</li>)}</ul>}
+        {lesson.kind === 'document' && lesson.asset_id && (
+          <>
+            {lesson.asset_format === 'pdf'
+              ? <object className="document-frame" data={files + lesson.asset_id} type="application/pdf" aria-label={lesson.title}>
+                  <p><a className="secondary" href={files + lesson.asset_id}>Ouvrir le document</a></p>
+                </object>
+              : lesson.asset_kind === 'image'
+                ? <figure className="markup-figure">{/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={files + lesson.asset_id} alt={lesson.title} /></figure>
+                : null}
+            <p><a className="secondary" href={files + lesson.asset_id} rel="noopener noreferrer"
+              {...(lesson.downloadable ? { download: '' } : {})}>Télécharger : {lesson.asset_title}</a></p>
+          </>
+        )}
         {(lesson.kind === 'document' || lesson.kind === 'link') && lesson.media_url && (
           <p><a className="secondary" href={lesson.media_url} rel="noopener noreferrer" target="_blank"
             {...(lesson.downloadable ? { download: '' } : {})}>{lesson.kind === 'document' ? 'Ouvrir le document' : 'Ouvrir la ressource'}</a></p>

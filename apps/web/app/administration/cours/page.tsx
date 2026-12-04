@@ -5,9 +5,11 @@ import { formatOffset } from '@unoa/domain/learning';
 import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
-import { courseDetails, courseVersionDetails, lmsContexts, lmsOverview } from '@/lib/lms/studio';
+import { courseDetails, courseVersionDetails, lmsContexts, lmsOverview, type LessonRow, type ModuleRow } from '@/lib/lms/studio';
 import { Markup } from '@/lib/lms/markup';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { LessonEditor, type LibraryItem } from '@/lib/lms/editor';
+import { acceptedExtensions, assetKinds } from '@/lib/lms/assets';
+import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../forms';
 
 export const metadata: Metadata = { title: 'Cours en ligne' };
 export const dynamic = 'force-dynamic';
@@ -23,6 +25,50 @@ const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info']> = {
   draft: ['Brouillon', 'warn'], review: ['En revue', 'info'], published: ['Publiée', 'ok'], retired: ['Remplacée', 'muted'],
 };
 const State = ({ state }: { state: string }) => <Badge tone={states[state][1]}>{states[state][0]}</Badge>;
+const megabytes = (bytes: number) => bytes >= 1024 * 1024 * 1024 ? (bytes / 1024 / 1024 / 1024).toFixed(1) + ' Go' : Math.max(1, Math.round(bytes / 1024 / 1024)) + ' Mo';
+
+// An imported document is shown in place: the browser reads a PDF, the text of
+// a Word file is displayed, every file stays downloadable.
+function LessonMedia({ lesson }: { lesson: LessonRow }) {
+  const href = '/api/v1/lms/files/' + lesson.asset_id;
+  if (lesson.asset_kind === 'image') return <figure className="markup-figure">{/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={href} alt={lesson.title} loading="lazy" /></figure>;
+  if (lesson.asset_format === 'pdf') return <object className="document-frame" data={href} type="application/pdf" aria-label={lesson.title}>
+    <p><a href={href}>Ouvrir le document {lesson.asset_title}</a></p></object>;
+  return <p><a className="secondary" href={href} rel="noopener noreferrer">Ouvrir : {lesson.asset_title}</a></p>;
+}
+
+// The fields of a lesson, shared by creation and modification.
+function LessonFields({ lesson, modules, lessons, library, versionId, draft }: {
+  lesson?: LessonRow; modules: ModuleRow[]; lessons: LessonRow[]; library: LibraryItem[]; versionId: string;
+  draft?: { body: string | null; saved_at: string } | null;
+}) {
+  const media = library.filter(item => item.kind !== 'captions');
+  const captions = library.filter(item => item.kind === 'captions');
+  return (
+    <>
+      {!lesson && <label>Module<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.ordinal}. {module.title}</option>)}</select></label>}
+      <label>Nature<select name="kind" defaultValue={lesson?.kind ?? 'page'}>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="studio-wide">Titre<input name="title" required maxLength={200} defaultValue={lesson?.title ?? ''} /></label>
+      <LessonEditor versionId={versionId} lessonId={lesson?.id} label="Contenu ou consigne" defaultValue={lesson?.body ?? ''} library={library} draft={lesson ? null : draft} />
+      <label>Fichier de la médiathèque<select name="assetId" defaultValue={lesson?.asset_id ?? ''}>
+        <option value="">— aucun —</option>{media.map(item => <option key={item.id} value={item.id}>{item.title} ({item.format})</option>)}</select></label>
+      <label>…ou adresse HTTPS<input name="mediaUrl" type="url" maxLength={2000} defaultValue={lesson?.media_url ?? ''} /></label>
+      <label>Sous-titres importés<select name="captionsAssetId" defaultValue={lesson?.captions_asset_id ?? ''}>
+        <option value="">— aucun —</option>{captions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+      <label>…ou sous-titres WebVTT (HTTPS)<input name="captionsUrl" type="url" maxLength={2000} defaultValue={lesson?.captions_url ?? ''} /></label>
+      <label>Langue des sous-titres<input name="captionsLanguage" maxLength={6} defaultValue={lesson?.captions_language ?? ''} /></label>
+      <label className="studio-wide">Chapitres (une ligne « mm:ss Titre »)<textarea name="chapters" maxLength={8000}
+        defaultValue={(lesson?.chapters ?? []).map(item => formatOffset(item.at) + ' ' + item.title).join('\n')} /></label>
+      <label className="studio-wide">Transcription<textarea name="transcript" maxLength={60000} defaultValue={lesson?.transcript ?? ''} /></label>
+      <label>Durée (minutes)<input type="number" name="expectedMinutes" min={1} defaultValue={lesson?.expected_minutes ?? ''} /></label>
+      <label>Exige la leçon<select name="requiresLessonId" defaultValue={lesson?.requires_lesson_id ?? ''}><option value="">— aucune —</option>
+        {lessons.filter(item => item.id !== lesson?.id).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+      <label className="studio-wide">Droits et licence<input name="rights" required maxLength={500} defaultValue={lesson?.rights ?? ''} placeholder="Auteur, licence, autorisation de diffusion" /></label>
+      <label className="studio-checkbox"><input type="checkbox" name="downloadable" defaultChecked={lesson?.downloadable} /> Téléchargement permis</label>
+    </>
+  );
+}
 
 function refused(error: unknown) {
   if (error instanceof Problem) return null;
@@ -43,7 +89,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
   if (scopeIdFormat.test(versionId)) {
     const data = await courseVersionDetails(settings, actor, versionId).catch(refused);
     if (!data) return denied;
-    const { version, course, rights, modules, lessons } = data;
+    const { version, course, rights, modules, lessons, library, draft } = data;
     const back = `${path}?version=${version.id}`;
     const editable = version.state === 'draft' && rights.write;
     const action = (part: string) => `${api}course-versions/${version.id}/${part}`;
@@ -78,27 +124,55 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
         </Panel>
 
         <Panel title="Modules et leçons" id="modules">
-          {modules.length === 0 && <p>Aucun module.</p>}
-          {modules.map(module => (
+          {modules.length === 0 && <p>Aucun module. Commencez par en créer un : il regroupe les leçons d’une même étape.</p>}
+          {modules.map((module, moduleIndex) => (
             <section key={module.id} className="period">
               <div className="panel-head"><h3>{module.ordinal}. {module.title}</h3>
                 <Badge tone={module.access_mode === 'sequential' ? 'info' : 'muted'}>{module.access_mode === 'sequential' ? 'accès séquentiel' : 'accès libre'}</Badge>
-                {editable && !lessons.some(lesson => lesson.module_id === module.id) &&
-                  <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'module', itemId: module.id }} submit="Retirer" />}
+                {editable && <span className="studio-actions">
+                  {moduleIndex > 0 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'module', itemId: module.id, direction: 'up' }} submit="↑" />}
+                  {moduleIndex < modules.length - 1 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'module', itemId: module.id, direction: 'down' }} submit="↓" />}
+                  {!lessons.some(lesson => lesson.module_id === module.id) &&
+                    <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'module', itemId: module.id }} submit="Retirer" />}
+                </span>}
               </div>
               {module.summary && <p className="muted">{module.summary}</p>}
+              {editable && (
+                <Editor summary="Modifier ce module">
+                  <ActionForm action={action('update-module')} back={back} hidden={{ moduleId: module.id }} submit="Enregistrer">
+                    <label className="studio-wide">Titre<input name="title" required maxLength={200} defaultValue={module.title} /></label>
+                    <label>Accès<select name="accessMode" defaultValue={module.access_mode}><option value="free">Libre</option><option value="sequential">Séquentiel</option></select></label>
+                    <label className="studio-wide">Résumé<textarea name="summary" maxLength={2000} defaultValue={module.summary ?? ''} /></label>
+                  </ActionForm>
+                </Editor>
+              )}
               <ol className="lesson-list">
-                {lessons.filter(lesson => lesson.module_id === module.id).map(lesson => (
+                {lessons.filter(lesson => lesson.module_id === module.id).map((lesson, lessonIndex, siblings) => (
                   <li key={lesson.id}>
                     <details>
                       <summary>{lesson.title} <Badge tone="muted">{kindLabels[lesson.kind]}</Badge>
+                        {lesson.asset_id && <Badge tone="info">fichier : {lesson.asset_title}</Badge>}
                         {lesson.requires_lesson_id && <Badge tone="warn">conditionnelle</Badge>}
-                        {lesson.captions_url && <Badge tone="info">sous-titres</Badge>}</summary>
+                        {(lesson.captions_url || lesson.captions_asset_id) && <Badge tone="info">sous-titres</Badge>}</summary>
                       {lesson.body && <Markup source={lesson.body} />}
+                      {lesson.asset_id && <LessonMedia lesson={lesson} />}
                       {lesson.media_url && <p><a href={lesson.media_url} rel="noopener noreferrer">{lesson.media_url}</a></p>}
                       {lesson.chapters.length > 0 && <ul>{lesson.chapters.map(item => <li key={item.at}>{formatOffset(item.at)} {item.title}</li>)}</ul>}
                       <p className="muted">Droits : {lesson.rights}{lesson.downloadable ? ' · téléchargement permis' : ''}</p>
-                      {editable && <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'lesson', itemId: lesson.id }} submit="Retirer la leçon" />}
+                      {editable && (
+                        <>
+                          <div className="studio-actions">
+                            {lessonIndex > 0 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'lesson', itemId: lesson.id, direction: 'up' }} submit="↑ Monter" />}
+                            {lessonIndex < siblings.length - 1 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'lesson', itemId: lesson.id, direction: 'down' }} submit="↓ Descendre" />}
+                            <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'lesson', itemId: lesson.id }} submit="Retirer la leçon" confirm="La leçon sera supprimée de ce brouillon." />
+                          </div>
+                          <Editor summary="Modifier cette leçon">
+                            <ActionForm action={action('update-lesson')} back={back} hidden={{ lessonId: lesson.id, moduleId: module.id }} submit="Enregistrer la leçon">
+                              <LessonFields lesson={lesson} modules={modules} lessons={lessons} library={library.assets} versionId={version.id} />
+                            </ActionForm>
+                          </Editor>
+                        </>
+                      )}
                     </details>
                   </li>
                 ))}
@@ -117,29 +191,50 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
               </Editor>
               {modules.length > 0 && (
                 <Editor summary="Ajouter une leçon, une ressource ou une activité">
-                  <ActionForm action={action('lessons')} back={back} submit="Ajouter"
-                    confirm="Texte : # titre, - liste, **gras**, *italique*, [lien](https://…). Le HTML n’est jamais interprété.">
-                    <label>Module<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.title}</option>)}</select></label>
-                    <label>Rang<input type="number" name="ordinal" required min={1} defaultValue={1} /></label>
-                    <label>Nature<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                    <label>Titre<input name="title" required maxLength={200} /></label>
-                    <label className="studio-wide">Contenu ou consigne<textarea name="body" maxLength={60000} rows={6} /></label>
-                    <label className="studio-wide">Média (HTTPS : vidéo MP4/HLS, audio, PDF, DOCX, PPTX, EPUB…)<input name="mediaUrl" type="url" maxLength={2000} /></label>
-                    <label>Sous-titres WebVTT (HTTPS)<input name="captionsUrl" type="url" maxLength={2000} /></label>
-                    <label>Langue des sous-titres<input name="captionsLanguage" maxLength={6} /></label>
-                    <label className="studio-wide">Chapitres (une ligne « mm:ss Titre »)<textarea name="chapters" maxLength={8000} /></label>
-                    <label className="studio-wide">Transcription<textarea name="transcript" maxLength={60000} /></label>
-                    <label>Durée (minutes)<input type="number" name="expectedMinutes" min={1} /></label>
-                    <label>Exige la leçon<select name="requiresLessonId" defaultValue=""><option value="">— aucune —</option>
-                      {lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>
-                    <label className="studio-wide">Droits et licence<input name="rights" required maxLength={500} placeholder="Auteur, licence, autorisation de diffusion" /></label>
-                    <label className="studio-checkbox"><input type="checkbox" name="downloadable" /> Téléchargement permis</label>
+                  <ActionForm action={action('lessons')} back={back} submit="Ajouter la leçon">
+                    <LessonFields modules={modules} lessons={lessons} library={library.assets} versionId={version.id} draft={draft} />
                   </ActionForm>
                 </Editor>
               )}
             </div>
           )}
         </Panel>
+
+        {rights.write && (
+          <Panel title="Médiathèque de la composante" id="mediatheque">
+            <p className="studio-help">Importez ici vos documents, images, sons et vidéos : ils restent dans la plateforme, sont servis aux seuls inscrits et s’insèrent dans les leçons.
+              Un document Word ou une présentation sont aussi convertis en texte lisible ; un PDF s’affiche tel quel. Espace occupé : {megabytes(library.used)} sur {megabytes(library.quota)}.</p>
+            {editable && (
+              <form method="post" action={api + 'files'} encType="multipart/form-data" className="studio-form">
+                <Hidden values={{ return: back, scopeId: course.owner_scope_id }} />
+                <label className="studio-wide">Fichier<input type="file" name="file" required accept={acceptedExtensions} /></label>
+                <label>Titre affiché<input name="title" maxLength={200} /></label>
+                <label className="studio-wide">Description de l’image (obligatoire pour une image)<input name="altText" maxLength={400} /></label>
+                <label className="studio-wide">Droits et licence<input name="rights" required maxLength={500} placeholder="Auteur, licence, autorisation de diffusion" /></label>
+                <div className="studio-actions"><button className="action" type="submit">Importer dans la médiathèque</button></div>
+              </form>
+            )}
+            {library.assets.length === 0 ? <p>Aucun fichier importé.</p> : (
+              <ul className="asset-grid">
+                {library.assets.map(item => (
+                  <li key={item.id}>
+                    {item.kind === 'image'
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      ? <img src={`${api}files/${item.id}`} alt={item.alt_text ?? item.title} loading="lazy" />
+                      : <p className="eyebrow">{assetKinds[item.kind]} · {item.format.toUpperCase()}</p>}
+                    <strong>{item.title}</strong>
+                    <p className="muted">{megabytes(item.size_bytes)} · {item.uses} usage(s)
+                      {item.extraction === 'text' && ' · texte extrait'}{item.extraction === 'embedded' && ' · lu dans la page'}
+                      {item.extraction === 'failed' && ' · texte non extrait'}</p>
+                    <p><a href={`${api}files/${item.id}`} rel="noopener noreferrer">Ouvrir</a></p>
+                    <code>fichier:{item.id}</code>
+                    {editable && item.uses === 0 && <ActionForm inline action={api + 'files/archive-file'} back={back} hidden={{ assetId: item.id }} submit="Archiver" confirm="Le fichier ne sera plus proposé." />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
 
         <Panel title="Validation et diffusion" id="validation">
           {version.review_note && <p className="studio-notice">Observation : {version.review_note}</p>}

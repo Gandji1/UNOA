@@ -392,4 +392,13 @@ GRANT INSERT (scope_id, title, description, starts_at, ends_at, online, place, c
 GRANT INSERT (event_id, company_id, pitch, meeting_url, opportunities, created_by), UPDATE (state, decided_by) ON unoa.event_stand TO :"web_role";
 GRANT INSERT (event_id, account_id) ON unoa.event_registration TO :"web_role";
 GRANT INSERT (stand_id, account_id, message, consent_statement) ON unoa.stand_contact TO :"web_role";
+-- 0037: teaching studio (media library, lesson editing, autosave).
+GRANT SELECT ON unoa.lesson_asset, unoa.lesson_draft TO :"web_role";
+GRANT EXECUTE ON FUNCTION unoa.asset_usage(uuid) TO :"web_role";
+GRANT INSERT (scope_id, kind, format, filename, title, alt_text, size_bytes, sha256, content, extracted, extraction, rights, uploaded_by),
+      UPDATE (title, alt_text, rights, archived_at) ON unoa.lesson_asset TO :"web_role";
+GRANT UPDATE (asset_id, captions_asset_id, ordinal, kind, title, body, media_url, captions_url, captions_language, transcript, chapters,
+      expected_minutes, requires_lesson_id, downloadable, rights) ON unoa.lesson TO :"web_role";
+GRANT UPDATE (ordinal, title, summary, access_mode) ON unoa.course_module TO :"web_role";
+GRANT INSERT (version_id, author_id, lesson_id, title, body), UPDATE (lesson_id, title, body, saved_at), DELETE ON unoa.lesson_draft TO :"web_role";
 COMMIT;

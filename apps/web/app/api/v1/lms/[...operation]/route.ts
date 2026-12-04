@@ -1,19 +1,24 @@
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { Problem } from '@/lib/shared/validation';
 import { studioGet, studioPost } from '@/lib/server/route';
 import { forumAction, forumThread } from '@/lib/lms/forum';
 import { closeOffering, completeLesson, createOffering, lessonView, manageMember, myOfferings, offeringView, saveNote, setDue } from '@/lib/lms/offerings';
 import { courseDetails, courseVersionDetails, createCourseVersion, editCourseVersion, exportCourseVersion, importCourseVersion, lmsContexts, lmsOverview, removeFromCourseVersion, transitionCourseVersion } from '@/lib/lms/studio';
 import { markRead, notifications } from '@/lib/notifications/store';
+import { assetAction, assetFile, assetMime, uploadAsset } from '@/lib/lms/assets';
+import { saveDraft } from '@/lib/lms/studio';
 
 type RouteContext = { params: Promise<{ operation: string[] }> };
 const options = {
   path: '/api/v1/lms', studio: '/administration/cours', denial: 'lms.access', label: 'lms', returns: ['/apprendre', '/espace'],
+  // A teaching video may be large; the media library accepts up to 200 MB.
+  multipart: 201 * 1024 * 1024,
 };
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { operation } = await params;
-  return studioGet(request, operation, options, async ({ settings, actor }, query) => {
+  let file: { body: Uint8Array; name: string; type: string; inline: boolean } | null = null;
+  const response = await studioGet(request, operation, options, async ({ settings, actor }, query) => {
     const [resource, id, action, extra] = operation;
     if (resource === 'scopes' && operation.length === 1) {
       const scopeId = query.get('scopeId');
@@ -27,8 +32,23 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (resource === 'offerings' && action === 'lessons' && extra) return lessonView(settings, actor, id, extra);
     if (resource === 'offerings' && action === 'threads' && extra) return forumThread(settings, actor, id, extra);
     if (resource === 'notifications') return { notifications: await notifications(settings, actor) };
+    if (resource === 'files' && operation.length === 2) {
+      const asset = await assetFile(settings, actor, id);
+      // Images, PDF, audio, video and captions are displayed in place; office files are downloaded.
+      const inline = ['pdf', 'png', 'jpg', 'webp', 'svg', 'mp3', 'ogg', 'mp4', 'webm', 'vtt', 'txt'].includes(asset.format);
+      file = { body: new Uint8Array(asset.content), name: asset.filename.replace(/[^\w.\-]/g, '_'), type: assetMime(asset.format), inline };
+      return {};
+    }
     return null;
   });
+  if (!file) return response;
+  const found = file as { body: Uint8Array; name: string; type: string; inline: boolean };
+  return new NextResponse(found.body as BodyInit, { headers: {
+    'Content-Type': found.type,
+    'Content-Disposition': `${found.inline ? 'inline' : 'attachment'}; filename="${found.name}"`,
+    'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; sandbox",
+  } });
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
@@ -37,7 +57,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     const [resource, id, action] = operation;
     if (resource === 'courses' && action === 'versions') return createCourseVersion(settings, actor, id, input, correlation);
     if (resource === 'courses' && action === 'import') return importCourseVersion(settings, actor, id, input, correlation);
-    if (resource === 'course-versions' && ['update', 'modules', 'lessons'].includes(action)) {
+    if (resource === 'files' && operation.length === 1) return uploadAsset(settings, actor, input, correlation);
+    if (resource === 'files' && ['archive-file', 'describe-file'].includes(id)) return assetAction(settings, actor, id, input, correlation);
+    if (resource === 'course-versions' && action === 'draft') return saveDraft(settings, actor, id, input);
+    if (resource === 'course-versions' && ['update', 'modules', 'lessons', 'update-lesson', 'update-module', 'move'].includes(action)) {
       return editCourseVersion(settings, actor, id, action, input, correlation);
     }
     if (resource === 'course-versions' && action === 'remove') return removeFromCourseVersion(settings, actor, id, input, correlation);

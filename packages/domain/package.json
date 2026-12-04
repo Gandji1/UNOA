@@ -13,6 +13,8 @@
     "./assessment": "./src/assessment.ts",
     "./grading": "./src/grading.ts",
     "./finance": "./src/finance.ts",
-    "./pdf": "./src/pdf.ts"
+    "./pdf": "./src/pdf.ts",
+    "./math": "./src/math.ts",
+    "./documents": "./src/documents.ts"
   }
 }

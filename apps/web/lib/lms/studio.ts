@@ -9,6 +9,7 @@ import type { IamSettings } from '@/lib/iam/settings';
 import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, flag, https, integer, language, numeric, optional, optionalText, Problem, text, timeZone, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
+import { libraryOf } from './assets';
 
 export const lessonKinds = ['page', 'video', 'audio', 'document', 'link', 'activity'] as const;
 export type Right = 'read' | 'write' | 'review' | 'manage';
@@ -129,6 +130,7 @@ export interface LessonRow {
   id: string; module_id: string; ordinal: number; kind: string; title: string; body: string | null; media_url: string | null;
   captions_url: string | null; captions_language: string | null; transcript: string | null; chapters: { at: number; title: string }[];
   expected_minutes: number | null; requires_lesson_id: string | null; downloadable: boolean; rights: string;
+  asset_id: string | null; captions_asset_id: string | null; asset_title?: string | null; asset_format?: string | null; asset_kind?: string | null;
 }
 
 export interface ModuleRow { id: string; ordinal: number; title: string; summary: string | null; access_mode: 'free' | 'sequential' }
@@ -139,8 +141,10 @@ export async function versionContent(store: Queryable, versionId: string) {
     store.query<LessonRow>(`
       SELECT lesson.id, lesson.module_id, lesson.ordinal, lesson.kind, lesson.title, lesson.body, lesson.media_url, lesson.captions_url,
              lesson.captions_language, lesson.transcript, lesson.chapters, lesson.expected_minutes, lesson.requires_lesson_id,
-             lesson.downloadable, lesson.rights
+             lesson.downloadable, lesson.rights, lesson.asset_id, lesson.captions_asset_id,
+             asset.title AS asset_title, asset.format AS asset_format, asset.kind AS asset_kind
       FROM unoa.lesson JOIN unoa.course_module AS module ON module.id = lesson.module_id
+      LEFT JOIN unoa.lesson_asset AS asset ON asset.id = lesson.asset_id
       WHERE lesson.version_id = $1 ORDER BY module.ordinal, lesson.ordinal
     `, [versionId]),
   ]);
@@ -152,7 +156,8 @@ export async function courseVersionDetails(settings: IamSettings, actor: string,
   const { rows } = await store.query<CourseVersionRow>('SELECT * FROM unoa.course_version WHERE id = $1', [uuid(id)]);
   ensure(rows[0], 404, 'Version introuvable');
   const { course, rights: granted } = await courseOwner(store, actor, rows[0].course_id, 'read');
-  return { version: rows[0], course, rights: granted, ...await versionContent(store, rows[0].id) };
+  const library = granted.write ? await libraryOf(store, course.owner_scope_id) : { assets: [], used: 0, quota: 0 };
+  return { version: rows[0], course, rights: granted, ...await versionContent(store, rows[0].id), library, draft: await draftOf(store, rows[0].id, actor) };
 }
 
 export async function lockCourseVersion(store: PoolClient, actor: string, versionId: string, right: Right) {
@@ -167,7 +172,10 @@ function lessonInput(input: Input, versionId: string) {
   const chapters = optionalText(input.chapters) === null ? [] : parseChapters(String(input.chapters));
   ensure(chapters, 400, 'Chapitres invalides : une ligne « mm:ss Titre » par chapitre, dans l’ordre');
   const media = optional(input.mediaUrl, value => https(value, 'Média'));
-  ensure(!['video', 'audio', 'document', 'link'].includes(kind) || media, 400, 'Adresse du média requise');
+  const asset = optional(input.assetId, uuid);
+  const captionsAsset = optional(input.captionsAssetId, uuid);
+  ensure(!['video', 'audio', 'document'].includes(kind) || media || asset, 400, 'Choisissez un fichier de la médiathèque ou une adresse');
+  ensure(kind !== 'link' || media, 400, 'Adresse du lien requise');
   const body = optional(input.body, text(60000, 'Contenu'));
   ensure(!['page', 'activity'].includes(kind) || body, 400, 'Contenu requis');
   return {
@@ -175,7 +183,7 @@ function lessonInput(input: Input, versionId: string) {
     captions: optional(input.captionsUrl, value => https(value, 'Sous-titres')),
     captionsLanguage: optional(input.captionsLanguage, language),
     transcript: optional(input.transcript, text(60000, 'Transcription')),
-    chapters, minutes: optional(input.expectedMinutes, value => integer(value, 'Durée', 1, 6000)),
+    chapters, minutes: optional(input.expectedMinutes, value => integer(value, 'Durée', 1, 6000)), asset, captionsAsset,
     requires: optional(input.requiresLessonId, uuid),
     downloadable: flag(input.downloadable),
     rights: boundedText(input.rights, 500, 'Droits et licence'),
@@ -202,16 +210,79 @@ const courseEditors: Record<string, CourseEditor> = {
   },
   async lessons(store, version, input) {
     const item = lessonInput(input, version.id);
+    const moduleId = uuid(input.moduleId);
+    const { rows: [last] } = await store.query<{ next: number }>('SELECT coalesce(max(ordinal), 0) + 1 AS next FROM unoa.lesson WHERE module_id = $1', [moduleId]);
+    await checkAssets(store, version, item.asset, item.captionsAsset);
     const { rows } = await store.query<{ id: string }>(`
       INSERT INTO unoa.lesson(version_id, module_id, ordinal, kind, title, body, media_url, captions_url, captions_language,
-        transcript, chapters, expected_minutes, requires_lesson_id, downloadable, rights)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id
-    `, [version.id, uuid(input.moduleId), integer(input.ordinal, 'Rang', 1, 1000), item.kind, item.title, item.body, item.media,
+        transcript, chapters, expected_minutes, requires_lesson_id, downloadable, rights, asset_id, captions_asset_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id
+    `, [version.id, moduleId, optionalText(input.ordinal) === null ? last.next : integer(input.ordinal, 'Rang', 1, 1000), item.kind, item.title, item.body, item.media,
       item.captions, item.captionsLanguage, item.transcript, JSON.stringify(item.chapters), item.minutes, item.requires,
-      item.downloadable, item.rights]);
+      item.downloadable, item.rights, item.asset, item.captionsAsset]);
+    await store.query('DELETE FROM unoa.lesson_draft WHERE version_id = $1 AND author_id = $2', [version.id, actorOf(input)]).catch(() => undefined);
     return rows[0].id;
   },
+  async 'update-lesson'(store, version, input) {
+    const item = lessonInput(input, version.id);
+    const lessonId = uuid(input.lessonId);
+    await checkAssets(store, version, item.asset, item.captionsAsset);
+    const updated = await store.query(`
+      UPDATE unoa.lesson SET kind = $3, title = $4, body = $5, media_url = $6, captions_url = $7, captions_language = $8, transcript = $9,
+        chapters = $10, expected_minutes = $11, requires_lesson_id = $12, downloadable = $13, rights = $14, asset_id = $15, captions_asset_id = $16
+      WHERE id = $1 AND version_id = $2
+    `, [lessonId, version.id, item.kind, item.title, item.body, item.media, item.captions, item.captionsLanguage, item.transcript,
+      JSON.stringify(item.chapters), item.minutes, item.requires, item.downloadable, item.rights, item.asset, item.captionsAsset]);
+    ensure(updated.rowCount === 1, 404, 'Leçon introuvable');
+    return lessonId;
+  },
+  async 'update-module'(store, version, input) {
+    const moduleId = uuid(input.moduleId);
+    const updated = await store.query('UPDATE unoa.course_module SET title = $3, summary = $4, access_mode = $5 WHERE id = $1 AND version_id = $2',
+      [moduleId, version.id, boundedText(input.title, 200, 'Titre'), optional(input.summary, text(2000, 'Résumé')),
+        choice(input.accessMode ?? 'free', ['free', 'sequential'] as const, 'Accès')]);
+    ensure(updated.rowCount === 1, 404, 'Module introuvable');
+    return moduleId;
+  },
+  // Moving swaps the two ranks, through a free rank so the unique index holds.
+  async move(store, version, input) {
+    const kind = choice(input.kind, ['module', 'lesson'] as const, 'Élément');
+    const step = choice(input.direction, ['up', 'down'] as const, 'Sens') === 'up' ? -1 : 1;
+    const itemId = uuid(input.itemId);
+    const table = kind === 'lesson' ? 'unoa.lesson' : 'unoa.course_module';
+    const group = kind === 'lesson' ? 'module_id' : 'version_id';
+    const { rows: [item] } = await store.query<{ ordinal: number; owner: string }>(
+      `SELECT ordinal, ${group} AS owner FROM ${table} WHERE id = $1 AND version_id = $2 FOR UPDATE`, [itemId, version.id]);
+    ensure(item, 404, 'Élément introuvable');
+    const { rows: [neighbour] } = await store.query<{ id: string; ordinal: number }>(
+      `SELECT id, ordinal FROM ${table} WHERE ${group} = $1 AND ordinal ${step < 0 ? '<' : '>'} $2 ORDER BY ordinal ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1 FOR UPDATE`,
+      [item.owner, item.ordinal]);
+    ensure(neighbour, 409, step < 0 ? 'Déjà en première position' : 'Déjà en dernière position');
+    // The rank is checked between 1 and 1000, so the swap goes through a free rank of that range.
+    const { rows: [spare] } = await store.query<{ free: number | null }>(
+      `SELECT min(candidate) AS free FROM generate_series(1, 1000) AS candidate
+       WHERE candidate NOT IN (SELECT ordinal FROM ${table} WHERE ${group} = $1)`, [item.owner]);
+    ensure(spare.free, 409, 'Trop d’éléments dans ce module pour les déplacer');
+    const free = spare.free;
+    await store.query(`UPDATE ${table} SET ordinal = $2 WHERE id = $1`, [itemId, free]);
+    await store.query(`UPDATE ${table} SET ordinal = $2 WHERE id = $1`, [neighbour.id, item.ordinal]);
+    await store.query(`UPDATE ${table} SET ordinal = $2 WHERE id = $1`, [itemId, neighbour.ordinal]);
+    return itemId;
+  },
 };
+
+// A lesson only points at a file of its own scope's library.
+async function checkAssets(store: Queryable, version: CourseVersionRow, ...assets: (string | null)[]) {
+  const wanted = assets.filter((item): item is string => !!item);
+  if (!wanted.length) return;
+  const { rows } = await store.query<{ id: string }>(`SELECT asset.id FROM unoa.lesson_asset AS asset
+    JOIN unoa.course ON course.id = $2 WHERE asset.id = ANY($1::uuid[]) AND asset.archived_at IS NULL
+      AND (unoa.scope_within(asset.scope_id, course.owner_scope_id) OR unoa.scope_within(course.owner_scope_id, asset.scope_id))`,
+    [wanted, version.course_id]);
+  ensure(rows.length === wanted.length, 422, 'Fichier absent de la médiathèque de cette composante');
+}
+
+const actorOf = (input: Input) => typeof input.actorId === 'string' ? input.actorId : null;
 
 export async function editCourseVersion(settings: IamSettings, actor: string, id: string, part: string, input: Input, correlation: string) {
   const versionId = uuid(id);
@@ -220,7 +291,7 @@ export async function editCourseVersion(settings: IamSettings, actor: string, id
   return transaction(settings, 'unoa.lms.version.' + versionId, async store => {
     const { version, course } = await lockCourseVersion(store, actor, versionId, 'write');
     ensure(version.state === 'draft', 409, 'Seul un brouillon est modifiable');
-    const target = await editor(store, version, input);
+    const target = await editor(store, version, { ...input, actorId: actor });
     await audit(store, actor, course.owner_scope_id, 'lms.version_edited', correlation, target);
     return { id: versionId };
   });
@@ -261,11 +332,12 @@ async function copyContent(store: PoolClient, from: string, to: string, modules?
   for (const lesson of ordered) {
     await store.query(`
       INSERT INTO unoa.lesson(id, version_id, module_id, ordinal, kind, title, body, media_url, captions_url, captions_language,
-        transcript, chapters, expected_minutes, requires_lesson_id, downloadable, rights)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        transcript, chapters, expected_minutes, requires_lesson_id, downloadable, rights, asset_id, captions_asset_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
     `, [fresh(lesson.id), to, fresh(lesson.module_id), lesson.ordinal, lesson.kind, lesson.title, lesson.body, lesson.media_url,
       lesson.captions_url, lesson.captions_language, lesson.transcript, JSON.stringify(lesson.chapters ?? []), lesson.expected_minutes,
-      lesson.requires_lesson_id ? fresh(lesson.requires_lesson_id) : null, lesson.downloadable, lesson.rights]);
+      lesson.requires_lesson_id ? fresh(lesson.requires_lesson_id) : null, lesson.downloadable, lesson.rights,
+      lesson.asset_id ?? null, lesson.captions_asset_id ?? null]);
   }
 }
 
@@ -367,6 +439,7 @@ export async function importCourseVersion(settings: IamSettings, actor: string, 
         title: parsed.title, body: parsed.body, media_url: parsed.media, captions_url: parsed.captions,
         captions_language: parsed.captionsLanguage, transcript: parsed.transcript, chapters, expected_minutes: parsed.minutes,
         requires_lesson_id: parsed.requires, downloadable: parsed.downloadable, rights: parsed.rights,
+        asset_id: null, captions_asset_id: null,
       });
     }
   }
@@ -379,3 +452,29 @@ export async function importCourseVersion(settings: IamSettings, actor: string, 
   });
 }
 
+
+// Autosave of the lesson being written, one slot per author and version.
+export async function saveDraft(settings: IamSettings, actor: string, id: string, input: Input) {
+  const versionId = uuid(id);
+  const store = database(settings);
+  const { rows } = await store.query<{ course_id: string; state: string }>('SELECT course_id, state FROM unoa.course_version WHERE id = $1', [versionId]);
+  ensure(rows[0], 404, 'Version introuvable');
+  ensure(rows[0].state === 'draft', 409, 'Seul un brouillon est modifiable');
+  await courseOwner(store, actor, rows[0].course_id, 'write');
+  const body = optional(input.body, text(60000, 'Contenu'));
+  const title = optional(input.title, text(200, 'Titre'));
+  if (!body && !title) {
+    await store.query('DELETE FROM unoa.lesson_draft WHERE version_id = $1 AND author_id = $2', [versionId, actor]);
+    return { saved: false };
+  }
+  await store.query(`INSERT INTO unoa.lesson_draft(version_id, author_id, lesson_id, title, body) VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (version_id, author_id) DO UPDATE SET lesson_id = $3, title = $4, body = $5, saved_at = clock_timestamp()`,
+    [versionId, actor, optional(input.lessonId, uuid), title, body]);
+  return { saved: true, at: new Date().toISOString() };
+}
+
+export async function draftOf(store: Queryable, versionId: string, actor: string) {
+  const { rows } = await store.query<{ lesson_id: string | null; title: string | null; body: string | null; saved_at: Date }>(
+    'SELECT lesson_id, title, body, saved_at FROM unoa.lesson_draft WHERE version_id = $1 AND author_id = $2', [versionId, actor]);
+  return rows[0] ?? null;
+}
