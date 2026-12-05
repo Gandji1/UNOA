@@ -31,8 +31,13 @@ export async function offeredLanguages(settings: IamSettings, scope: string | nu
       `SELECT code AS language, endonym, english_name, text_direction, is_base AS is_default
          FROM unoa.locale WHERE active ORDER BY is_base DESC, code`);
   // A language offered in the database but whose strings are not in this
-  // release is not offered to anyone: the catalogue is the authority.
-  return rows.filter(row => known(row.language));
+  // release is not offered to anyone: the catalogue is the authority. The
+  // establishment's default comes first, then the base language, so a reader
+  // with no preference never lands on a language chosen by alphabet.
+  return rows.filter(row => known(row.language)).sort((left, right) =>
+    Number(right.is_default) - Number(left.is_default)
+    || Number(right.language === baseLanguage) - Number(left.language === baseLanguage)
+    || left.language.localeCompare(right.language));
 }
 
 function fromHeader(accept: string | null, offered: OfferedLanguage[]) {
@@ -54,7 +59,7 @@ export interface Resolved {
   dateStyle: 'long' | 'short' | 'numeric';
   scope: string | null;
   /** Where the language came from, shown on the preferences screen. */
-  origin: 'cookie' | 'account' | 'institution' | 'browser' | 'site' | 'base';
+  origin: 'cookie' | 'account' | 'institution' | 'browser' | 'base';
 }
 
 interface Preference { language: string | null; time_zone: string | null; date_style: 'long' | 'short' | 'numeric' }
@@ -99,15 +104,15 @@ export const resolveLanguage = cache(async (): Promise<Resolved> => {
   // nobody chose, the reader's browser decides before the base language.
   const institution = offered.find(row => row.is_default)?.language ?? null;
   const browser = fromHeader(list.get('accept-language'), offered);
-  const published = allowed(site?.language);
 
+  // The language of the published marketing text is not the language of the
+  // interface: the public site resolves its own text by Accept-Language.
   const [language, origin]: [string, Resolved['origin']] =
     chosen ? [chosen, 'cookie']
       : saved ? [saved, 'account']
         : institution ? [institution, 'institution']
           : browser ? [browser, 'browser']
-            : published ? [published, 'site']
-              : [offered[0].language, 'base'];
+            : [offered[0].language, 'base'];
 
   const zone = preference?.time_zone ?? await scopeTimeZone(settings, scope).catch(() => null) ?? 'UTC';
   return {

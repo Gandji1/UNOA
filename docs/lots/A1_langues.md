@@ -41,10 +41,13 @@ Socle : `layout`, `shell`, menu complet (navigation, création, sections, descri
 Écrans : `/preferences`, `/apprendre`, `/evaluations`, `/evaluations/gestion`, `/evaluations/copie`, `/administration`.
 Dictionnaires partagés migrés : genres de questions (`@unoa/domain/assessment`), genres d’épreuves et visibilité des corrigés (`lib/assessments/store`).
 
+## Studio des langues
+
+`/administration/langues` et `/api/v1/i18n` : langues proposées (avec ce qui est hérité et ce qui appartient au périmètre), langues de la plateforme avec le nombre de textes manquants par langue, éditeur de mots avec recherche par clé ou par mot et signalement des clés repliées, année universitaire et ses périodes, jours non ouvrés ponctuels ou annuels. Règles tenues côté serveur : une langue sans textes livrés ne peut pas être proposée, un établissement garde au moins une langue, une seule langue par défaut, une période reste dans son année, un 29 février ne revient pas chaque année.
+
 ## Reste à faire dans ce lot
 
 - Migrer les écrans restants et les dictionnaires de libellés encore en français dans `lib/**` et `app/**/components.tsx`.
-- `/administration/langues` : langues proposées, éditeur de traductions avec les clés repliées, terminologie, année universitaire et jours non ouvrés.
 - Traduction des titres de structures et de programmes (REQ-I18N-003) branchée sur `scope_label` et sur les intitulés de programmes.
 - Adaptation pédagogique par territoire (REQ-I18N-007).
 - Garde-fou automatique qui refuse tout texte en dur dans l’interface (REQ-I18N-010).
@@ -55,11 +58,11 @@ Dictionnaires partagés migrés : genres de questions (`@unoa/domain/assessment`
 ```text
 Lot : A1 — Langues de l’interface (en cours)
 Références TDR relues : §I18N complet, §3, §13, §16.9
-Exigences concernées : REQ-I18N-001, 002, 004, 005, 006, 008 (socle posé) ; 003, 007, 009, 010 à faire
-Implémenté : migration 0041 et droits, moteur @unoa/domain/i18n (catalogue typé, repli, formats), résolution serveur, route de préférences, écran /preferences, sélecteur de langue, menu et six écrans migrés
-Tests et commandes exécutés : base 7/7, unitaires 51/51, types sans erreur, build complet, recette HTTP 28/28
+Exigences concernées : REQ-I18N-001, 002, 004, 005, 006, 008 (EN_COURS avec preuve) ; 003, 007, 009, 010 à faire
+Implémenté : migration 0041 et droits, moteur @unoa/domain/i18n (catalogue typé, repli, formats), résolution serveur, route de préférences, écran /preferences, sélecteur de langue, studio /administration/langues et API /api/v1/i18n, menu et six écrans migrés
+Tests et commandes exécutés : base 7/7, unitaires 51/51, types sans erreur, build complet, recette HTTP 29/29 dont exerciseLanguages
 Sécurité et isolation : langue refusée si non proposée par l’établissement, fuseau vérifié, contrôle d’origine, surcharges lues par fonction définie et filtrées par la chaîne des portées
-Configuration régionale testée : deux portées fictives aux mots différents, liste héritée, repli vérifié
+Configuration régionale testée : université et campus aux listes et aux mots différents, liste héritée, repli vérifié, année universitaire au fuseau Africa/Porto-Novo, jour férié annuel étendu, décalage d’heure légale vérifié
 Différences par rapport au TDR : néant
 Non terminé : écrans restants, éditeur de traductions, garde-fou, tests de fuseaux ; le lot n’est pas déclaré fini
 Critère Done : FAIL (points 2, 5, 8, 11 non satisfaits) — EN_COURS
