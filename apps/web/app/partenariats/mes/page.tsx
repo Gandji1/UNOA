@@ -17,13 +17,13 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
   const back = '/partenariats/mes';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes partenariats</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes partenariats</span></nav>
       <section className="studio-heading"><p className="eyebrow">Partenariats</p><h1>Mes partenariats</h1><p>Formations offertes par votre employeur, projets avec des entreprises, bourses et forums.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Formations offertes par mon employeur" id="formations">
-        {data.participations.length === 0 ? <p>Aucune.</p> : data.participations.map(item => (
+        {data.participations.length === 0 ? <p>{t('empty.none')}</p> : data.participations.map(item => (
           <p key={item.id}><strong>{item.title}</strong> — {item.company}{item.session ? ' · ' + item.session : ''}{' '}
-            {item.accepted_at ? <Badge tone="ok">Acceptée : votre entreprise voit votre avancement</Badge> : item.declined_at ? <Badge tone="muted">Refusée</Badge> : (
+            {item.accepted_at ? <Badge tone="ok">Acceptée : votre entreprise voit votre avancement</Badge> : item.declined_at ? <Badge tone="muted">{t('state.refused_f')}</Badge> : (
               <>
                 <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id, accept: 'on' }} submit="Accepter (mon entreprise suivra mon avancement)" />
                 <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id }} submit="Refuser" />
@@ -32,7 +32,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
         ))}
       </Panel>
       <Panel title="Projets avec des entreprises" id="projets">
-        {data.projects.length === 0 ? <p>Aucun projet.</p> : <ul>{data.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {item.company} · {item.role} · {projectStates[item.state]}</li>)}</ul>}
+        {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <ul>{data.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {item.company} · {item.role} · {projectStates[item.state]}</li>)}</ul>}
       </Panel>
       <Panel title="Bourses et parrainages" id="bourses">
         {data.awards.length === 0 ? <p>Aucune attribution.</p> : <ul>{data.awards.map((item, index) => <li key={index}>{item.title} ({item.company}) : {money(item.amount_minor, item.currency)}{item.state === 'interrupted' ? ' — financement interrompu' : ''}</li>)}</ul>}

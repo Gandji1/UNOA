@@ -20,8 +20,8 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
   const back = '/entreprise';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mon entreprise</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Mon entreprise</h1>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon entreprise</span></nav>
+      <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Mon entreprise</h1>
         <p>Profil, pièces justificatives, équipe, conventions avec l’établissement et stagiaires accueillis.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       {companies.length === 0 && <p className="card-note">Vous ne faites partie d’aucune entreprise. <a href="/entreprises/inscription">Inscrire mon entreprise</a></p>}
@@ -44,9 +44,9 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
                 {open && (
                   <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                     <Hidden values={{ return: back, companyId: company.id }} />
-                    <label>Nature<select name="kind">{Object.entries(documentKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>{t('common.nature')}<select name="kind">{Object.entries(documentKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                     <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label="Pièce justificative" />
-                    <button className="secondary" type="submit">Déposer</button>
+                    <button className="secondary" type="submit">{t('act.deposit')}</button>
                   </form>
                 )}
               </Panel>
@@ -59,19 +59,19 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
                 <Editor summary="Ajouter un membre">
                   <ActionForm action={api + 'members'} back={back} hidden={{ companyId: company.id }} submit="Ajouter">
                     <label>Identifiant de son compte<input name="login" required maxLength={120} /></label>
-                    <label>Rôle<select name="role">{Object.entries(memberRoles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                    <label>Fonction<input name="jobTitle" maxLength={200} /></label>
+                    <label>{t('common.role')}<select name="role">{Object.entries(memberRoles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>{t('common.office')}<input name="jobTitle" maxLength={200} /></label>
                   </ActionForm>
                 </Editor>
               )}
             </Panel>
 
             <Panel title="Conventions avec l’établissement" id={'v-' + company.id}>
-              {company.partnerships.length === 0 ? <p>Aucune convention.</p> : (
-                <Table label="Conventions" head={['Intitulé', 'Période', 'Entreprise', 'Établissement', 'État', '']}>
+              {company.partnerships.length === 0 ? <p>{t('empty.no_agreement')}</p> : (
+                <Table label="Conventions" head={[t('common.name_of'), t('common.period'), t('common.company'), t('scope.level.institution'), t('common.state'), '']}>
                   {company.partnerships.map(deal => <tr key={deal.id}><td>{deal.title}</td><td>{deal.starts_on} → {deal.ends_on}</td>
                     <td>{deal.company_signed_at ? 'signée' : 'à signer'}</td><td>{deal.institution_signed_at ? 'signée' : 'à signer'}</td>
-                    <td>{deal.state === 'active' ? 'Active' : deal.state === 'ended' ? 'Terminée' : 'En signature'}</td>
+                    <td>{deal.state === 'active' ? t('state.active_f') : deal.state === 'ended' ? t('state.ended_f') : 'En signature'}</td>
                     <td>{owner && deal.state === 'draft' && !deal.company_signed_at && <ActionForm inline action={api + 'partnership-sign'} back={back} hidden={{ partnershipId: deal.id, party: 'company' }} submit="Signer" />}</td></tr>)}
                 </Table>
               )}
@@ -79,7 +79,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
 
             <Panel title="Stagiaires" id={'s-' + company.id}>
               {company.internships.length === 0 ? <p>Aucun stagiaire pour le moment.</p> : (
-                <Table label="Stagiaires" head={['Stagiaire', 'Stage', 'Période', 'État']}>
+                <Table label="Stagiaires" head={[t('role.intern'), t('common.internship'), t('common.period'), t('common.state')]}>
                   {company.internships.map(item => <tr key={item.id}><td>{item.student}</td><td><a href={'/stages?id=' + item.id}>{item.title}</a></td>
                     <td>{item.starts_on} → {item.ends_on}</td><td>{internshipStates[item.state]}</td></tr>)}
                 </Table>
@@ -92,12 +92,12 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
                   <label>Raison sociale<input name="name" required defaultValue={company.name} maxLength={200} /></label>
                   <label>Forme juridique<input name="legalForm" defaultValue={company.legal_form ?? ''} maxLength={100} /></label>
                   <label>Secteur<input name="sector" defaultValue={company.sector ?? ''} maxLength={200} /></label>
-                  <label>Ville<input name="city" defaultValue={company.city ?? ''} maxLength={200} /></label>
-                  <label>Site web<input name="website" type="url" defaultValue={company.website ?? ''} /></label>
+                  <label>{t('common.city')}<input name="city" defaultValue={company.city ?? ''} maxLength={200} /></label>
+                  <label>{t('common.website')}<input name="website" type="url" defaultValue={company.website ?? ''} /></label>
                   <label>Nom du représentant<input name="representativeName" required defaultValue={company.representative_name} maxLength={200} /></label>
                   <label>Fonction du représentant<input name="representativeTitle" required defaultValue={company.representative_title} maxLength={200} /></label>
-                  <label>Courriel<input name="contactEmail" type="email" defaultValue={company.contact_email ?? ''} /></label>
-                  <label>Téléphone<input name="contactPhone" defaultValue={company.contact_phone ?? ''} maxLength={40} /></label>
+                  <label>{t('common.email')}<input name="contactEmail" type="email" defaultValue={company.contact_email ?? ''} /></label>
+                  <label>{t('common.phone')}<input name="contactPhone" defaultValue={company.contact_phone ?? ''} maxLength={40} /></label>
                   <label className="studio-wide">Adresse (privée)<textarea name="address" defaultValue={company.address ?? ''} rows={2} maxLength={1000} /></label>
                   <label className="studio-wide">Présentation publique<textarea name="description" defaultValue={company.description ?? ''} rows={4} maxLength={4000} /></label>
                 </ActionForm>
@@ -108,14 +108,14 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
                 <ActionForm action={api + 'register'} back={back} hidden={{ parentId: company.id, scopeId: company.scope_id, registrationNumber: company.registration_number, country: company.country,
                   representativeName: company.representative_name, representativeTitle: company.representative_title }} submit="Ajouter l’antenne">
                   <label>Nom de l’antenne<input name="name" required maxLength={200} /></label>
-                  <label>Ville<input name="city" maxLength={200} /></label>
+                  <label>{t('common.city')}<input name="city" maxLength={200} /></label>
                 </ActionForm>
               </Editor>
             )}
             {owner && company.state !== 'closed' && (
               <Editor summary="Clore le compte de l’entreprise">
-                <ActionForm action={api + 'close'} back={back} hidden={{ companyId: company.id }} submit="Clore définitivement" confirm="L’équipe perd l’accès et les pièces justificatives sont supprimées. L’historique des vérifications est conservé.">
-                  <label className="studio-wide">Motif<input name="reason" maxLength={500} /></label>
+                <ActionForm action={api + t('state.closed_lc')} back={back} hidden={{ companyId: company.id }} submit="Clore définitivement" confirm="L’équipe perd l’accès et les pièces justificatives sont supprimées. L’historique des vérifications est conservé.">
+                  <label className="studio-wide">{t('common.reason')}<input name="reason" maxLength={500} /></label>
                 </ActionForm>
               </Editor>
             )}

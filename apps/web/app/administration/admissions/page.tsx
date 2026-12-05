@@ -9,6 +9,7 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { applicationStates, decisionLabels, documentStates } from '../../candidature/labels';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Admissions' };
 export const dynamic = 'force-dynamic';
@@ -17,9 +18,9 @@ type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/admissions';
 const api = '/api/v1/admissions/';
-const roundStates: Record<string, [string, 'ok' | 'warn' | 'muted']> = { draft: ['Brouillon', 'warn'], open: ['Ouverte', 'ok'], closed: ['Close', 'muted'] };
+const roundStates: Record<string, [Key, 'ok' | 'warn' | 'muted']> = { draft: ['state.draft', 'warn'], open: ['state.open_f', 'ok'], closed: ['state.closed_f', 'muted'] };
 const State = ({ state }: { state: string }) => <Badge tone={applicationStates[state][1]}>{applicationStates[state][0]}</Badge>;
-const recommendations: Record<string, string> = { favourable: 'Favorable', reserved: 'Réservé', unfavourable: 'Défavorable' };
+const recommendations: Record<string, Key> = { favourable: 'state.favourable', reserved: 'state.reserved', unfavourable: 'state.unfavourable' };
 
 function refused(error: unknown) {
   if (error instanceof Problem) return null;
@@ -35,9 +36,9 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Admissions</h1>{notice}
-    <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir aux admissions</a></p></section></main>;
+    <p>{t('common.item_denied')}</p><p><a href={path}>Revenir aux admissions</a></p></section></main>;
   const crumbs = (...parts: [string, string?][]) => (
-    <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <a href={path}>Admissions</a>
+    <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Admissions</a>
       {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>
   );
 
@@ -62,7 +63,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           <section className="facts">{round.form.map(item => <div key={item.key}><span>{item.label}</span><strong>{application.answers[item.key] || '—'}</strong></div>)}</section>
         </Panel>
         <Panel title="Contrôle des pièces" id="pieces">
-          <Table label="Pièces" head={['Pièce', 'Fichier', 'Empreinte', 'État', 'Contrôle']}>
+          <Table label="Pièces" head={[t('common.piece'), t('common.file'), 'Empreinte', t('common.state'), 'Contrôle']}>
             {view.documents.map(doc => (
               <tr key={doc.id}>
                 <td>{round.documents.find(rule => rule.key === doc.document_key)?.label ?? doc.document_key}</td>
@@ -71,7 +72,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
                 <td><Badge tone={documentStates[doc.state][1]}>{documentStates[doc.state][0]}</Badge>{doc.note && <span className="muted"> {doc.note}</span>}</td>
                 <td>{rights?.review && (
                   <ActionForm inline action={action + 'document'} back={back} hidden={{ documentId: doc.id }} submit="Enregistrer">
-                    <select name="state" aria-label="Contrôle"><option value="verified">Vérifiée</option><option value="rejected">Rejetée</option></select>
+                    <select name="state" aria-label="Contrôle"><option value="verified">{t('state.verified_f')}</option><option value="rejected">{t('state.rejected_f')}</option></select>
                     <input name="note" aria-label="Observation" placeholder="Observation" maxLength={500} />
                   </ActionForm>
                 )}</td>
@@ -81,28 +82,28 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           {view.history.length > 0 && <p className="muted">{view.history.length} version(s) antérieure(s) conservée(s).</p>}
         </Panel>
         <Panel title="Instruction" id="instruction">
-          {view.reviews.length === 0 ? <p>Aucun avis.</p> : (
-            <Table label="Avis" head={['Nature', 'Score', 'Avis', 'Observation', 'Date']}>
+          {view.reviews.length === 0 ? <p>{t('empty.no_opinion')}</p> : (
+            <Table label="Avis" head={[t('common.nature'), 'Score', 'Avis', t('common.observation'), t('common.date')]}>
               {view.reviews.map(item => (
                 <tr key={item.id}><td>{item.kind === 'academic' ? 'Académique' : 'Administrative'}</td>
                   <td>{item.score === null ? '—' : Number(item.score).toFixed(1) + ' / 100'}</td>
-                  <td>{recommendations[item.recommendation]}</td><td>{item.note}</td><td>{moment(item.created_at)}</td></tr>
+                  <td>{t(recommendations[item.recommendation])}</td><td>{item.note}</td><td>{moment(item.created_at)}</td></tr>
               ))}
             </Table>
           )}
           {rights?.review && open && <>
             <Editor summary="Instruction administrative">
               <ActionForm action={action + 'review'} back={back} hidden={{ kind: 'administrative' }} submit="Enregistrer l’avis">
-                <label>Avis<select name="recommendation"><option value="favourable">Favorable</option><option value="reserved">Réservé</option><option value="unfavourable">Défavorable</option></select></label>
-                <label className="studio-wide">Observation<textarea name="note" required maxLength={2000} /></label>
+                <label>Avis<select name="recommendation"><option value="favourable">{t('state.favourable')}</option><option value="reserved">{t('state.reserved')}</option><option value="unfavourable">{t('state.unfavourable')}</option></select></label>
+                <label className="studio-wide">{t('common.observation')}<textarea name="note" required maxLength={2000} /></label>
               </ActionForm>
             </Editor>
             {round.criteria.length > 0 && <Editor summary="Évaluation académique (grille)">
               <ActionForm action={action + 'review'} back={back} hidden={{ kind: 'academic' }} submit="Enregistrer l’évaluation">
                 {round.criteria.map(item => <label key={item.key}>{item.label} (/{item.max}, poids {item.weight})
                   <input type="number" name={'score_' + item.key} min={0} max={item.max} step="0.25" required /></label>)}
-                <label>Avis<select name="recommendation"><option value="favourable">Favorable</option><option value="reserved">Réservé</option><option value="unfavourable">Défavorable</option></select></label>
-                <label className="studio-wide">Observation<textarea name="note" required maxLength={2000} /></label>
+                <label>Avis<select name="recommendation"><option value="favourable">{t('state.favourable')}</option><option value="reserved">{t('state.reserved')}</option><option value="unfavourable">{t('state.unfavourable')}</option></select></label>
+                <label className="studio-wide">{t('common.observation')}<textarea name="note" required maxLength={2000} /></label>
               </ActionForm>
             </Editor>}
             <Editor summary="Demander un complément">
@@ -112,8 +113,8 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
             </Editor>
             <Editor summary="Convoquer (entretien, test)">
               <ActionForm action={action + 'interview'} back={back} submit="Convoquer">
-                <label>Nature<input name="kind" required maxLength={120} /></label>
-                <label>Date et heure (UTC)<input name="scheduledAt" type="datetime-local" required /></label>
+                <label>{t('common.nature')}<input name="kind" required maxLength={120} /></label>
+                <label>{t('common.datetime_utc')}<input name="scheduledAt" type="datetime-local" required /></label>
                 <label className="studio-wide">Lieu ou lien<input name="place" required maxLength={500} /></label>
               </ActionForm>
             </Editor>
@@ -126,7 +127,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           {rights?.decide && open && (
             <ActionForm action={action + 'decide'} back={back} submit="Rendre la décision" confirm="La décision suit au moins un avis d’instruction ; elle est notifiée au candidat et conservée.">
               <label>Décision<select name="decision">{decisions.map(item => <option key={item} value={item}>{decisionLabels[item]}</option>)}</select></label>
-              <label className="studio-wide">Motif<textarea name="reason" required maxLength={2000} /></label>
+              <label className="studio-wide">{t('common.reason')}<textarea name="reason" required maxLength={2000} /></label>
               <label className="studio-wide">Conditions (admission conditionnelle)<textarea name="conditions" maxLength={2000} /></label>
             </ActionForm>
           )}
@@ -135,8 +136,8 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — {item.state}{item.ruling && ' : ' + item.ruling}</li>)}</ul>
           {rights?.appeal && view.appeals.some(item => item.state === 'submitted') && (
             <ActionForm action={action + 'rule'} back={back} submit="Statuer" confirm="Le recours est tranché par une personne autre que l’auteur de la décision.">
-              <label>Décision<select name="ruling"><option value="upheld">Maintenir</option><option value="granted">Accueillir (réexamen)</option></select></label>
-              <label className="studio-wide">Motif<textarea name="note" required maxLength={2000} /></label>
+              <label>Décision<select name="ruling"><option value="upheld">{t('act.uphold')}</option><option value="granted">Accueillir (réexamen)</option></select></label>
+              <label className="studio-wide">{t('common.reason')}<textarea name="note" required maxLength={2000} /></label>
             </ActionForm>
           )}
         </Panel>}
@@ -156,7 +157,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
       <main id="contenu" className="studio">
         {crumbs([round.owner_label, `${path}?scope=${round.owner_scope_id}`], [round.label])}
         <section className="studio-heading"><p className="eyebrow">{round.program_code} · {round.program_title}</p><h1>{round.label}</h1>
-          <p><Badge tone={roundStates[round.state][1]}>{roundStates[round.state][0]}</Badge>
+          <p><Badge tone={roundStates[round.state][1]}>{t(roundStates[round.state][0])}</Badge>
             <span className="muted"> {moment(round.opens_at)} → {moment(round.closes_at)}</span></p></section>
         {notice}
         {rights?.manage && <div className="studio-actions">
@@ -164,13 +165,13 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           {round.state === 'open' && <ActionForm inline action={`${api}rounds/${round.id}/close`} back={back} submit="Clore la campagne" />}
         </div>}
         <Panel title="Règles de la campagne" id="regles">
-          <Table label="Formulaire" head={['Clé', 'Champ', 'Type', 'Obligatoire']}>
+          <Table label="Formulaire" head={[t('common.key'), 'Champ', t('common.type'), t('common.mandatory')]}>
             {round.form.map(item => <tr key={item.key}><td><code>{item.key}</code></td><td>{item.label}</td><td>{item.type}{item.choices.length ? ' : ' + item.choices.join(', ') : ''}</td><td>{item.required ? 'oui' : 'non'}</td></tr>)}
           </Table>
-          <Table label="Pièces" head={['Clé', 'Pièce', 'Formats', 'Taille', 'Obligatoire']}>
+          <Table label="Pièces" head={[t('common.key'), t('common.piece'), 'Formats', 'Taille', t('common.mandatory')]}>
             {round.documents.map(item => <tr key={item.key}><td><code>{item.key}</code></td><td>{item.label}</td><td>{item.formats.join(', ')}</td><td>{item.maxKb} Ko</td><td>{item.required ? 'oui' : 'non'}</td></tr>)}
           </Table>
-          <Table label="Grille de sélection" head={['Clé', 'Critère', 'Poids', 'Barème']}>
+          <Table label="Grille de sélection" head={[t('common.key'), t('common.criterion'), 'Poids', 'Barème']}>
             {round.criteria.map(item => <tr key={item.key}><td><code>{item.key}</code></td><td>{item.label}</td><td>{item.weight}</td><td>/{item.max}</td></tr>)}
           </Table>
         </Panel>
@@ -178,9 +179,9 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           <form method="get" action={path} className="studio-inline"><input type="hidden" name="round" value={round.id} />
             <select name="state" defaultValue={filter} aria-label="Filtrer par état"><option value="">Tous les états</option>
               {Object.entries(applicationStates).filter(([key]) => key !== 'draft').map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}</select>
-            <button className="secondary" type="submit">Filtrer</button></form>}>
+            <button className="secondary" type="submit">{t('common.filter')}</button></form>}>
           {applications.length === 0 ? <p>Aucun dossier déposé.</p> : (
-            <Table label="Dossiers" head={['Accusé', 'Candidat', 'Dépôt', 'État', 'Score moyen']}>
+            <Table label="Dossiers" head={['Accusé', t('role.candidate'), 'Dépôt', t('common.state'), 'Score moyen']}>
               {applications.map(item => (
                 <tr key={item.id}><td><a href={`${path}?application=${item.id}`}>{item.receipt ?? '—'}</a></td><td>{item.applicant ?? '—'}</td>
                   <td>{moment(item.submitted_at)}</td><td><State state={item.state} />{item.decision && ' ' + decisionLabels[item.decision]}</td>
@@ -208,11 +209,11 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
         {notice}
         <Panel title="Campagnes" id="campagnes">
           {data.rounds.length === 0 ? <p>Aucune campagne.</p> : (
-            <Table label="Campagnes" head={['Campagne', 'Formation', 'Période', 'État', 'Dossiers']}>
+            <Table label="Campagnes" head={['Campagne', 'Formation', t('common.period'), t('common.state'), 'Dossiers']}>
               {data.rounds.map(item => (
                 <tr key={item.id}><td><a href={`${path}?round=${item.id}`}>{item.label}</a></td><td>{item.program_code}</td>
                   <td>{moment(item.opens_at)} → {moment(item.closes_at)}</td>
-                  <td><Badge tone={roundStates[item.state][1]}>{roundStates[item.state][0]}</Badge></td>
+                  <td><Badge tone={roundStates[item.state][1]}>{t(roundStates[item.state][0])}</Badge></td>
                   <td>{Object.entries(item.counts).map(([state, total]) => `${applicationStates[state]?.[0] ?? state} : ${total}`).join(' · ') || '0'}</td></tr>
               ))}
             </Table>
@@ -223,9 +224,9 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
             {eligible.length === 0 ? <p>Aucune version publiée ouverte aux candidatures avec une autorisation vérifiée.</p> : (
               <ActionForm action={`${api}rounds`} back={back} submit="Créer la campagne (brouillon)">
                 <label>Formation<select name="versionId" required>{eligible.map(item => <option key={item.id} value={item.id}>{item.code} — {item.title} (v{item.number})</option>)}</select></label>
-                <label>Intitulé<input name="label" required maxLength={200} /></label>
+                <label>{t('common.name_of')}<input name="label" required maxLength={200} /></label>
                 <label>Ouverture (UTC)<input name="opensAt" type="datetime-local" required /></label>
-                <label>Clôture (UTC)<input name="closesAt" type="datetime-local" required /></label>
+                <label>{t('common.closing_utc')}<input name="closesAt" type="datetime-local" required /></label>
                 <label className="studio-wide">Formulaire — une ligne par champ : <code>clé | libellé | text, textarea, email, date, number ou choice | obligatoire | choix1 ; choix2</code>
                   <textarea name="form" required rows={6} /></label>
                 <label className="studio-wide">Pièces — <code>clé | libellé | pdf,jpg,png | taille max. en Ko | obligatoire</code><textarea name="documents" rows={4} /></label>
@@ -243,7 +244,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
   return (
     <main id="contenu" className="studio">
       {crumbs()}
-      <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Admissions</h1><p>Choisissez une structure.</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>Admissions</h1><p>Choisissez une structure.</p></section>
       {notice}
       {scopes.length === 0 ? <p className="card-note">Aucune structure accessible pour les admissions.</p> : (
         <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>

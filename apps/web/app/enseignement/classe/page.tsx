@@ -30,11 +30,11 @@ export default async function Classe({ searchParams }: { searchParams: Promise<S
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Suivi individuel" id="suivi">
         {learners.length === 0 ? <p>Aucun étudiant inscrit.</p> : (
-          <Table label="Étudiants" head={['Étudiant', 'Leçons terminées', 'Dernière activité', 'Copies rendues', 'Copies corrigées', '']}>
+          <Table label="Étudiants" head={[t('role.student'), 'Leçons terminées', 'Dernière activité', 'Copies rendues', 'Copies corrigées', '']}>
             {learners.map(item => {
               const share = offering.lessons ? Math.round(item.done / offering.lessons * 100) : 0;
               return (
-                <tr key={item.account_id}><td>{item.name ?? 'Étudiant'}</td>
+                <tr key={item.account_id}><td>{item.name ?? t('role.student')}</td>
                   <td>{item.done} / {offering.lessons} <Badge tone={share >= 80 ? 'ok' : share >= 40 ? 'info' : 'warn'}>{share} %</Badge></td>
                   <td>{when(item.last_seen)}</td><td>{item.submitted}</td><td>{item.marked}</td>
                   <td>{item.submitted > item.marked && <Badge tone="warn">copie à corriger</Badge>}</td></tr>

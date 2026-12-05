@@ -36,7 +36,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
           {notice}
           <section className="studio-panel">
             <p style={{ whiteSpace: 'pre-wrap' }}>{offer.description}</p>
-            {offer.criteria && <><h2>Critères</h2><p style={{ whiteSpace: 'pre-wrap' }}>{offer.criteria}</p></>}
+            {offer.criteria && <><h2>{t('common.criteria')}</h2><p style={{ whiteSpace: 'pre-wrap' }}>{offer.criteria}</p></>}
             <p className="muted">{offer.languages.length > 0 && <>Langues : {offer.languages.join(', ')} · </>}Pièces demandées : {offer.required_documents.map(kind => documentKinds[kind]).join(', ')}
               {offer.starts_on && <> · Début : {offer.starts_on}</>}</p>
             {offer.skills.length > 0 && <p>{offer.skills.map(skill => <Badge key={skill.id} tone="info">{skill.label}</Badge>)}</p>}
@@ -45,7 +45,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
             <>
               {data.mine ? <p className="card-note">Candidature envoyée. Suivez-la dans <a href="/carriere#candidatures">Ma carrière</a>.</p> : data.open ? (
                 <section className="studio-panel" aria-labelledby="candidater">
-                  <h2 id="candidater">Candidater</h2>
+                  <h2 id="candidater">{t('act.apply')}</h2>
                   <form method="post" action={api + 'apply'} encType="multipart/form-data" className="studio-form">
                     <Hidden values={{ return: back, opportunityId: offer.id }} />
                     <label>CV de mon espace carrière<select name="cvVersionId" defaultValue={data.cvs[0]?.id ?? ''}><option value="">Aucun (je joins un fichier)</option>{data.cvs.map(cv => <option key={cv.id} value={cv.id}>{cv.title} (v{cv.version})</option>)}</select></label>
@@ -61,7 +61,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
               </div>
               <Editor summary="Signaler cette offre">
                 <ActionForm action={api + 'report-opportunity'} back={back} hidden={{ opportunityId: offer.id }} submit="Signaler">
-                  <label className="studio-wide">Motif<input name="reason" required maxLength={2000} /></label>
+                  <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={2000} /></label>
                 </ActionForm>
               </Editor>
             </>
@@ -79,11 +79,11 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
           {actor && <a className="secondary" href="/carriere">Ma carrière</a>}</div>
         {notice}
         <form method="get" action="/offres" className="filters compact" role="search" aria-label="Rechercher une offre">
-          <label className="grow">Recherche<input type="search" name="q" defaultValue={filters.q} placeholder="Métier, entreprise, mot-clé…" /></label>
-          <label>Nature<select name="kind" defaultValue={filters.kind}><option value="">Toutes</option>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Pays<input name="country" defaultValue={filters.country} maxLength={100} /></label>
-          <label>Langue<input name="language" defaultValue={filters.language} maxLength={3} placeholder="fr" /></label>
-          <button className="action" type="submit">Rechercher</button>
+          <label className="grow">{t('common.research')}<input type="search" name="q" defaultValue={filters.q} placeholder="Métier, entreprise, mot-clé…" /></label>
+          <label>{t('common.nature')}<select name="kind" defaultValue={filters.kind}><option value="">{t('common.all_f')}</option>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>{t('scope.level.territory')}<input name="country" defaultValue={filters.country} maxLength={100} /></label>
+          <label>{t('common.language')}<input name="language" defaultValue={filters.language} maxLength={3} placeholder="fr" /></label>
+          <button className="action" type="submit">{t('common.search')}</button>
         </form>
         {offers.length === 0 ? <p>Aucune offre ne correspond pour le moment.</p> : (
           <ul className="program-grid">{offers.map(offer => (

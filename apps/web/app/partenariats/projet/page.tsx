@@ -7,7 +7,10 @@ import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Projet' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('common.project') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = { id?: string; error?: string; message?: string };
@@ -35,18 +38,18 @@ export default async function Projet({ searchParams }: { searchParams: Promise<S
         {data.deliverables.length === 0 ? <p>Aucun livrable.</p> : <ul>{data.deliverables.map((item, index) => <li key={index}><strong>{item.title}</strong> — {item.summary}{item.url && <> · <a href={item.url} rel="noopener noreferrer">lien</a></>} <span className="muted">({item.author})</span></li>)}</ul>}
         {data.member && data.project.state !== 'evaluated' && (
           <ActionForm action="/api/v1/b2b/deliverables" back={back} hidden={{ projectId: data.project.id }} submit="Déposer">
-            <label>Intitulé<input name="title" required maxLength={300} /></label>
-            <label>Lien<input name="url" type="url" placeholder="https://" /></label>
-            <label className="studio-wide">Résumé<textarea name="summary" required rows={3} maxLength={8000} /></label>
+            <label>{t('common.name_of')}<input name="title" required maxLength={300} /></label>
+            <label>{t('common.link')}<input name="url" type="url" placeholder="https://" /></label>
+            <label className="studio-wide">{t('common.summary')}<textarea name="summary" required rows={3} maxLength={8000} /></label>
           </ActionForm>
         )}
       </Panel>
       <Panel title="Évaluations" id="evaluations">
-        {data.reviews.length === 0 ? <p>Aucune.</p> : <ul>{data.reviews.map(item => <li key={item.party}>{item.party === 'company' ? 'Entreprise' : 'Encadrant'} : {item.rating}/5{item.comment ? ' — ' + item.comment : ''}</li>)}</ul>}
+        {data.reviews.length === 0 ? <p>{t('empty.none')}</p> : <ul>{data.reviews.map(item => <li key={item.party}>{item.party === 'company' ? t('common.company') : t('role.supervisor')} : {item.rating}/5{item.comment ? ' — ' + item.comment : ''}</li>)}</ul>}
         {party && data.project.state === 'delivered' && !data.reviews.some(item => item.party === party) && (
           <ActionForm inline action="/api/v1/b2b/project-review" back={back} hidden={{ projectId: data.project.id }} submit="Évaluer">
             <label>Note sur 5<select name="rating">{[5, 4, 3, 2, 1].map(value => <option key={value}>{value}</option>)}</select></label>
-            <label>Commentaire<input name="comment" maxLength={4000} /></label>
+            <label>{t('common.comment')}<input name="comment" maxLength={4000} /></label>
           </ActionForm>
         )}
       </Panel>

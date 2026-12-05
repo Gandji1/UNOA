@@ -157,9 +157,37 @@ test('Connexion, droits et configuration via HTTP', { timeout: 2_400_000 }, asyn
   web.stderr.on('data', value => { serverLog += value; });
   // Optional copy of the server output for diagnosis.
   if (process.env.UNOA_TEST_SERVER_LOG) context.after(() => writeFile(process.env.UNOA_TEST_SERVER_LOG, serverLog));
-  const call = (path, options) => fetch(new URL(path, origin), { redirect: 'manual', ...options });
+  // REQ-I18N-010. Every page the recette opens is read back for raw catalogue
+  // keys: a key on screen means a word was taken from the dictionary but never
+  // translated, which no screenshot review would reliably catch.
+  const catalogue = new Set(
+    (await readFile(new URL('../../../packages/domain/src/strings/fr.ts', import.meta.url), 'utf8'))
+      .match(/^ {2}'[^']+':/gm).map(line => line.slice(3, -2)));
+  const untranslated = source => {
+    // The language studio shows catalogue keys on purpose, inside <code>, and a
+    // form carries the key it edits in a hidden field.
+    const html = source.replaceAll(/<code>[^<]*<\/code>/g, '<code/>')
+      .replaceAll(/<input[^>]*type="hidden"[^>]*>/g, '');
+    const found = new Set();
+    for (const [, key] of html.matchAll(/>\s*([a-z][a-z0-9]*(?:\.[a-z0-9_]+)+)\s*</g)) {
+      if (catalogue.has(key)) found.add(key);
+    }
+    for (const [, key] of html.matchAll(/(?:aria-label|title|placeholder|alt)="([a-z][a-z0-9]*(?:\.[a-z0-9_]+)+)"/g)) {
+      if (catalogue.has(key)) found.add(key);
+    }
+    return [...found];
+  };
+  const bare = (path, options) => fetch(new URL(path, origin), { redirect: 'manual', ...options });
+  const call = async (path, options) => {
+    const response = await bare(path, options);
+    if ((response.headers.get('content-type') ?? '').startsWith('text/html')) {
+      const keys = untranslated(await response.clone().text());
+      assert.deepEqual(keys, [], 'Clés non traduites affichées sur ' + path);
+    }
+    return response;
+  };
   for (let attempt = 0; attempt < 45; attempt++) {
-    if ((await call('/api/v1/health/ready').catch(() => null))?.ok) break;
+    if ((await bare('/api/v1/health/ready').catch(() => null))?.ok) break;
     assert.equal(web.exitCode, null, 'Le serveur web s’est arrêté.');
     await delay(200);
     assert.ok(attempt < 44, 'Le serveur web ne répond pas.');

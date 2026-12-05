@@ -20,7 +20,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
   return (
     <main id="contenu" className="studio">
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprise">Mon entreprise</a> › <span aria-current="page">Partenariats</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Partenariats avec l’établissement</h1>
+      <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Partenariats avec l’établissement</h1>
         <p>Demande → proposition et devis → convention signée → formation, projet ou recherche → évaluation.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       {companies.length === 0 && <p className="card-note">Réservé aux responsables et recruteurs d’une entreprise partenaire.</p>}
@@ -32,8 +32,8 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
             {company.state === 'approved' && (
               <Editor summary="Nouvelle demande">
                 <ActionForm action={api + 'requests'} back={back} hidden={{ companyId: company.id }} submit="Envoyer la demande">
-                  <label>Nature<select name="kind">{Object.entries(requestKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                  <label className="studio-wide">Intitulé<input name="title" required maxLength={300} /></label>
+                  <label>{t('common.nature')}<select name="kind">{Object.entries(requestKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                  <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
                   <label className="studio-wide">Besoin<textarea name="need" required rows={4} maxLength={8000} /></label>
                   <label>Participants prévus<input name="participants" inputMode="numeric" /></label>
                   <label>Début souhaité<input type="date" name="desiredStart" /></label>
@@ -42,12 +42,12 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
               </Editor>
             )}
             <Panel title="Demandes et propositions" id={'d-' + company.id}>
-              {company.requests.length === 0 ? <p>Aucune demande.</p> : company.requests.map(request => (
+              {company.requests.length === 0 ? <p>{t('empty.no_request')}</p> : company.requests.map(request => (
                 <div key={request.id} className="studio-panel">
                   <h3>{request.title} <span className="muted">({requestKinds[request.kind]})</span> <Badge tone="info">{requestStates[request.state]}</Badge></h3>
                   {request.proposals.map(proposal => (
                     <div key={proposal.id}>
-                      <p><strong>Proposition v{proposal.version}</strong> — {money(proposal.total_minor, proposal.currency)}, valable jusqu’au {proposal.valid_until} · {proposal.state === 'sent' ? 'à décider' : proposal.state === 'accepted' ? 'acceptée' : proposal.state === 'declined' ? 'refusée' : 'remplacée'}</p>
+                      <p><strong>Proposition v{proposal.version}</strong> — {money(proposal.total_minor, proposal.currency)}, valable jusqu’au {proposal.valid_until} · {proposal.state === 'sent' ? 'à décider' : proposal.state === 'accepted' ? 'acceptée' : proposal.state === 'declined' ? t('state.refused_lc_f') : 'remplacée'}</p>
                       {proposal.state === 'sent' && <>
                         <p style={{ whiteSpace: 'pre-wrap' }}>{proposal.program}</p>
                         <ul>{proposal.lines.map((line, index) => <li key={index}>{line.label} : {line.quantity} × {money(line.unit_minor, proposal.currency)}</li>)}</ul>
@@ -61,7 +61,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
               ))}
             </Panel>
             <Panel title="Conventions" id={'c-' + company.id}>
-              {company.contracts.length === 0 ? <p>Aucune convention.</p> : company.contracts.map(contract => (
+              {company.contracts.length === 0 ? <p>{t('empty.no_agreement')}</p> : company.contracts.map(contract => (
                 <div key={contract.id} className="studio-panel">
                   <h3>{contract.title} <Badge tone={contract.state === 'active' ? 'ok' : 'info'}>{contractStates[contract.state]}</Badge>{contract.funding === 'interrupted' && <Badge tone="warn">Financement interrompu</Badge>}</h3>
                   <p className="muted">{money(contract.total_minor, contract.currency)} · {contract.starts_on} → {contract.ends_on}{contract.funding_note ? ' · ' + contract.funding_note : ''}</p>
@@ -71,8 +71,8 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
                   </>}
                   {contract.invoices.length > 0 && <p>Factures : {contract.invoices.map(invoice => `${invoice.number} (${money(invoice.total_minor, invoice.currency)}${invoice.paid ? ', réglée' : ''})`).join(' · ')} — <a href="/finances">payer</a></p>}
                   {contract.kind === 'training' && contract.state === 'active' && <>
-                    <Table label="Collaborateurs" head={['Collaborateur', 'Accord', 'Avancement']}>
-                      {contract.participants.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.accepted_at ? 'accepté' : row.declined_at ? 'refusé' : 'en attente'}</td><td>{row.state ? `${row.state === 'completed' ? 'réussie' : 'en cours'} · ${row.modules} module(s)` : '—'}</td></tr>)}
+                    <Table label="Collaborateurs" head={['Collaborateur', 'Accord', t('common.progress')]}>
+                      {contract.participants.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.accepted_at ? 'accepté' : row.declined_at ? t('state.refused_lc') : 'en attente'}</td><td>{row.state ? `${row.state === 'completed' ? 'réussie' : 'en cours'} · ${row.modules} module(s)` : '—'}</td></tr>)}
                     </Table>
                     {owner && <ActionForm inline action={api + 'participants'} back={back} hidden={{ contractId: contract.id }} submit="Inscrire un collaborateur"><input name="login" required placeholder="Identifiant du collaborateur" aria-label="Identifiant du collaborateur" /></ActionForm>}
                   </>}
@@ -83,7 +83,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
             {company.sponsorships.length > 0 && <Panel title="Mécénat et bourses" id={'m-' + company.id}><ul>{company.sponsorships.map(item => <li key={item.id}>{sponsorshipKinds[item.kind]} — {item.title} : {money(item.amount_minor, item.currency)}, attribué {money(item.awarded ?? 0, item.currency)}
               {item.state === 'interrupted' && <Badge tone="warn">interrompu</Badge>}{!item.confirmed && owner && <ActionForm inline action={api + 'sponsor-confirm'} back={back} hidden={{ sponsorshipId: item.id }} submit="Confirmer l’engagement" />}</li>)}</ul></Panel>}
             <Panel title="Forums emplois" id={'f-' + company.id}>
-              {company.stands.map(stand => <div key={stand.id}><p><strong>{stand.event}</strong> — stand {stand.state === 'approved' ? 'validé' : stand.state === 'pending' ? 'en attente de validation' : 'refusé'}</p>
+              {company.stands.map(stand => <div key={stand.id}><p><strong>{stand.event}</strong> — stand {stand.state === 'approved' ? t('state.validated_lc') : stand.state === 'pending' ? 'en attente de validation' : t('state.refused_lc')}</p>
                 {stand.contacts.length > 0 && <ul>{stand.contacts.map((contact, index) => <li key={index}>{contact.name} : {contact.message}</li>)}</ul>}</div>)}
               {company.events.map(event => (
                 <Editor key={event.id} summary={'Demander un stand : ' + event.title}>

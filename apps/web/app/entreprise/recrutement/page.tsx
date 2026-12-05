@@ -5,6 +5,7 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../../administration/fo
 import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Recrutement' };
 export const dynamic = 'force-dynamic';
@@ -13,8 +14,8 @@ type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const api = '/api/v1/car/';
 const path = '/entreprise/recrutement';
-const offerStates: Record<string, string> = { draft: 'Brouillon', review: 'En revue par l’établissement', published: 'Publiée', suspended: 'Suspendue', closed: 'Close' };
-const next: Record<string, [string, string][]> = { submitted: [['shortlisted', 'Présélectionner'], ['rejected', 'Ne pas retenir']], shortlisted: [['rejected', 'Ne pas retenir']], interview: [['offer', 'Faire une proposition'], ['rejected', 'Ne pas retenir']] };
+const offerStates: Record<string, Key> = { draft: 'state.draft', review: 'offer.under_review', published: 'state.published_f', suspended: 'state.suspended_f', closed: 'state.closed_f' };
+const next: Record<string, [string, Key][]> = { submitted: [['shortlisted', 'hire.shortlist'], ['rejected', 'hire.reject']], shortlisted: [['rejected', 'hire.reject']], interview: [['offer', 'hire.make_offer'], ['rejected', 'hire.reject']] };
 const when = (value: string | Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 type Snapshot = { name?: string | null; profile?: { headline?: string | null; summary?: string | null } | null; skills?: { label: string; level: string; evidence: string }[];
   declared?: { label: string; level: string }[]; portfolio?: { title: string; kind: string; status: string }[]; retire?: boolean };
@@ -56,9 +57,9 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
             {['shortlisted', 'interview'].includes(data.application.state) && (
               <Editor summary="Proposer un entretien">
                 <ActionForm action={api + 'interviews'} back={back} hidden={{ applicationId }} submit="Proposer">
-                  <label>Date et heure (UTC)<input type="datetime-local" name="startsAt" required /></label>
-                  <label>Durée (minutes)<input name="durationMinutes" defaultValue="45" inputMode="numeric" /></label>
-                  <label>Modalité<select name="mode"><option value="online">En ligne</option><option value="onsite">Sur place</option><option value="phone">Téléphone</option></select></label>
+                  <label>{t('common.datetime_utc')}<input type="datetime-local" name="startsAt" required /></label>
+                  <label>{t('common.duration_minutes')}<input name="durationMinutes" defaultValue="45" inputMode="numeric" /></label>
+                  <label>{t('common.modality')}<select name="mode"><option value="online">{t('state.online')}</option><option value="onsite">{t('state.on_site')}</option><option value="phone">{t('common.phone')}</option></select></label>
                   <label className="studio-wide">Lieu ou lien<input name="place" maxLength={500} /></label>
                 </ActionForm>
               </Editor>
@@ -72,7 +73,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
   if (scopeIdFormat.test(profileId) && scopeIdFormat.test(companyParam)) {
     const shared = await sharedProfile(settings, actor, profileId, companyParam).catch(refusedAs(null));
     if (shared) return (
-      <main id="contenu" className="studio">{crumbs(shared.name ?? 'Profil')}
+      <main id="contenu" className="studio">{crumbs(shared.name ?? t('common.profile'))}
         <section className="studio-heading"><p className="eyebrow">Profil partagé avec votre accord</p><h1>{shared.name}</h1>{shared.profile?.headline && <p>{shared.profile.headline}</p>}</section>
         <p className="muted">Consultation enregistrée et visible par la personne.</p>
         <Panel title="Compétences" id="competences"><ul>{shared.skills.map(skill => <li key={skill.competency_id}>{skill.label} — {levelLabels[skill.level]} <span className="muted">({skill.evidence})</span></li>)}</ul>
@@ -84,7 +85,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
   const data = await recruitingSpace(settings, actor);
   return (
     <main id="contenu" className="studio">{crumbs()}
-      <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Recrutement</h1><p>Publiez vos offres, suivez les candidatures et organisez les entretiens.</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Recrutement</h1><p>Publiez vos offres, suivez les candidatures et organisez les entretiens.</p></section>
       {notice}
       {data.companies.length === 0 && <p className="card-note">Seuls les responsables et recruteurs d’une entreprise approuvée publient des offres.</p>}
       {data.companies.map(company => (
@@ -93,12 +94,12 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
           {company.state === 'approved' && (
             <Editor summary="Publier une offre">
               <ActionForm action={api + 'opportunities'} back={path} hidden={{ companyId: company.id }} submit="Publier">
-                <label>Nature<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                <label className="studio-wide">Intitulé<input name="title" required maxLength={300} /></label>
-                <label className="studio-wide">Description<textarea name="description" required rows={6} maxLength={10000} /></label>
+                <label>{t('common.nature')}<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
+                <label className="studio-wide">{t('common.description')}<textarea name="description" required rows={6} maxLength={10000} /></label>
                 <label className="studio-wide">Critères de candidature<textarea name="criteria" rows={3} maxLength={4000} /></label>
-                <label>Pays<input name="country" required defaultValue={company.country} maxLength={100} /></label>
-                <label>Ville<input name="city" maxLength={200} /></label>
+                <label>{t('scope.level.territory')}<input name="country" required defaultValue={company.country} maxLength={100} /></label>
+                <label>{t('common.city')}<input name="city" maxLength={200} /></label>
                 <label className="studio-check"><input type="checkbox" name="remote" /> Télétravail possible</label>
                 <label>Langues (fr, en…)<input name="languages" /></label>
                 <label>Début prévu<input type="date" name="startsOn" /></label>
@@ -108,13 +109,13 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
               </ActionForm>
             </Editor>
           )}
-          {company.offers.length === 0 ? <p>Aucune offre.</p> : company.offers.map(offer => (
+          {company.offers.length === 0 ? <p>{t('empty.no_offer')}</p> : company.offers.map(offer => (
             <div key={offer.id} className="studio-panel">
-              <h3><a href={'/offres?id=' + offer.id}>{offer.title}</a> <Badge tone={offer.state === 'published' ? 'ok' : offer.state === 'review' ? 'warn' : 'muted'}>{offerStates[offer.state]}</Badge></h3>
+              <h3><a href={'/offres?id=' + offer.id}>{offer.title}</a> <Badge tone={offer.state === 'published' ? 'ok' : offer.state === 'review' ? 'warn' : 'muted'}>{t(offerStates[offer.state])}</Badge></h3>
               {offer.risk_flags.length > 0 && <p className="muted">Points vérifiés par l’établissement : {offer.risk_flags.join(', ')}</p>}
               {offer.moderation_note && <p className="muted">Observation : {offer.moderation_note}</p>}
-              {offer.applications.length === 0 ? <p>Aucune candidature.</p> : (
-                <Table label="Candidatures" head={['Candidat', 'Reçue le', 'Statut']}>
+              {offer.applications.length === 0 ? <p>{t('empty.no_application')}</p> : (
+                <Table label="Candidatures" head={[t('role.candidate'), 'Reçue le', t('common.status')]}>
                   {offer.applications.map(item => <tr key={item.id}><td>{item.name ? <a href={`${path}?application=${item.id}`}>{item.name}</a> : 'Candidature retirée'}</td><td>{when(item.submitted_at)}</td><td>{applicationStates[item.state]}</td></tr>)}
                 </Table>
               )}

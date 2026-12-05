@@ -1,9 +1,11 @@
 import type { AttachmentRow, ScopeTypeRow, TerritoryScope } from '@/lib/territory/store';
 import { natures } from '@/lib/territory/validation';
+import type { Key } from '@unoa/domain/i18n';
+import { speak } from '@/lib/i18n/locale';
 
-export const natureLabels: Record<string, string> = {
-  platform: 'Plateforme', territory: 'Territoire', jurisdiction: 'Juridiction',
-  institution: 'Établissement', centre: 'Centre', academic_unit: 'Unité académique',
+export const natureLabels: Record<string, Key> = {
+  platform: 'scope.level.platform', territory: 'scope.nature.territory', jurisdiction: 'scope.nature.jurisdiction',
+  institution: 'scope.level.institution', centre: 'scope.nature.centre', academic_unit: 'scope.nature.academic_unit',
 };
 export const kindLabels: Record<string, string> = {
   implantation: 'Implantation territoriale', regulatory: 'Cadre réglementaire',
@@ -12,10 +14,11 @@ export const kindLabels: Record<string, string> = {
 
 export const isEstablishment = (scope: TerritoryScope) => scope.nature === 'institution' || scope.nature === 'centre';
 
-function AttributeFields({ scope, defaults }: { scope: TerritoryScope; defaults?: TerritoryScope }) {
+async function AttributeFields({ scope, defaults }: { scope: TerritoryScope; defaults?: TerritoryScope }) {
+  const { t } = await speak();
   return (
     <>
-      <label>Libellé<input name="label" required maxLength={160} defaultValue={defaults?.label} /></label>
+      <label>{t('common.label')}<input name="label" required maxLength={160} defaultValue={defaults?.label} /></label>
       <label>Fuseau IANA<input name="timeZone" maxLength={64} placeholder="Africa/Porto-Novo"
         defaultValue={defaults?.time_zone ?? ''} /></label>
       <label>Monnaie ISO 4217<input name="currency" maxLength={3} placeholder="XOF"
@@ -35,7 +38,8 @@ function AttributeFields({ scope, defaults }: { scope: TerritoryScope; defaults?
   );
 }
 
-export function TerritoryEditor({ scope }: { scope: TerritoryScope }) {
+export async function TerritoryEditor({ scope }: { scope: TerritoryScope }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Modifier ce périmètre</summary>
@@ -43,13 +47,14 @@ export function TerritoryEditor({ scope }: { scope: TerritoryScope }) {
         <input type="hidden" name="scopeId" value={scope.id} />
         <AttributeFields scope={scope} defaults={scope} />
         <p className="studio-wide">L’identité légale n’est acceptée que pour un établissement ou un centre.</p>
-        <div className="studio-wide"><button className="action" type="submit">Enregistrer</button></div>
+        <div className="studio-wide"><button className="action" type="submit">{t('common.save')}</button></div>
       </form>
     </details>
   );
 }
 
-export function ChildEditor({ scope, types }: { scope: TerritoryScope; types: ScopeTypeRow[] }) {
+export async function ChildEditor({ scope, types }: { scope: TerritoryScope; types: ScopeTypeRow[] }) {
+  const { t } = await speak();
   const allowed = types.filter(type => type.parents.includes(scope.type_code));
   if (allowed.length === 0) {
     return (
@@ -65,9 +70,9 @@ export function ChildEditor({ scope, types }: { scope: TerritoryScope; types: Sc
       <form method="post" action="/api/v1/territories/scopes" className="studio-form">
         <input type="hidden" name="scopeId" value={scope.id} />
         <input type="hidden" name="parentId" value={scope.id} />
-        <label>Type<select name="typeCode" required>
+        <label>{t('common.type')}<select name="typeCode" required>
           {allowed.map(type => (
-            <option key={type.code} value={type.code}>{type.label} · {natureLabels[type.nature]}</option>
+            <option key={type.code} value={type.code}>{type.label} · {t(natureLabels[type.nature])}</option>
           ))}
         </select></label>
         <label>Début de présence (UTC)<input type="datetime-local" name="presentFrom" required /></label>
@@ -79,13 +84,14 @@ export function ChildEditor({ scope, types }: { scope: TerritoryScope; types: Sc
   );
 }
 
-export function LabelEditor({ scope }: { scope: TerritoryScope }) {
+export async function LabelEditor({ scope }: { scope: TerritoryScope }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Ajouter ou remplacer une désignation</summary>
       <form method="post" action={`/api/v1/territories/scopes/${scope.id}/labels`} className="studio-form">
         <input type="hidden" name="scopeId" value={scope.id} />
-        <label>Langue<input name="language" required maxLength={6} placeholder="fr" pattern="[a-z]{2,3}(-[A-Z]{2})?" /></label>
+        <label>{t('common.language')}<input name="language" required maxLength={6} placeholder="fr" pattern="[a-z]{2,3}(-[A-Z]{2})?" /></label>
         <label>Désignation<input name="label" required maxLength={160} /></label>
         <div className="studio-wide"><button className="action" type="submit">Enregistrer la désignation</button></div>
       </form>
@@ -93,7 +99,8 @@ export function LabelEditor({ scope }: { scope: TerritoryScope }) {
   );
 }
 
-export function AttachmentEditor({ scope, targets }: { scope: TerritoryScope; targets: TerritoryScope[] }) {
+export async function AttachmentEditor({ scope, targets }: { scope: TerritoryScope; targets: TerritoryScope[] }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Rattacher à un territoire ou à une juridiction</summary>
@@ -102,40 +109,42 @@ export function AttachmentEditor({ scope, targets }: { scope: TerritoryScope; ta
         <label>Nature du rattachement<select name="kind" required>
           {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label>Périmètre visée<select name="territoryId" required>
+        <label>Périmètre visé<select name="territoryId" required>
           {targets.map(target => (
-            <option key={target.id} value={target.id}>{target.label} · {natureLabels[target.nature]}</option>
+            <option key={target.id} value={target.id}>{target.label} · {t(natureLabels[target.nature])}</option>
           ))}
         </select></label>
-        <label>Début (UTC)<input type="datetime-local" name="effectiveFrom" required /></label>
+        <label>{t('common.start_utc')}<input type="datetime-local" name="effectiveFrom" required /></label>
         <label>Fin facultative (UTC)<input type="datetime-local" name="effectiveUntil" /></label>
-        <label className="studio-wide">Justification<textarea name="reason" maxLength={500} required /></label>
+        <label className="studio-wide">{t('common.justification')}<textarea name="reason" maxLength={500} required /></label>
         <div className="studio-wide"><button className="action" type="submit">Enregistrer le rattachement</button></div>
       </form>
     </details>
   );
 }
 
-export function AttachmentClosure({ scope, attachment }: { scope: TerritoryScope; attachment: AttachmentRow }) {
+export async function AttachmentClosure({ scope, attachment }: { scope: TerritoryScope; attachment: AttachmentRow }) {
+  const { t } = await speak();
   return (
     <form method="post" action={`/api/v1/territories/attachments/${attachment.id}/close`} className="studio-form">
       <input type="hidden" name="scopeId" value={scope.id} />
-      <label>Fin (UTC)<input type="datetime-local" name="effectiveUntil" required /></label>
-      <button className="action" type="submit">Clore</button>
+      <label>{t('common.end_utc')}<input type="datetime-local" name="effectiveUntil" required /></label>
+      <button className="action" type="submit">{t('act.close_item')}</button>
     </form>
   );
 }
 
-export function TypeEditor({ scope, types }: { scope: TerritoryScope; types: ScopeTypeRow[] }) {
+export async function TypeEditor({ scope, types }: { scope: TerritoryScope; types: ScopeTypeRow[] }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Déclarer un type de périmètre et sa hiérarchie</summary>
       <form method="post" action="/api/v1/territories/types" className="studio-form">
         <input type="hidden" name="scopeId" value={scope.id} />
-        <label>Code<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" placeholder="region" /></label>
-        <label>Libellé<input name="label" required maxLength={120} /></label>
-        <label>Nature<select name="nature" required defaultValue="territory">
-          {natures.map(value => <option key={value} value={value}>{natureLabels[value]}</option>)}
+        <label>{t('common.code')}<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" placeholder="region" /></label>
+        <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
+        <label>{t('common.nature')}<select name="nature" required defaultValue="territory">
+          {natures.map(value => <option key={value} value={value}>{t(natureLabels[value])}</option>)}
         </select></label>
         <fieldset className="studio-wide">
           <legend>Types parents autorisés</legend>

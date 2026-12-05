@@ -7,20 +7,34 @@ import { Problem } from '@/lib/shared/validation';
 import { accessOverview, accountDetails, adminContexts, auditTrail, roleCatalogue } from '@/lib/iam/admin';
 import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
 import { Notice } from '@/lib/i18n/ui';
+import type { Key, Translator } from '@unoa/domain/i18n';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Utilisateurs et rôles' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('acces.title') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/acces';
 const api = '/api/v1/iam/';
-const levelLabels: Record<string, string> = { platform: 'Plateforme', territory: 'Pays', institution: 'Établissement', unit: 'Faculté / département' };
-const origins: Record<string, string> = { bootstrap: 'Amorçage', invitation: 'Invitation', registration: 'Inscription libre', provisioned: 'Provisionné' };
-const invitationState = (item: { accepted_at: Date | null; revoked_at: Date | null; expires_at: Date }) =>
-  item.accepted_at ? <Badge tone="ok">Acceptée</Badge> : item.revoked_at ? <Badge tone="muted">Retirée</Badge>
-    : new Date(item.expires_at) < new Date() ? <Badge tone="muted">Expirée</Badge> : <Badge tone="info">En attente</Badge>;
+const levelLabels: Record<string, Key> = {
+  platform: 'scope.level.platform', territory: 'scope.level.territory',
+  institution: 'scope.level.institution', unit: 'scope.level.unit',
+};
+const origins: Record<string, Key> = {
+  bootstrap: 'acces.origin.bootstrap', invitation: 'acces.origin.invitation',
+  registration: 'acces.origin.registration', provisioned: 'acces.origin.provisioned',
+};
+const invitationState = (item: { accepted_at: Date | null; revoked_at: Date | null; expires_at: Date }, t: Translator['t']) =>
+  {
+  return item.accepted_at ? <Badge tone="ok">{t('acces.invite.accepted')}</Badge>
+    : item.revoked_at ? <Badge tone="muted">{t('acces.invite.revoked')}</Badge>
+      : new Date(item.expires_at) < new Date() ? <Badge tone="muted">{t('acces.expired')}</Badge>
+        : <Badge tone="info">{t('common.pending')}</Badge>;
+};
 
 function refused(error: unknown) {
   if (error instanceof Problem) return null;
@@ -35,10 +49,10 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
   if (!actor) redirect('/connexion');
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
-  const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Utilisateurs et rôles</h1>{notice}
-    <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir</a></p></section></main>;
+  const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>{t('acces.title')}</h1>{notice}
+    <p>{t('common.item_denied')}</p><p><a href={path}>{t('common.go_back')}</a></p></section></main>;
   const crumbs = (...parts: [string, string?][]) => (
-    <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={path}>Utilisateurs et rôles</a>
+    <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('acces.title')}</a>
       {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>
   );
   const contexts = await adminContexts(settings, actor);
@@ -47,11 +61,11 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
   if (field(search.vue) === 'roles') {
     const data = await roleCatalogue(settings, actor).catch(refused);
     if (!data) return denied;
-    const modules = Array.from(new Set<string>(data.permissions.map(item => item.module ?? 'Autres')));
+    const modules = Array.from(new Set<string>(data.permissions.map(item => item.module ?? t('common.others'))));
     const editing = data.roles.find(item => item.code === field(search.role) && !item.system);
     const permissionsPicker = (selected: string[]) => modules.map(module => (
       <fieldset key={module} className="studio-wide"><legend>{module}</legend>
-        {data.permissions.filter(item => (item.module ?? 'Autres') === module).map(item => (
+        {data.permissions.filter(item => (item.module ?? t('common.others')) === module).map(item => (
           <label key={item.code} className="check"><input type="checkbox" name="permissions" value={item.code} defaultChecked={selected.includes(item.code)} />
             {item.label ?? item.code} <code>{item.code}</code>{item.sensitive && <Badge tone="warn">sensible</Badge>}</label>
         ))}
@@ -59,19 +73,19 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
     ));
     return (
       <main id="contenu" className="studio">
-        {crumbs(['Rôles'])}
-        <section className="studio-heading"><p className="eyebrow">Identité et permissions</p><h1>Rôles et permissions</h1>
-          <p>Les permissions sont définies par le logiciel ; l’administration compose librement les rôles. Personne ne compose un rôle au-delà de ses propres permissions.</p></section>
+        {crumbs([t('acces.roles')])}
+        <section className="studio-heading"><p className="eyebrow">{t('acces.identity')}</p><h1>{t('acces.roles_permissions')}</h1>
+          <p>{t('acces.roles_help')}</p></section>
         {notice}
         <Panel title="Rôles" id="roles">
-          <Table label="Rôles" head={['Rôle', 'Code', 'Permissions', 'État', '']}>
+          <Table label="Rôles" head={[t('acces.role'), t('common.code'), t('common.permissions'), t('common.state'), '']}>
             {data.roles.map(item => (
               <tr key={item.code}><td>{item.label ?? item.code}{item.description && <p className="muted">{item.description}</p>}</td><td><code>{item.code}</code></td>
-                <td>{item.system ? 'Toutes' : item.permissions.join(', ')}</td>
-                <td><Badge tone="info">{levelLabels[item.level] ?? item.level}</Badge>{' '}
-                  {item.system ? <Badge tone="info">Amorçage</Badge> : item.archived_at ? <Badge tone="muted">Archivé</Badge> : <Badge tone="ok">Actif</Badge>}</td>
+                <td>{item.system ? t('common.all_f') : item.permissions.join(', ')}</td>
+                <td><Badge tone="info">{t(levelLabels[item.level]) ? t(levelLabels[item.level]) : item.level}</Badge>{' '}
+                  {item.system ? <Badge tone="info">Amorçage</Badge> : item.archived_at ? <Badge tone="muted">{t('common.archived')}</Badge> : <Badge tone="ok">{t('state.active_m')}</Badge>}</td>
                 <td>{data.manage && !item.system && !item.archived_at && <>
-                  <a href={`${path}?vue=roles&role=${item.code}#composer`}>Modifier</a>{' '}
+                  <a href={`${path}?vue=roles&role=${item.code}#composer`}>{t('common.edit')}</a>{' '}
                   <ActionForm inline action={api + 'archive-role'} back={`${path}?vue=roles`} hidden={{ code: item.code }} submit="Archiver" />
                 </>}</td></tr>
             ))}
@@ -79,14 +93,14 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
         </Panel>
         {data.manage && (
           <section className="studio-panel" id="composer" aria-labelledby="composer-titre">
-            <h2 id="composer-titre">{editing ? 'Modifier le rôle ' + (editing.label ?? editing.code) : 'Composer un rôle'}</h2>
-            <ActionForm action={api + 'roles'} back={`${path}?vue=roles`} submit={editing ? 'Enregistrer' : 'Créer le rôle'}>
-              <label>Code technique<input name="code" required pattern="[a-z][a-z0-9_]{0,62}" defaultValue={editing?.code} readOnly={!!editing} /></label>
-              <label>Libellé<input name="label" required maxLength={120} defaultValue={editing?.label ?? ''} /></label>
-              <label>Niveau<select name="level" defaultValue={editing?.level ?? 'institution'}>
-                <option value="platform">Plateforme</option><option value="territory">Pays ou territoire</option>
-                <option value="institution">Établissement ou campus</option><option value="unit">Faculté ou département</option></select></label>
-              <label className="studio-wide">Description<textarea name="description" maxLength={1000} defaultValue={editing?.description ?? ''} /></label>
+            <h2 id="composer-titre">{editing ? (t('acces.edit_role') + ' ') + (editing.label ?? editing.code) : t('acces.compose_role')}</h2>
+            <ActionForm action={api + 'roles'} back={`${path}?vue=roles`} submit={editing ? t('common.save') : t('acces.create_role')}>
+              <label>{t('common.code')}<input name="code" required pattern="[a-z][a-z0-9_]{0,62}" defaultValue={editing?.code} readOnly={!!editing} /></label>
+              <label>{t('common.label')}<input name="label" required maxLength={120} defaultValue={editing?.label ?? ''} /></label>
+              <label>{t('common.level')}<select name="level" defaultValue={editing?.level ?? 'institution'}>
+                <option value="platform">{t('scope.level.platform')}</option><option value="territory">{t('acces.level_territory')}</option>
+                <option value="institution">{t('acces.level_institution')}</option><option value="unit">{t('acces.level_unit')}</option></select></label>
+              <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={1000} defaultValue={editing?.description ?? ''} /></label>
               {permissionsPicker(editing?.permissions ?? [])}
             </ActionForm>
           </section>
@@ -107,21 +121,21 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
     const target = field(search.portee) || assignScopes[0]?.id || '';
     return (
       <main id="contenu" className="studio">
-        {crumbs([account.display_name ?? 'Compte'])}
-        <section className="studio-heading"><p className="eyebrow">Compte · {origins[account.origin]}</p><h1>{account.display_name ?? 'Compte sans nom'}</h1>
-          <p>{account.email ?? 'Courriel non renseigné'} · créé le {moment(account.created_at)}{' '}
-            {account.disabled_at ? <Badge tone="danger">Désactivé : {account.disabled_reason}</Badge> : <Badge tone="ok">Actif</Badge>}</p></section>
+        {crumbs([account.display_name ?? t('acces.account')])}
+        <section className="studio-heading"><p className="eyebrow">Compte · {t(origins[account.origin])}</p><h1>{account.display_name ?? t('acces.account_unnamed')}</h1>
+          <p>{account.email ?? t('acces.no_email')} · créé le {moment(account.created_at)}{' '}
+            {account.disabled_at ? <Badge tone="danger">Désactivé : {account.disabled_reason}</Badge> : <Badge tone="ok">{t('state.active_m')}</Badge>}</p></section>
         {notice}
         <Panel title="Rôles attribués" id="attributions">
-          {data.grants.length === 0 ? <p>Aucun rôle : le compte n’accède qu’à ses propres espaces.</p> : (
-            <Table label="Attributions" head={['Rôle', 'Périmètre', 'Période', 'Justification', 'État', '']}>
+          {data.grants.length === 0 ? <p>{t('acces.no_role')}</p> : (
+            <Table label="Attributions" head={[t('acces.role'), t('common.scope'), t('common.period'), t('common.justification'), t('common.state'), '']}>
               {data.grants.map(item => (
                 <tr key={item.grant_id}>
-                  <td>{item.role_label ?? item.role_code}{item.delegated_from && <Badge tone="info">délégation</Badge>}</td>
+                  <td>{item.role_label ?? item.role_code}{item.delegated_from && <Badge tone="info">{t('acces.delegation')}</Badge>}</td>
                   <td>{item.scope_label}{item.include_descendants ? ' et sous-structures' : ''}</td>
                   <td>{moment(item.effective_from)} → {item.effective_until ? moment(item.effective_until) : 'sans terme'}</td>
                   <td>{item.reason ?? '—'}{item.granted_by_name && <p className="muted">par {item.granted_by_name}</p>}</td>
-                  <td>{item.revoked_at ? <Badge tone="muted">Retiré : {item.revoke_reason}</Badge> : <Badge tone="ok">En vigueur</Badge>}</td>
+                  <td>{item.revoked_at ? <Badge tone="muted">Retiré : {item.revoke_reason}</Badge> : <Badge tone="ok">{t('common.in_force')}</Badge>}</td>
                   <td>{!item.revoked_at && !data.self && (
                     <ActionForm inline action={api + 'revoke'} back={back} hidden={{ grantId: item.grant_id, accountId: account.id }} submit="Retirer">
                       <input name="reason" required maxLength={500} aria-label="Justification du retrait" placeholder="Justification" />
@@ -136,21 +150,21 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
           <Editor summary="Attribuer un rôle">
             <form method="get" action={path} className="studio-inline"><input type="hidden" name="compte" value={account.id} />
               <select name="portee" defaultValue={target} aria-label="Périmètre">{assignScopes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
-              <button className="secondary" type="submit">Choisir le périmètre</button></form>
+              <button className="secondary" type="submit">{t('acces.pick_scope')}</button></form>
             <ActionForm action={api + 'grants'} back={back} hidden={{ accountId: account.id, scopeId: target }} submit="Attribuer"
               confirm="Seuls les rôles dont vous détenez toutes les permissions dans ce périmètre sont proposés.">
-              <label className="studio-wide">Rôle<select name="role" required>{roles.filter(item => item.assignable).map(item => <option key={item.code} value={item.code}>{item.label ?? item.code}{item.description ? ' — ' + item.description : ''}</option>)}</select></label>
-              <label className="check"><input type="checkbox" name="includeDescendants" defaultChecked /> Inclure les sous-structures</label>
-              <label>Fin (UTC, facultative)<input type="datetime-local" name="effectiveUntil" /></label>
-              <label className="studio-wide">Justification<input name="reason" required maxLength={500} /></label>
+              <label className="studio-wide">{t('acces.role')}<select name="role" required>{roles.filter(item => item.assignable).map(item => <option key={item.code} value={item.code}>{item.label ?? item.code}{item.description ? ' — ' + item.description : ''}</option>)}</select></label>
+              <label className="check"><input type="checkbox" name="includeDescendants" defaultChecked /> {t('acces.include_descendants')}</label>
+              <label>{t('acces.until')}<input type="datetime-local" name="effectiveUntil" /></label>
+              <label className="studio-wide">{t('common.justification')}<input name="reason" required maxLength={500} /></label>
             </ActionForm>
           </Editor>
         )}
         <Panel title="Sessions" id="sessions">
-          {data.sessions.length === 0 ? <p>Aucune session.</p> : (
-            <Table label="Sessions" head={['Ouverture', 'Expiration', 'État']}>
+          {data.sessions.length === 0 ? <p>{t('acces.no_session')}</p> : (
+            <Table label="Sessions" head={['Ouverture', 'Expiration', t('common.state')]}>
               {data.sessions.map((item, index) => <tr key={index}><td>{moment(item.started_at)}</td><td>{moment(item.expires_at)}</td>
-                <td>{item.revoked_at ? 'Révoquée' : new Date(item.expires_at) < new Date() ? 'Expirée' : 'Active'}</td></tr>)}
+                <td>{item.revoked_at ? t('acces.revoked') : new Date(item.expires_at) < new Date() ? t('acces.expired') : t('state.active_f')}</td></tr>)}
             </Table>
           )}
           {data.manageable && !data.self && (
@@ -179,21 +193,21 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
     const last = data.events.at(-1);
     return (
       <main id="contenu" className="studio">
-        {crumbs(['Journal d’audit'])}
-        <section className="studio-heading"><p className="eyebrow">Traçabilité</p><h1>Journal d’audit</h1>
-          <p>Actions autorisées et refusées dans le périmètre, horodatées, non modifiables.</p></section>
+        {crumbs([t('acces.audit')])}
+        <section className="studio-heading"><p className="eyebrow">{t('acces.traceability')}</p><h1>{t('acces.audit')}</h1>
+          <p>{t('acces.audit_help')}</p></section>
         <form method="get" action={path} className="studio-inline"><Hidden values={{ vue: 'journal', scope: scopeId }} />
           <input name="prefixe" defaultValue={field(search.prefixe)} placeholder="Préfixe (ex. iam., adm.)" aria-label="Filtrer par action" pattern="[a-z][a-z0-9_.]{0,40}" />
-          <button className="secondary" type="submit">Filtrer</button></form>
-        <Table label="Événements" head={['Date', 'Action', 'Résultat', 'Auteur', 'Périmètre', 'Corrélation']}>
+          <button className="secondary" type="submit">{t('common.filter')}</button></form>
+        <Table label="Événements" head={[t('common.date'), t('common.action'), t('common.outcome'), t('common.author'), t('common.scope'), t('acces.correlation')]}>
           {data.events.map(item => (
             <tr key={item.id}><td>{moment(item.occurred_at)}</td><td><code>{item.action}</code></td>
-              <td>{item.outcome === 'allowed' ? <Badge tone="ok">autorisé</Badge> : <Badge tone="danger">{item.outcome === 'denied' ? 'refusé' : 'échec'}</Badge>}</td>
+              <td>{item.outcome === 'allowed' ? <Badge tone="ok">{t('acces.allowed')}</Badge> : <Badge tone="danger">{item.outcome === 'denied' ? t('acces.refused') : t('acces.failed')}</Badge>}</td>
               <td>{item.actor_id ? <a href={`${path}?compte=${item.actor_id}`}>{item.actor_name ?? item.actor_id.slice(0, 8)}</a> : '—'}</td>
-              <td>{item.scope_label ?? 'Plateforme'}</td><td><code>{item.correlation_id.slice(0, 8)}</code></td></tr>
+              <td>{item.scope_label ?? t('scope.level.platform')}</td><td><code>{item.correlation_id.slice(0, 8)}</code></td></tr>
           ))}
         </Table>
-        {last && data.events.length === 100 && <p><a href={`${path}?vue=journal&scope=${scopeId}&prefixe=${field(search.prefixe)}&avant=${new Date(last.occurred_at).toISOString()}`}>Événements plus anciens</a></p>}
+        {last && data.events.length === 100 && <p><a href={`${path}?vue=journal&scope=${scopeId}&prefixe=${field(search.prefixe)}&avant=${new Date(last.occurred_at).toISOString()}`}>{t('acces.older_events')}</a></p>}
       </main>
     );
   }
@@ -207,25 +221,25 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
     return (
       <main id="contenu" className="studio">
         {crumbs([data.scope.label])}
-        <section className="studio-heading"><p className="eyebrow">Utilisateurs et rôles</p><h1>{data.scope.label}</h1>
-          <p className="studio-actions"><a href={`${path}?vue=roles`}>Rôles et permissions</a> <a href="/administration/guide">Qui fait quoi</a>
-            {data.rights.audit && <a href={`${path}?vue=journal&scope=${scopeId}`}>Journal d’audit</a>}</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('acces.title')}</p><h1>{data.scope.label}</h1>
+          <p className="studio-actions"><a href={`${path}?vue=roles`}>{t('acces.roles_permissions')}</a> <a href="/administration/guide">{t('acces.who_does_what')}</a>
+            {data.rights.audit && <a href={`${path}?vue=journal&scope=${scopeId}`}>{t('acces.audit')}</a>}</p></section>
         {notice}
         {link.startsWith(settings.origin.origin + '/invitation/') && (
-          <section className="studio-notice success" role="status"><p>Invitation créée. Transmettez ce lien personnel à la personne invitée ; il ne sera plus affiché.</p>
+          <section className="studio-notice success" role="status"><p>{t('acces.invite_created')}</p>
             <p><input readOnly value={link} aria-label="Lien d’invitation" className="studio-wide" /></p></section>
         )}
         {data.rights.read && (
           <Panel title="Comptes" id="comptes" actions={
             <form method="get" action={path} className="studio-inline"><input type="hidden" name="scope" value={scopeId} />
               <input name="q" defaultValue={field(search.q)} placeholder="Nom ou courriel" aria-label="Rechercher un compte" maxLength={100} />
-              <button className="secondary" type="submit">Rechercher</button></form>}>
-            {data.accounts.length === 0 ? <p>Aucun compte rattaché à ce périmètre.</p> : (
-              <Table label="Comptes" head={['Nom', 'Courriel', 'Origine', 'Rôles', 'Sessions', 'État']}>
+              <button className="secondary" type="submit">{t('common.search')}</button></form>}>
+            {data.accounts.length === 0 ? <p>{t('acces.no_account')}</p> : (
+              <Table label="Comptes" head={[t('common.name'), t('common.email'), 'Origine', t('acces.roles'), t('common.sessions'), t('common.state')]}>
                 {data.accounts.map(item => (
-                  <tr key={item.id}><td><a href={`${path}?compte=${item.id}`}>{item.display_name ?? 'Compte ' + item.id.slice(0, 8)}</a></td>
-                    <td>{item.email ?? '—'}</td><td>{origins[item.origin]}</td><td>{item.grants}</td><td>{item.sessions}</td>
-                    <td>{item.disabled_at ? <Badge tone="danger">Désactivé</Badge> : <Badge tone="ok">Actif</Badge>}</td></tr>
+                  <tr key={item.id}><td><a href={`${path}?compte=${item.id}`}>{item.display_name ?? (t('acces.account') + ' ') + item.id.slice(0, 8)}</a></td>
+                    <td>{item.email ?? '—'}</td><td>{t(origins[item.origin])}</td><td>{item.grants}</td><td>{item.sessions}</td>
+                    <td>{item.disabled_at ? <Badge tone="danger">{t('common.disabled')}</Badge> : <Badge tone="ok">{t('state.active_m')}</Badge>}</td></tr>
                 ))}
               </Table>
             )}
@@ -235,24 +249,24 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
           <Editor summary="Inviter une personne">
             <form method="post" action={api + 'invitations'} className="studio-form">
               <Hidden values={{ scopeId }} />
-              <label>Nom complet<input name="displayName" required maxLength={200} /></label>
-              <label>Courriel (facultatif)<input name="email" type="email" maxLength={254} /></label>
-              <label className="studio-wide">Rôle<select name="role" required>{data.roles.filter(item => item.assignable).map(item => <option key={item.code} value={item.code}>{item.label ?? item.code}{item.description ? ' — ' + item.description : ''}</option>)}</select></label>
-              <label>Validité (jours)<input name="validDays" type="number" min={1} max={30} defaultValue={7} required /></label>
-              <label>Fin du rôle (UTC, facultative)<input type="datetime-local" name="effectiveUntil" /></label>
-              <label className="check"><input type="checkbox" name="includeDescendants" value="true" defaultChecked /> Inclure les sous-structures</label>
-              <label className="studio-wide">Justification<input name="reason" required maxLength={500} /></label>
-              <p className="studio-wide studio-help">La personne ouvre le lien, choisit son identifiant et son mot de passe ; le rôle lui est alors attribué sur ce périmètre. Sans service de courriel configuré, le lien est à transmettre par vos soins.</p>
-              <div className="studio-wide"><button className="action" type="submit">Créer l’invitation</button></div>
+              <label>{t('common.full_name')}<input name="displayName" required maxLength={200} /></label>
+              <label>{t('acces.email_optional')}<input name="email" type="email" maxLength={254} /></label>
+              <label className="studio-wide">{t('acces.role')}<select name="role" required>{data.roles.filter(item => item.assignable).map(item => <option key={item.code} value={item.code}>{item.label ?? item.code}{item.description ? ' — ' + item.description : ''}</option>)}</select></label>
+              <label>{t('acces.validity_days')}<input name="validDays" type="number" min={1} max={30} defaultValue={7} required /></label>
+              <label>{t('acces.role_until')}<input type="datetime-local" name="effectiveUntil" /></label>
+              <label className="check"><input type="checkbox" name="includeDescendants" value="true" defaultChecked /> {t('acces.include_descendants')}</label>
+              <label className="studio-wide">{t('common.justification')}<input name="reason" required maxLength={500} /></label>
+              <p className="studio-wide studio-help">{t('acces.invite_help')}</p>
+              <div className="studio-wide"><button className="action" type="submit">{t('acces.create_invite')}</button></div>
             </form>
           </Editor>
         )}
         {data.invitations.length > 0 && (
           <Panel title="Invitations" id="invitations">
-            <Table label="Invitations" head={['Personne', 'Rôle', 'Périmètre', 'Expiration', 'État', '']}>
+            <Table label="Invitations" head={[t('common.person'), t('acces.role'), t('common.scope'), 'Expiration', t('common.state'), '']}>
               {data.invitations.map(item => (
                 <tr key={item.id}><td>{item.display_name}{item.email && <p className="muted">{item.email}</p>}</td><td>{item.role_code}</td>
-                  <td>{item.scope_label}</td><td>{moment(item.expires_at)}</td><td>{invitationState(item)}</td>
+                  <td>{item.scope_label}</td><td>{moment(item.expires_at)}</td><td>{invitationState(item, t)}</td>
                   <td>{data.rights.manage && !item.accepted_at && !item.revoked_at &&
                     <ActionForm inline action={api + 'revoke-invitation'} back={back} hidden={{ invitationId: item.id, scopeId }} submit="Retirer" />}</td></tr>
               ))}
@@ -266,11 +280,11 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
   return (
     <main id="contenu" className="studio">
       {crumbs()}
-      <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Utilisateurs et rôles</h1>
-        <p>Comptes, invitations, rôles composés, attributions justifiées, délégations, sessions et journal d’audit.</p>
-        <p><a href={`${path}?vue=roles`}>Rôles et permissions</a></p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('acces.title')}</h1>
+        <p>{t('acces.lead')}</p>
+        <p><a href={`${path}?vue=roles`}>{t('acces.roles_permissions')}</a></p></section>
       {notice}
-      {contexts.length === 0 ? <p className="card-note">Aucun périmètre administrable.</p> : (
+      {contexts.length === 0 ? <p className="card-note">{t('common.no_scope')}</p> : (
         <ul className="program-grid">{contexts.map(item => <li key={item.id} className="program-card"><p className="eyebrow">{item.nature}</p>
           <h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>
       )}

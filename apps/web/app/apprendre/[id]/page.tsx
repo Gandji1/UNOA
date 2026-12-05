@@ -8,12 +8,13 @@ import { learner, refusedAs, roleLabels } from '../session';
 import { liveProvider } from '@/lib/live/provider';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Cours' };
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; message?: string }> };
-const kindLabels: Record<string, string> = { page: 'Lecture', video: 'Vidéo', audio: 'Audio', document: 'Document', link: 'Ressource', activity: 'Activité' };
+const kindLabels: Record<string, Key> = { page: 'lesson.reading', video: 'lesson.video', audio: 'lesson.audio', document: 'common.document', link: 'lesson.resource', activity: 'common.activity' };
 
 export default async function Offering({ params, searchParams }: Props) {
   const { t } = await speak();
@@ -25,7 +26,7 @@ export default async function Offering({ params, searchParams }: Props) {
   const live = liveProvider() !== null;
   if (!view) {
     return <main id="contenu" className="studio"><section className="studio-panel"><h1>Cours</h1>
-      <p>Vous n’êtes pas membre de cette offre.</p><p><a href="/apprendre">Mes cours</a></p></section></main>;
+      <p>Vous n’êtes pas membre de cette offre.</p><p><a href="/apprendre">{t('nav.my_courses')}</a></p></section></main>;
   }
   const { offering, version, modules, lessons, access, completed, dues, sessions, members, threads } = view;
   const back = `/apprendre/${offering.id}`;
@@ -38,7 +39,7 @@ export default async function Offering({ params, searchParams }: Props) {
   const done = new Set(completed);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <span aria-current="page">{offering.title}</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <span aria-current="page">{offering.title}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">{offering.course_code} · {offering.label} · {offering.role ? roleLabels[offering.role] : 'Gestion'}</p>
         <h1>{offering.title}</h1>
@@ -81,14 +82,14 @@ export default async function Offering({ params, searchParams }: Props) {
                 <Editor summary="Reporter">
                   <ActionForm action={`/api/v1/live/sessions/${item.id}/reschedule`} back={back} submit="Reporter et prévenir">
                     <label>Nouveau début ({zone})<input type="datetime-local" name="startsAt" required /></label>
-                    <label>Durée (minutes)<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
-                    <label className="studio-wide">Motif<input name="reason" required maxLength={500} /></label>
+                    <label>{t('common.duration_minutes')}<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
+                    <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
                   </ActionForm>
                 </Editor>
                 <Editor summary="Annuler">
                   <ActionForm action={`/api/v1/live/sessions/${item.id}/cancel`} back={back} submit="Annuler et prévenir"
                     confirm="L’annulation est définitive et notifiée à tous les participants.">
-                    <label className="studio-wide">Motif<input name="reason" required maxLength={500} /></label>
+                    <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
                   </ActionForm>
                 </Editor>
                 {!item.recording_planned && (
@@ -99,7 +100,7 @@ export default async function Offering({ params, searchParams }: Props) {
                 )}
                 <Editor summary="Partager un document">
                   <ActionForm action={`/api/v1/live/sessions/${item.id}/resources`} back={back} submit="Partager">
-                    <label>Titre<input name="title" required maxLength={200} /></label>
+                    <label>{t('common.title')}<input name="title" required maxLength={200} /></label>
                     <label>Adresse HTTPS<input type="url" name="url" required maxLength={2000} /></label>
                   </ActionForm>
                 </Editor>
@@ -113,9 +114,9 @@ export default async function Offering({ params, searchParams }: Props) {
           <Editor summary="Planifier une séance">
             <ActionForm action={`/api/v1/live/offerings/${offering.id}/sessions`} back={back} submit="Planifier et convoquer"
               confirm="Les participants reçoivent une notification. Le lien de connexion est personnel et expire à la fin de la séance.">
-              <label className="studio-wide">Titre<input name="title" required maxLength={200} /></label>
+              <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} /></label>
               <label>Début ({zone})<input type="datetime-local" name="startsAt" required /></label>
-              <label>Durée (minutes)<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
+              <label>{t('common.duration_minutes')}<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
               <label className="studio-wide">Ordre du jour<textarea name="agenda" maxLength={4000} /></label>
               <label className="studio-checkbox"><input type="checkbox" name="recordingPlanned" /> Annoncer un enregistrement</label>
             </ActionForm>
@@ -157,7 +158,7 @@ export default async function Offering({ params, searchParams }: Props) {
                   <li key={lesson.id} className={done.has(lesson.id) ? 'done' : undefined}>
                     {state?.open ? <a href={`/apprendre/${offering.id}/lecon/${lesson.id}`}>{lesson.title}</a>
                       : <span aria-disabled="true">🔒 {lesson.title}</span>}
-                    {' '}<Badge tone="muted">{kindLabels[lesson.kind]}</Badge>
+                    {' '}<Badge tone="muted">{t(kindLabels[lesson.kind])}</Badge>
                     {done.has(lesson.id) && <Badge tone="ok">terminée</Badge>}
                     {due.has(lesson.id) && <Badge tone="warn">échéance {formatInZone(due.get(lesson.id)!, zone)}</Badge>}
                     {!state?.open && <span className="muted"> {state && 'reason' in state && state.reason === 'condition' ? 'après la leçon requise' : 'après les leçons précédentes'}</span>}
@@ -188,7 +189,7 @@ export default async function Offering({ params, searchParams }: Props) {
           <Editor summary="Ouvrir une discussion">
             <ActionForm action={`/api/v1/lms/offerings/${offering.id}/threads`} back={back} submit="Publier">
               <label className="studio-wide">Sujet<input name="title" required maxLength={200} /></label>
-              <label className="studio-wide">Message<textarea name="body" required maxLength={10000} /></label>
+              <label className="studio-wide">{t('common.message')}<textarea name="body" required maxLength={10000} /></label>
             </ActionForm>
           </Editor>
         )}
@@ -196,7 +197,7 @@ export default async function Offering({ params, searchParams }: Props) {
 
       {canModerate(offering) && (
         <Panel title="Participants" id="participants">
-          <Table label="Participants" head={['Personne', 'Rôle', 'Action']}>
+          <Table label="Participants" head={[t('common.person'), t('common.role'), t('common.action')]}>
             {members.map(member => (
               <tr key={member.account_id + member.role}>
                 <td>{member.display_name ?? 'Compte ' + shortId(member.account_id)}</td><td>{roleLabels[member.role]}</td>
@@ -209,7 +210,7 @@ export default async function Offering({ params, searchParams }: Props) {
             <Editor summary="Inscrire un participant">
               <ActionForm action={`/api/v1/lms/offerings/${offering.id}/members`} back={back} submit="Inscrire">
                 <label>Identifiant du compte<input name="accountId" required pattern="[0-9a-fA-F\-]{36}" /></label>
-                <label>Rôle<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label className="studio-wide">Nom affiché<input name="displayName" maxLength={160} /></label>
               </ActionForm>
             </Editor>

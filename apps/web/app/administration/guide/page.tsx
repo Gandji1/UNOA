@@ -3,35 +3,38 @@ import { redirect } from 'next/navigation';
 import { iamSettings } from '@/lib/iam/settings';
 import { roleGuide, setupSteps } from '@/lib/iam/guide';
 import { Badge, Table } from '../forms';
+import type { Key } from '@unoa/domain/i18n';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Qui fait quoi' };
 export const dynamic = 'force-dynamic';
 
-const creations: [string, string, string][] = [
-  ['Types de périmètres (pays, région, établissement, campus, faculté, département…)', 'Pays et établissements → types', 'Super-administrateur'],
-  ['Pays', 'Pays et établissements', 'Super-administrateur'],
-  ['Administrateur de chaque pays', 'Utilisateurs et rôles → inviter (rôle Administrateur pays, sur le pays)', 'Super-administrateur'],
-  ['Établissements universitaires et leurs campus', 'Pays et établissements (dans le pays)', 'Administrateur pays'],
-  ['Administrateur de chaque établissement', 'Utilisateurs et rôles → inviter (sur l’établissement)', 'Administrateur pays'],
-  ['Site public de l’établissement', 'Site public', 'Administrateur d’établissement'],
-  ['Facultés, puis départements au sein des facultés', 'Facultés et départements', 'Administrateur d’établissement (départements : aussi le doyen)'],
-  ['Doyens, chefs de département, enseignants', 'Utilisateurs et rôles → inviter (sur la faculté ou le département)', 'Administrateur d’établissement, doyen, chef de département'],
-  ['Filières et spécialités d’un département', 'Catalogue → référentiels (propriétaire : le département)', 'Chef de département, doyen'],
-  ['Formations, maquettes (semestres, UE, crédits) et matières', 'Catalogue → programmes et cours', 'Chef de département, responsable de formation'],
-  ['Leçons, vidéos, exercices ; séances en direct avec les étudiants', 'Cours en ligne → offre → séances', 'Enseignant (validation : chef de département ou validateur)'],
-  ['Campagnes de candidature', 'Admissions', 'Gestionnaire des admissions (décision : jury ; recours : commission)'],
-  ['Matricules, cohortes, inscriptions', 'Scolarité', 'Gestionnaire de scolarité (validation : validateur de scolarité)'],
+const creations: [Key, Key, Key][] = [
+  ['guide.what.scope_types', 'guide.where.countries_types', 'guide.who.super'],
+  ['guide.what.countries', 'guide.where.countries', 'guide.who.super'],
+  ['guide.what.country_admin', 'guide.where.invite_country', 'guide.who.super'],
+  ['guide.what.institutions', 'guide.where.countries_inside', 'guide.who.country_admin'],
+  ['guide.what.institution_admin', 'guide.where.invite_institution', 'guide.who.country_admin'],
+  ['guide.what.public_site', 'guide.where.site', 'guide.who.institution_admin'],
+  ['guide.what.faculties', 'guide.where.faculties', 'guide.who.institution_admin_dean'],
+  ['guide.what.deans', 'guide.where.invite_unit', 'guide.who.institution_dean_head'],
+  ['guide.what.streams', 'guide.where.catalogue_ref', 'guide.who.head_dean'],
+  ['guide.what.programs', 'guide.where.catalogue_programs', 'guide.who.head_lead'],
+  ['guide.what.lessons', 'guide.where.online_courses', 'guide.who.teacher'],
+  ['guide.what.admissions', 'guide.where.admissions', 'guide.who.admissions_officer'],
+  ['guide.what.enrolments', 'guide.where.registry', 'guide.who.registrar'],
 ];
 
-const levelLabels: Record<string, string> = { platform: 'Plateforme', territory: 'Pays', institution: 'Établissement', unit: 'Faculté / département' };
+const levelLabels: Record<string, Key> = { platform: 'scope.level.platform', territory: 'scope.level.territory', institution: 'scope.level.institution', unit: 'scope.level.unit' };
 
 export default async function Guide() {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const roles = await roleGuide(settings);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <span aria-current="page">Qui fait quoi</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Qui fait quoi</span></nav>
       <section className="studio-heading"><p className="eyebrow">Guide</p><h1>Qui fait quoi, et où</h1>
         <p><strong>Super-administrateur</strong> → crée les pays et nomme les <strong>administrateurs pays</strong> → qui créent les établissements et leurs campus
           et nomment les <strong>administrateurs d’établissement</strong> → qui créent facultés et départements et nomment <strong>doyens</strong> et
@@ -40,7 +43,7 @@ export default async function Guide() {
       <section className="studio-panel" aria-labelledby="creations">
         <h2 id="creations">Qui crée quoi</h2>
         <Table label="Qui crée quoi" head={['Élément', 'Écran', 'Responsable']}>
-          {creations.map(([what, where, who]) => <tr key={what}><td>{what}</td><td>{where}</td><td>{who}</td></tr>)}
+          {creations.map(([what, where, who]) => <tr key={what}><td>{t(what)}</td><td>{t(where)}</td><td>{t(who)}</td></tr>)}
         </Table>
       </section>
       <section className="studio-panel" aria-labelledby="ordre">
@@ -51,11 +54,11 @@ export default async function Guide() {
         <h2 id="roles">Rôles disponibles</h2>
         <p className="studio-help">Rôles types fournis avec la plateforme ; le super-administrateur peut les modifier ou en composer d’autres (Utilisateurs et rôles → Rôles et permissions).
           Un rôle s’attribue au niveau indiqué : plateforme, pays, établissement (ou campus, faculté, département), faculté ou département.</p>
-        <Table label="Rôles" head={['Rôle', 'Niveau', 'Mission', 'Permissions']}>
+        <Table label="Rôles" head={[t('common.role'), t('common.level'), 'Mission', t('common.permissions')]}>
           {roles.map(role => (
             <tr key={role.code}><td><strong>{role.label ?? role.code}</strong></td>
-              <td><Badge tone="info">{levelLabels[role.level] ?? role.level}</Badge></td>
-              <td>{role.description ?? '—'}</td><td className="muted">{role.code === 'platform_admin' ? 'Toutes' : role.permissions.filter(Boolean).join(' · ')}</td></tr>
+              <td><Badge tone="info">{t(levelLabels[role.level]) ?? role.level}</Badge></td>
+              <td>{role.description ?? '—'}</td><td className="muted">{role.code === 'platform_admin' ? t('common.all_f') : role.permissions.filter(Boolean).join(' · ')}</td></tr>
           ))}
         </Table>
       </section>

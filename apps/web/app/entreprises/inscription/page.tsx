@@ -19,8 +19,8 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
   const places = await establishments(settings);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprises">Entreprises partenaires</a> › <span aria-current="page">Inscription</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Inscrire mon entreprise</h1>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprises">{t('nav.companies')}</a> › <span aria-current="page">{t('company.event.registered')}</span></nav>
+      <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Inscrire mon entreprise</h1>
         <p>Après l’inscription, déposez l’immatriculation et le mandat du représentant. L’établissement vérifie puis approuve l’entreprise.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <ActionForm action="/api/v1/ent/register" back="/entreprise" submit="Inscrire l’entreprise">
@@ -30,12 +30,12 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
         <label>Numéro d’immatriculation<input name="registrationNumber" required maxLength={80} /></label>
         <label>Pays d’immatriculation<input name="country" required maxLength={100} /></label>
         <label>Secteur d’activité<input name="sector" maxLength={200} /></label>
-        <label>Ville<input name="city" maxLength={200} /></label>
-        <label>Site web<input name="website" type="url" placeholder="https://" /></label>
+        <label>{t('common.city')}<input name="city" maxLength={200} /></label>
+        <label>{t('common.website')}<input name="website" type="url" placeholder="https://" /></label>
         <label>Nom du représentant<input name="representativeName" required maxLength={200} /></label>
         <label>Fonction du représentant<input name="representativeTitle" required maxLength={200} /></label>
         <label>Courriel de contact<input name="contactEmail" type="email" maxLength={254} /></label>
-        <label>Téléphone<input name="contactPhone" maxLength={40} /></label>
+        <label>{t('common.phone')}<input name="contactPhone" maxLength={40} /></label>
         <label className="studio-wide">Adresse (privée)<textarea name="address" maxLength={1000} rows={2} /></label>
         <label className="studio-wide">Présentation publique<textarea name="description" maxLength={4000} rows={4} /></label>
       </ActionForm>

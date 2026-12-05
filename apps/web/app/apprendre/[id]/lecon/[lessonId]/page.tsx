@@ -9,10 +9,14 @@ import { Markup } from '@/lib/lms/markup';
 import { ActionForm, Badge } from '../../../../administration/forms';
 import { learner } from '../../../session';
 import { Player } from './player';
+import { playerKeys } from '@/lib/i18n/screens';
 import { Notice } from '@/lib/i18n/ui';
-import { speak } from '@/lib/i18n/locale';
+import { dictate, speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Leçon' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('common.lesson') };
+}
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string; lessonId: string }>; searchParams: Promise<{ error?: string; message?: string }> };
 
@@ -29,7 +33,7 @@ export default async function Lesson({ params, searchParams }: Props) {
     view = await lessonView(settings, actor, id, lessonId);
   } catch (error) {
     if (!(error instanceof Problem)) throw error;
-    return <main id="contenu" className="studio"><section className="studio-panel"><h1>Leçon</h1>
+    return <main id="contenu" className="studio"><section className="studio-panel"><h1>{t('common.lesson')}</h1>
       <p>{error.status === 423 ? 'Cette leçon est verrouillée : terminez d’abord les leçons requises.' : 'Leçon inaccessible.'}</p>
       <p><a href={`/apprendre/${id}`}>Revenir au cours</a></p></section></main>;
   }
@@ -41,16 +45,16 @@ export default async function Lesson({ params, searchParams }: Props) {
   const done = completed.includes(lesson.id);
   return (
     <main id="contenu" className="studio lesson">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{lesson.title}</span></nav>
       <Notice t={t} error={search.error} message={search.message} />
       <article className="studio-panel">
         <h1>{lesson.title}</h1>
         <p className="badges">{lesson.expected_minutes && <Badge tone="muted">{lesson.expected_minutes} min</Badge>}
           {due && <Badge tone="warn">Échéance : {formatInZone(due.due_at, offering.time_zone)}</Badge>}
-          {done && <Badge tone="ok">Terminée</Badge>}</p>
+          {done && <Badge tone="ok">{t('state.ended_f')}</Badge>}</p>
         {(lesson.kind === 'video' || lesson.kind === 'audio') && (lesson.media_url || lesson.asset_id) && (
-          <Player kind={lesson.kind} src={lesson.asset_id ? files + lesson.asset_id : lesson.media_url!}
+          <Player said={await dictate(playerKeys)} kind={lesson.kind} src={lesson.asset_id ? files + lesson.asset_id : lesson.media_url!}
             captions={lesson.captions_asset_id ? files + lesson.captions_asset_id : lesson.captions_url}
             captionsLanguage={lesson.captions_language ?? offering.language} chapters={lesson.chapters} title={lesson.title}
             lessonId={lesson.id} offeringId={offering.id} resumable={offering.role === 'learner'} />

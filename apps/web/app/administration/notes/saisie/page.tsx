@@ -4,12 +4,13 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../../forms';
 import { learner, refusedAs } from '../../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Saisie des notes' };
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/grd/';
-const absenceLabels: Record<string, string> = { justified: 'Absence justifiée', unjustified: 'Absence injustifiée' };
+const absenceLabels: Record<string, Key> = { justified: 'marks.absence_justified', unjustified: 'marks.absence_unjustified' };
 
 export default async function Saisie({ searchParams }: { searchParams: Promise<{ cohorte?: string; periode?: string; error?: string; message?: string }> }) {
   const { t } = await speak();
@@ -28,10 +29,10 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   const back = `/administration/notes/saisie?cohorte=${data.cohort.id}&periode=${data.period.id}`;
   const canEnter = (unitId: string) => data.rights?.enter || data.teaching.includes(unitId);
   const entry = (registration: string, unit: string, session: string) => data.entries.find(item => item.registration_id === registration && item.unit_id === unit && item.session === session);
-  const shown = (item: ReturnType<typeof entry>) => !item ? '—' : item.absence !== 'none' ? absenceLabels[item.absence] : String(Number(item.mark));
+  const shown = (item: ReturnType<typeof entry>) => !item ? '—' : item.absence !== 'none' ? t(absenceLabels[item.absence]) : String(Number(item.mark));
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort.label}</p><h1>Notes — {data.period.label}</h1>
         <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : 'Aucune règle de notation publiée : la saisie est impossible.'}
           {' '}Une note saisie est provisoire jusqu’à sa validation par une autre personne ; toute modification garde l’historique et son motif.</p></section>
@@ -43,7 +44,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
             actions={data.rights?.validate ? <ActionForm inline action={api + 'validate-all'} back={back} hidden={{ cohortId: data.cohort.id, unitId: unit.id, session: 'first' }} submit="Valider les notes provisoires" /> : undefined}>
             <p className="muted">{Number(unit.credits)} crédit(s) · coefficient {Number(unit.coefficient)}</p>
             {registered.length === 0 ? <p>Aucun étudiant inscrit à cette unité.</p> : (
-              <Table label={'Notes de ' + unit.code} head={['Étudiant', sessionLabels.first, sessionLabels.resit, 'Saisir']}>
+              <Table label={'Notes de ' + unit.code} head={[t('role.student'), sessionLabels.first, sessionLabels.resit, 'Saisir']}>
                 {registered.map(student => {
                   const first = entry(student.id, unit.id, 'first');
                   const resit = entry(student.id, unit.id, 'resit');
@@ -56,9 +57,9 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
                       <td>{canEnter(unit.id) && data.policy && (
                         <Editor summary="Saisir une note">
                           <ActionForm action={api + 'grade'} back={back} hidden={{ registrationId: student.id, unitId: unit.id }} submit="Enregistrer (provisoire)">
-                            <label>Session<select name="session"><option value="first">{sessionLabels.first}</option><option value="resit">{sessionLabels.resit}</option></select></label>
+                            <label>{t('common.session')}<select name="session"><option value="first">{sessionLabels.first}</option><option value="resit">{sessionLabels.resit}</option></select></label>
                             <label>Note (sur {Number(data.policy.scale_max)})<input name="mark" inputMode="decimal" /></label>
-                            <label>Absence<select name="absence"><option value="none">Présent</option><option value="justified">Absence justifiée</option><option value="unjustified">Absence injustifiée</option></select></label>
+                            <label>{t('attendance.absence')}<select name="absence"><option value="none">{t('attendance.present')}</option><option value="justified">{t('marks.absence_justified')}</option><option value="unjustified">{t('marks.absence_unjustified')}</option></select></label>
                             <label className="studio-wide">Motif (obligatoire pour une modification)<input name="reason" maxLength={1000} /></label>
                           </ActionForm>
                         </Editor>

@@ -4,8 +4,12 @@ import { publicPrograms, type PublicProgram } from '@/lib/catalog/public';
 import { currentSite } from '@/lib/site/store';
 import { SiteMissing } from '../site-missing';
 import { ProgramCard } from '../program-card';
+import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Formations', description: 'Catalogue des formations publiées' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.programs'), description: 'Catalogue des formations publiées' };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -13,6 +17,7 @@ const field = (value: Search[string]) => typeof value === 'string' ? value.slice
 const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'fr'));
 
 export default async function Formations({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const settings = iamSettings();
   const site = await currentSite();
   if (!settings || !site) return <SiteMissing />;
@@ -32,7 +37,7 @@ export default async function Formations({ searchParams }: { searchParams: Promi
     <main id="contenu" className="page">
       <section className="page-heading">
         <p className="eyebrow">Catalogue</p>
-        <h1>Formations</h1>
+        <h1>{t('nav.programs')}</h1>
         <p>Seules les versions publiées par l’université apparaissent, avec leur statut réglementaire vérifié.</p>
       </section>
       {programs === null ? (
@@ -42,16 +47,16 @@ export default async function Formations({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <form method="get" className="filters" role="search" aria-label="Filtrer les formations">
-            <label>Recherche<input type="search" name="q" defaultValue={filters.q} maxLength={120} /></label>
-            <label>Niveau ou nature<select name="nature" defaultValue={filters.nature}><option value="">Tous</option>
+            <label>{t('common.research')}<input type="search" name="q" defaultValue={filters.q} maxLength={120} /></label>
+            <label>Niveau ou nature<select name="nature" defaultValue={filters.nature}><option value="">{t('common.all_m')}</option>
               {distinct(all.map(item => item.kind_label)).map(value => <option key={value}>{value}</option>)}</select></label>
-            <label>Langue<select name="langue" defaultValue={filters.langue}><option value="">Toutes</option>
+            <label>{t('common.language')}<select name="langue" defaultValue={filters.langue}><option value="">{t('common.all_f')}</option>
               {distinct(all.flatMap(item => item.languages)).map(value => <option key={value}>{value}</option>)}</select></label>
-            <label>Zone<select name="zone" defaultValue={filters.zone}><option value="">Toutes</option>
+            <label>{t('common.zone')}<select name="zone" defaultValue={filters.zone}><option value="">{t('common.all_f')}</option>
               {distinct(all.flatMap(item => item.territories)).map(value => <option key={value}>{value}</option>)}</select></label>
-            <label>Modalité<select name="modalite" defaultValue={filters.modalite}><option value="">Toutes</option>
+            <label>{t('common.modality')}<select name="modalite" defaultValue={filters.modalite}><option value="">{t('common.all_f')}</option>
               {distinct(all.map(item => item.delivery_mode)).map(value => <option key={value}>{value}</option>)}</select></label>
-            <button className="action" type="submit">Filtrer</button>
+            <button className="action" type="submit">{t('common.filter')}</button>
           </form>
           <p role="status" className="muted">{shown.length} formation(s)</p>
           <form method="get" action="/formations/comparer">

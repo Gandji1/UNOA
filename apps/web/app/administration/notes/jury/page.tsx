@@ -4,12 +4,13 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../../forms';
 import { learner, refusedAs } from '../../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Jury' };
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/grd/';
-const states: Record<string, [string, 'ok' | 'warn' | 'info']> = { constituted: ['Constitué', 'warn'], deliberated: ['Délibéré — signatures', 'info'], published: ['Publié', 'ok'] };
+const states: Record<string, [Key, 'ok' | 'warn' | 'info']> = { constituted: ['state.constituted_m', 'warn'], deliberated: ['jury.deliberated_signatures', 'info'], published: ['state.published_m', 'ok'] };
 
 export default async function Jury({ searchParams }: { searchParams: Promise<{ id?: string; error?: string; message?: string }> }) {
   const { moment, t } = await speak();
@@ -34,21 +35,21 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   const current = data.decisions.filter(item => !item.superseded);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {sessionLabels[jury.session]}</p><h1>{jury.label}</h1>
-        <p><Badge tone={states[jury.state][1]}>{states[jury.state][0]}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
+        <p><Badge tone={states[jury.state][1]}>{t(states[jury.state][0])}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title="Composition" id="membres">
-        <Table label="Membres du jury" head={['Membre', 'Rôle', 'Présence', 'Signature du PV', '']}>
-          {data.members.map(item => <tr key={item.account_id}><td>{item.name}</td><td>{item.role === 'president' ? 'Président' : 'Membre'}</td>
-            <td>{item.present === null ? '—' : item.present ? 'Présent' : 'Absent'}</td><td>{item.present ? (signed(item.account_id) ? <Badge tone="ok">signé</Badge> : <Badge tone="warn">en attente</Badge>) : '—'}</td>
+        <Table label="Membres du jury" head={[t('common.member'), t('common.role'), t('attendance.one'), 'Signature du PV', '']}>
+          {data.members.map(item => <tr key={item.account_id}><td>{item.name}</td><td>{item.role === 'president' ? t('office.chair') : t('common.member')}</td>
+            <td>{item.present === null ? '—' : item.present ? t('attendance.present') : t('attendance.absent')}</td><td>{item.present ? (signed(item.account_id) ? <Badge tone="ok">signé</Badge> : <Badge tone="warn">en attente</Badge>) : '—'}</td>
             <td>{data.rights?.jury && jury.state === 'constituted' && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit="Retirer" />}</td></tr>)}
         </Table>
         {data.rights?.jury && jury.state === 'constituted' && (
           <ActionForm inline action={api + 'members'} back={back} hidden={hidden} submit="Ajouter au jury">
-            <label>Personne<select name="accountId">{data.candidates.map(item => <option key={item.id} value={item.id}>{item.name ?? item.id.slice(0, 8)}</option>)}</select></label>
-            <label>Rôle<select name="role"><option value="member">Membre</option><option value="president">Président</option></select></label>
+            <label>{t('common.person')}<select name="accountId">{data.candidates.map(item => <option key={item.id} value={item.id}>{item.name ?? item.id.slice(0, 8)}</option>)}</select></label>
+            <label>{t('common.role')}<select name="role"><option value="member">{t('common.member')}</option><option value="president">{t('office.chair')}</option></select></label>
           </ActionForm>
         )}
         {data.rights?.jury && jury.state !== 'published' && (
@@ -82,7 +83,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
 
       {data.decisions.length > 0 && (
         <Panel title="Décisions" id="decisions">
-          <Table label="Décisions du jury" head={['Étudiant', 'Moyenne', 'Résultat', 'Crédits', 'Unités', '']}>
+          <Table label="Décisions du jury" head={[t('role.student'), 'Moyenne', t('common.outcome'), 'Crédits', 'Unités', '']}>
             {data.decisions.map(item => <tr key={item.id}><td>{item.name}<br /><span className="muted">{item.matricule}</span></td><td>{item.average ?? '—'}</td>
               <td>{outcomeLabels[item.outcome as keyof typeof outcomeLabels]}</td><td>{Number(item.credits)}</td>
               <td>{item.units.map(row => `${unit(row.unitId)?.code ?? '?'} ${row.mark ?? '—'}${row.compensated ? ' (compensée)' : row.passed ? '' : ' (non validée)'}`).join(' · ')}</td>
@@ -93,7 +94,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
 
       {(data.appeals.length > 0 || data.rectifications.length > 0) && (
         <Panel title="Contestations et avenants" id="avenants">
-          <ul>{data.appeals.map(item => <li key={item.id}>{item.name} : {item.reason} — {item.state === 'filed' ? 'à instruire' : item.state === 'upheld' ? 'fondée' : 'rejetée'}{item.response ? ' · ' + item.response : ''}</li>)}</ul>
+          <ul>{data.appeals.map(item => <li key={item.id}>{item.name} : {item.reason} — {item.state === 'filed' ? 'à instruire' : item.state === 'upheld' ? t('appeal.upheld') : t('appeal.dismissed')}{item.response ? ' · ' + item.response : ''}</li>)}</ul>
           <ul>{data.rectifications.map(item => <li key={item.id}>Avenant du {moment(item.created_at)} — {item.name} : {item.reason}</li>)}</ul>
         </Panel>
       )}
@@ -102,11 +103,11 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
         <Panel title="Rectifier par avenant" id="rectifier">
           <Editor summary="Rectifier le résultat d’un étudiant">
             <ActionForm action={api + 'rectify'} back={back} hidden={hidden} submit="Établir l’avenant">
-              <label>Étudiant<select name="registrationId">{current.map(item => <option key={item.registration_id} value={item.registration_id}>{item.name} · {item.matricule}</option>)}</select></label>
+              <label>{t('role.student')}<select name="registrationId">{current.map(item => <option key={item.registration_id} value={item.registration_id}>{item.name} · {item.matricule}</option>)}</select></label>
               <label>Contestation fondée (facultatif)<select name="appealId"><option value="">—</option>
                 {data.appeals.filter(item => item.state === 'upheld').map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               {data.units.map(item => <label key={item.id}>{item.code} — nouvelle note<input name={`m.${item.id}`} inputMode="decimal" /></label>)}
-              <label className="studio-wide">Motif<textarea name="reason" required maxLength={4000} /></label>
+              <label className="studio-wide">{t('common.reason')}<textarea name="reason" required maxLength={4000} /></label>
             </ActionForm>
           </Editor>
         </Panel>

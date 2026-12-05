@@ -1,26 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import type { Definition, Version } from '@/lib/config/store';
+import type { Key } from '@unoa/domain/i18n';
+import { speak } from '@/lib/i18n/locale';
 
 export const kindLabels = { text: 'Texte', boolean: 'Oui / Non', number: 'Nombre', choice: 'Liste' };
-export const stateLabels = { draft: 'Brouillon', review: 'En revue', approved: 'Approuvé', published: 'Publié' };
+export const stateLabels: Record<string, Key> = { draft: 'state.draft', review: 'state.review', approved: 'state.approved_m', published: 'state.published_m' };
 
-export function formatValue(value: string | boolean | number | null) {
+export async function formatValue(value: string | boolean | number | null) {
+  const { t } = await speak();
   if (value === null) return 'Aucune valeur';
-  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+  if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
   return String(value);
 }
 
 
-export function DefinitionEditor({ scopeId, types }: { scopeId: string; types: { code: string; label: string }[] }) {
+export async function DefinitionEditor({ scopeId, types }: { scopeId: string; types: { code: string; label: string }[] }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Créer une définition</summary>
       <form method="post" action="/api/v1/config/definitions" className="studio-form">
         <input type="hidden" name="scopeId" value={scopeId} />
-        <label>Clé<input name="key" required maxLength={96} placeholder="exemple.parametre" /></label>
-        <label>Libellé<input name="label" required maxLength={120} /></label>
-        <label className="studio-wide">Description<textarea name="description" maxLength={500} required /></label>
-        <label>Type<select name="kind">{Object.entries(kindLabels).map(([key, label]) =>
+        <label>{t('common.key')}<input name="key" required maxLength={96} placeholder="exemple.parametre" /></label>
+        <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
+        <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={500} required /></label>
+        <label>{t('common.type')}<select name="kind">{Object.entries(kindLabels).map(([key, label]) =>
           <option key={key} value={key}>{label}</option>
         )}</select></label>
         <label>Défaut facultatif<input name="defaultValue" maxLength={1000} aria-describedby="default-format" /></label>
@@ -49,7 +53,8 @@ export function DefinitionEditor({ scopeId, types }: { scopeId: string; types: {
   );
 }
 
-export function DraftEditor({ def, scopeId }: { def: Definition; scopeId: string }) {
+export async function DraftEditor({ def, scopeId }: { def: Definition; scopeId: string }) {
+  const { t } = await speak();
   return (
     <details className="studio-panel">
       <summary>Proposer une valeur</summary>
@@ -58,7 +63,7 @@ export function DraftEditor({ def, scopeId }: { def: Definition; scopeId: string
         <input type="hidden" name="key" value={def.key} />
         <input type="hidden" name="requestId" value={randomUUID()} />
         <label>Valeur
-          {def.kind === 'boolean' ? <select name="value" required><option value="true">Oui</option><option value="false">Non</option></select>
+          {def.kind === 'boolean' ? <select name="value" required><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>
             : def.kind === 'choice' ? <select name="value" required>{def.choices.map(option =>
               <option key={option} value={option}>{option}</option>
             )}</select>
@@ -66,7 +71,7 @@ export function DraftEditor({ def, scopeId }: { def: Definition; scopeId: string
                 : <input name="value" maxLength={1000} required />}
         </label>
         <label>Date et heure d’effet (UTC)<input type="datetime-local" name="effectiveFrom" required /></label>
-        <label className="studio-wide">Justification<textarea name="reason" maxLength={500} required /></label>
+        <label className="studio-wide">{t('common.justification')}<textarea name="reason" maxLength={500} required /></label>
         <div className="studio-wide"><button className="action" type="submit">Créer le brouillon</button></div>
       </form>
     </details>

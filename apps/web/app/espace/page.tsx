@@ -19,7 +19,10 @@ import { ActionForm, Badge } from '../administration/forms';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Mon espace' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.my_space') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function Espace({ searchParams }: { searchParams: Promise<{ statut?: string; error?: string; message?: string; changer?: string }> }) {
@@ -55,7 +58,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
   return (
     <main id="contenu" className="page">
       <section className="account-panel">
-        <h1>Mon espace</h1>
+        <h1>{t('nav.my_space')}</h1>
         {statut === 'indisponible'
           ? <p role="status">La déconnexion a échoué. Réessayez.</p>
           : <p>Votre session institutionnelle est active.</p>}
@@ -66,9 +69,9 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           <p className="muted">Aucun rôle d’administration ne vous est attribué.</p>}
       </section>
       <section className="account-panel" aria-labelledby="profil">
-        <h2 id="profil">Profil</h2>
+        <h2 id="profil">{t('common.profile')}</h2>
         <ActionForm action="/api/v1/iam/profile" back="/espace" submit="Enregistrer le profil">
-          <label>Nom complet<input name="displayName" required maxLength={200} defaultValue={me.account.display_name ?? ''} /></label>
+          <label>{t('common.full_name')}<input name="displayName" required maxLength={200} defaultValue={me.account.display_name ?? ''} /></label>
           <label>Courriel de contact<input name="email" type="email" maxLength={254} defaultValue={me.account.email ?? ''} /></label>
         </ActionForm>
       </section>
@@ -83,10 +86,10 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           {own.length > 0 && (
             <details><summary>Déléguer temporairement un rôle</summary>
               <ActionForm action="/api/v1/iam/delegate" back="/espace" submit="Déléguer" confirm="La délégation est limitée à 90 jours, justifiée, auditée, et prend fin avec votre propre rôle.">
-                <label>Rôle<select name="grantId">{own.map(item => <option key={item.grant_id} value={item.grant_id}>{item.role_label ?? item.role_code} — {item.scope_label}</option>)}</select></label>
+                <label>{t('common.role')}<select name="grantId">{own.map(item => <option key={item.grant_id} value={item.grant_id}>{item.role_label ?? item.role_code} — {item.scope_label}</option>)}</select></label>
                 <label>Identifiant du compte bénéficiaire<input name="accountId" required pattern="[0-9a-fA-F-]{36}" /></label>
-                <label>Fin (UTC)<input type="datetime-local" name="effectiveUntil" required /></label>
-                <label>Justification<input name="reason" required maxLength={500} /></label>
+                <label>{t('common.end_utc')}<input type="datetime-local" name="effectiveUntil" required /></label>
+                <label>{t('common.justification')}<input name="reason" required maxLength={500} /></label>
               </ActionForm>
             </details>
           )}
@@ -96,11 +99,11 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
         <h2 id="contact">Langue, coordonnées et notifications</h2>
         <ActionForm action="/api/v1/notifications/contact" back="/espace" submit="Enregistrer">
           <label>Langue des messages<select name="language" defaultValue={contact.language ?? ''}><option value="">Langue du site</option>
-            <option value="fr">Français</option><option value="en">English</option></select></label>
+            <option value="fr">{t('language.fr')}</option><option value="en">{t('language.en')}</option></select></label>
           <label>Téléphone (format international)<input name="phone" type="tel" defaultValue={contact.phone ?? ''} placeholder="+229…" maxLength={20} /></label>
         </ActionForm>
         {(['email', 'sms'] as const).map(channel => (
-          <div key={channel} className="studio-actions">{channel === 'email' ? 'Courriel' : 'SMS'} : {contact.current[channel] ? <Badge tone="ok">accepté</Badge> : <Badge tone="muted">refusé</Badge>}{' '}
+          <div key={channel} className="studio-actions">{channel === 'email' ? t('common.email') : t('notify.channel.sms')} : {contact.current[channel] ? <Badge tone="ok">accepté</Badge> : <Badge tone="muted">{t('state.refused_lc')}</Badge>}{' '}
             <ActionForm inline action="/api/v1/notifications/consent" back="/espace" hidden={{ channel, granted: contact.current[channel] ? 'false' : 'true' }}
               submit={contact.current[channel] ? 'Retirer mon consentement' : 'Accepter de recevoir des messages'} /></div>
         ))}
@@ -108,7 +111,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           <details><summary>Choisir les messages reçus hors de la plateforme</summary>
             <ul>{contact.events.flatMap(item => (['email', 'sms'] as const).filter(channel => contact.current[channel]).map(channel => {
               const enabled = contact.preferences.find(pref => pref.event_code === item.code && pref.channel === channel)?.enabled ?? true;
-              return <li key={item.code + channel}><code>{item.code}</code> · {channel === 'email' ? 'courriel' : 'SMS'} : {enabled ? 'activé' : 'désactivé'}{' '}
+              return <li key={item.code + channel}><code>{item.code}</code> · {channel === 'email' ? 'courriel' : t('notify.channel.sms')} : {enabled ? 'activé' : 'désactivé'}{' '}
                 <ActionForm inline action="/api/v1/notifications/preference" back="/espace" hidden={{ event: item.code, channel, enabled: enabled ? 'false' : 'true' }}
                   submit={enabled ? 'Désactiver' : 'Activer'} /></li>;
             }))}</ul>
@@ -137,7 +140,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
         </section>
       )}
       <section className="account-panel" aria-labelledby="sessions">
-        <h2 id="sessions">Sessions</h2>
+        <h2 id="sessions">{t('common.sessions')}</h2>
         <p>Identifiant de compte : <code>{account}</code></p>
         <p>{me.sessions.filter(item => !item.revoked_at && new Date(item.expires_at) > new Date()).length} session(s) active(s).</p>
         <ActionForm inline action="/api/v1/iam/sessions" back="/connexion" hidden={{ accountId: account }} submit="Fermer toutes mes sessions" />

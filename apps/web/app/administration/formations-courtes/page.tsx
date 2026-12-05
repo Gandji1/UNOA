@@ -5,15 +5,19 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Formations courtes' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.short_programs') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/formations-courtes';
 const api = '/api/v1/short/';
-const courseStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['Brouillon', 'warn'], published: ['Publiée', 'ok'], archived: ['Archivée', 'muted'] };
+const courseStates: Record<string, [Key, 'warn' | 'ok' | 'muted']> = { draft: ['state.draft', 'warn'], published: ['state.published_f', 'ok'], archived: ['state.archived_f', 'muted'] };
 
 export default async function ShortAdmin({ searchParams }: { searchParams: Promise<Search> }) {
   const { t } = await speak();
@@ -22,14 +26,14 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await shortOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Formations courtes</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Formations courtes</span>}</nav>;
+  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.short_programs')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.short_programs')}</span>}</nav>;
   if (!data) {
     const scopes = await shortContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Formations courtes</h1><p>Choisissez un établissement ou une composante.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('nav.short_programs')}</h1><p>Choisissez un établissement ou une composante.</p></section>
         {notice}
-        {scopes.length === 0 ? <p className="card-note">Aucun périmètre accessible.</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
+        {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
     );
   }
@@ -49,7 +53,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
           const modules = data.modules.filter(module => module.course_id === course.id);
           return (
             <section key={course.id} className="studio-panel">
-              <h3>{course.title} <Badge tone={courseStates[course.state][1]}>{courseStates[course.state][0]}</Badge></h3>
+              <h3>{course.title} <Badge tone={courseStates[course.state][1]}>{t(courseStates[course.state][0])}</Badge></h3>
               <p className="muted">{course.code} · {Number(course.duration_hours)} h · réussite à {course.pass_threshold} / 100 par module · {course.credential ? `document : ${course.credential}` : 'sans document'}
                 {course.competencies.length ? ` · ${course.competencies.join(', ')}` : ''}</p>
               <ol>{modules.map(module => <li key={module.id}>{module.title} ({Number(module.hours)} h){module.content ? ` — contenu réutilisé : ${module.content}, licence : ${module.licence}` : ''}</li>)}</ol>
@@ -74,14 +78,14 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
         {can.manage && (
           <Editor summary="Nouvelle formation courte">
             <ActionForm action={api + 'courses'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer">
-              <label>Code<input name="code" required maxLength={32} /></label>
-              <label>Intitulé<input name="title" required maxLength={200} /></label>
+              <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
+              <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label>Durée totale (heures)<input name="durationHours" required inputMode="decimal" /></label>
               <label>Seuil de réussite par module (/100)<input name="passThreshold" inputMode="numeric" defaultValue="50" /></label>
               <label>Document délivré (facultatif)<select name="credentialTypeId"><option value="">—</option>{data.types.filter(type => type.eligibility === 'short_completion').map(type => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
               <label>Public<input name="audience" maxLength={500} /></label>
               <label className="studio-wide">Compétences (séparées par des virgules)<input name="competencies" maxLength={2000} /></label>
-              <label className="studio-wide">Description<textarea name="description" required maxLength={6000} /></label>
+              <label className="studio-wide">{t('common.description')}<textarea name="description" required maxLength={6000} /></label>
             </ActionForm>
           </Editor>
         )}
@@ -92,10 +96,10 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
           <Editor summary="Nouvelle session">
             <ActionForm action={api + 'sessions'} back={back} submit="Ouvrir la session">
               <label>Formation<select name="courseId">{published.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
-              <label>Libellé<input name="label" required maxLength={160} /></label>
-              <label>Modalité<select name="modality">{Object.entries(modalityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Début<input type="date" name="startsOn" required /></label>
-              <label>Fin<input type="date" name="endsOn" required /></label>
+              <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
+              <label>{t('common.modality')}<select name="modality">{Object.entries(modalityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.start')}<input type="date" name="startsOn" required /></label>
+              <label>{t('common.end')}<input type="date" name="endsOn" required /></label>
               <label>Capacité<input name="capacity" inputMode="numeric" /></label>
               <label>Tarif approuvé (facultatif)<select name="priceRuleId"><option value="">Gratuit</option>{data.rules.map(rule => <option key={rule.id} value={rule.id}>{rule.label}</option>)}</select></label>
               <label>Réservée au client (facultatif)<select name="clientId"><option value="">Session publique</option>{data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
@@ -116,14 +120,14 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
                 </ActionForm>
               )}
               {enrolled.length > 0 && (
-                <Table label={'Inscrits — ' + session.label} head={['Apprenant', 'État', 'Résultat de module', 'Conclusion']}>
+                <Table label={'Inscrits — ' + session.label} head={['Apprenant', t('common.state'), 'Résultat de module', 'Conclusion']}>
                   {enrolled.map(item => <tr key={item.id}><td>{item.name}{item.client ? <><br /><span className="muted">{item.client}</span></> : null}</td>
                     <td>{enrollmentStates[item.state]}{item.certificate ? <><br /><span className="muted">{item.certificate}</span></> : null}</td>
                     <td>{item.state === 'enrolled' && can.train && modules.length > 0 && (
                       <ActionForm inline action={api + 'results'} back={back} hidden={{ enrollmentId: item.id }} submit="Enregistrer">
                         <label>Module<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.title}</option>)}</select></label>
                         <label>Score /100<input name="score" required inputMode="numeric" /></label>
-                        <label>Preuve<input name="evidence" required maxLength={2000} /></label>
+                        <label>{t('common.evidence')}<input name="evidence" required maxLength={2000} /></label>
                       </ActionForm>
                     )}</td>
                     <td>{item.state === 'enrolled' && can.train && <ActionForm inline action={api + 'conclude'} back={back} hidden={{ enrollmentId: item.id }} submit="Conclure" />}
@@ -158,7 +162,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
         {can.manage && published.length >= 2 && (
           <Editor summary="Nouveau parcours">
             <ActionForm action={api + 'stacks'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer le parcours">
-              <label>Titre<input name="title" required maxLength={200} /></label>
+              <label>{t('common.title')}<input name="title" required maxLength={200} /></label>
               <label>Badge délivré<select name="credentialTypeId">{data.types.filter(type => type.eligibility === 'stack_completion').map(type => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
               <fieldset className="studio-wide"><legend>Formations requises</legend>
                 {published.map(course => <label key={course.id} className="studio-check"><input type="checkbox" name="courseIds" value={course.id} /> {course.title}</label>)}</fieldset>
@@ -168,7 +172,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
       </Panel>
 
       <Panel title="Reconnaissance des acquis" id="acquis">
-        {data.rpl.length === 0 ? <p>Aucune demande.</p> : data.rpl.map(item => (
+        {data.rpl.length === 0 ? <p>{t('empty.no_request')}</p> : data.rpl.map(item => (
           <section key={item.id} className="studio-panel">
             <p><strong>{item.name}</strong> — {item.target} <Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{rplStates[item.state]}</Badge></p>
             <p>{item.experience}</p>{item.decision && <p className="muted">{item.decision}</p>}
@@ -183,7 +187,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
       </Panel>
 
       <Panel title="Participation et qualité" id="rapport" actions={<a className="secondary" href={`${api}report?scopeId=${data.scope.id}`}>Exporter (CSV)</a>}>
-        {data.report.length === 0 ? <p>Aucune donnée.</p> : (
+        {data.report.length === 0 ? <p>{t('empty.no_data')}</p> : (
           <Table label="Participation" head={['Formation', 'Inscrits', 'Réussis', 'Non réussis', 'Retraits', 'Satisfaction']}>
             {data.report.map(row => <tr key={row.course_id}><td>{row.title}</td><td>{row.enrolled}</td><td>{row.completed}</td><td>{row.not_passed}</td><td>{row.withdrawn}</td>
               <td>{row.rating ? `${row.rating} / 5 (${row.ratings} avis)` : '—'}</td></tr>)}

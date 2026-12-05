@@ -23,14 +23,14 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await b2bOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Partenariats</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Partenariats</span>}</nav>;
+  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Partenariats</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Partenariats</span>}</nav>;
   if (!data) {
     const scopes = await b2bContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Partenariats entreprises</h1><p>Choisissez un établissement.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>Partenariats entreprises</h1><p>{t('common.pick_institution')}</p></section>
         {notice}
-        {scopes.length === 0 ? <p className="card-note">Aucun établissement accessible.</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
+        {scopes.length === 0 ? <p className="card-note">{t('empty.no_institution')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
     );
   }
@@ -54,7 +54,7 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
         </ul>
       </Panel>
       <Panel title="Demandes" id="demandes">
-        {data.requests.length === 0 ? <p>Aucune demande.</p> : data.requests.map(request => (
+        {data.requests.length === 0 ? <p>{t('empty.no_request')}</p> : data.requests.map(request => (
           <div key={request.id} className="studio-panel">
             <h3>{request.title} — {request.company} <span className="muted">({requestKinds[request.kind]}{request.confidential ? ', confidentiel' : ''})</span> <Badge tone="info">{requestStates[request.state]}</Badge></h3>
             <p>{request.need}{request.participants ? ` · ${request.participants} participant(s)` : ''}</p>
@@ -63,7 +63,7 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
                 <ActionForm action={api + 'proposals'} back={back} hidden={{ requestId: request.id }} submit="Envoyer à l’entreprise">
                   <label className="studio-wide">Programme proposé<textarea name="program" required rows={4} maxLength={20000} /></label>
                   <label className="studio-wide">Devis (une ligne : « Libellé ; quantité ; prix unitaire »)<textarea name="lines" required rows={3} placeholder="Formation ; 2 ; 150000" /></label>
-                  <label>Devise<input name="currency" required defaultValue="XOF" maxLength={3} /></label>
+                  <label>{t('common.currency_code')}<input name="currency" required defaultValue="XOF" maxLength={3} /></label>
                   <label>Participants maximum<input name="maxParticipants" inputMode="numeric" /></label>
                   <label>Valable jusqu’au<input type="date" name="validUntil" required defaultValue={today(30)} /></label>
                 </ActionForm>
@@ -73,8 +73,8 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
               <Editor summary="Établir la convention">
                 <ActionForm action={api + 'contracts'} back={back} hidden={{ requestId: request.id }} submit="Établir la convention">
                   <label>Montant (identique à la proposition acceptée)<input name="totalMinor" required inputMode="numeric" /></label>
-                  <label>Début<input type="date" name="startsOn" required defaultValue={today()} /></label>
-                  <label>Fin<input type="date" name="endsOn" required /></label>
+                  <label>{t('common.start')}<input type="date" name="startsOn" required defaultValue={today()} /></label>
+                  <label>{t('common.end')}<input type="date" name="endsOn" required /></label>
                   {request.kind === 'training' && <label>Session de formation<select name="sessionId">{data.sessions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
                   <label className="studio-wide">Clauses<textarea name="terms" required rows={5} maxLength={40000} /></label>
                   {request.kind === 'research' && <>
@@ -88,7 +88,7 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
         ))}
       </Panel>
       <Panel title="Conventions" id="conventions">
-        {data.contracts.length === 0 ? <p>Aucune convention.</p> : data.contracts.map(contract => (
+        {data.contracts.length === 0 ? <p>{t('empty.no_agreement')}</p> : data.contracts.map(contract => (
           <div key={contract.id} className="studio-panel">
             <h3>{contract.title} — {contract.company} <Badge tone={contract.state === 'active' ? 'ok' : 'info'}>{contractStates[contract.state]}</Badge>{contract.funding === 'interrupted' && <Badge tone="warn">Financement interrompu</Badge>}</h3>
             <p className="muted">{requestKinds[contract.kind]} · {money(contract.total_minor, contract.currency)} · {contract.starts_on} → {contract.ends_on} · entreprise {contract.company_signed_at ? 'signée' : 'à signer'}, établissement {contract.institution_signed_at ? 'signé' : 'à signer'}</p>
@@ -108,9 +108,9 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
               {['innovation', 'research'].includes(contract.kind) && contract.funding === 'ok' && (
                 <Editor summary="Créer un projet étudiant">
                   <ActionForm action={api + 'projects'} back={back} hidden={{ contractId: contract.id }} submit="Créer le projet">
-                    <label className="studio-wide">Intitulé<input name="title" required maxLength={300} /></label>
+                    <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
                     <label className="studio-wide">Cahier des charges<textarea name="brief" required rows={3} maxLength={8000} /></label>
-                    <label>Encadrant<select name="supervisorId">{data.people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+                    <label>{t('role.supervisor')}<select name="supervisorId">{data.people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
                     <label className="studio-check"><input type="checkbox" name="confidential" defaultChecked /> Confidentiel</label>
                   </ActionForm>
                 </Editor>
@@ -121,7 +121,7 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
         ))}
       </Panel>
       <Panel title="Projets" id="projets">
-        {data.projects.length === 0 ? <p>Aucun projet.</p> : <Table label="Projets" head={['Projet', 'Convention', 'Encadrant', 'État', 'Note']}>
+        {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <Table label="Projets" head={[t('common.project'), 'Convention', t('role.supervisor'), t('common.state'), 'Note']}>
           {data.projects.map(item => <tr key={item.id}><td><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a>{item.confidential ? ' 🔒' : ''}</td><td>{item.contract}</td><td>{item.supervisor}</td><td>{projectStates[item.state]}</td><td>{item.rating ?? '—'}</td></tr>)}
         </Table>}
       </Panel>
@@ -134,12 +134,12 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
         {can.manage && data.companies.length > 0 && (
           <Editor summary="Enregistrer un engagement">
             <ActionForm action={api + 'sponsorships'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer">
-              <label>Entreprise<select name="companyId">{data.companies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label>Nature<select name="kind">{Object.entries(sponsorshipKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label className="studio-wide">Intitulé<input name="title" required maxLength={300} /></label>
-              <label>Montant<input name="amountMinor" required inputMode="numeric" /></label>
-              <label>Devise<input name="currency" required defaultValue="XOF" maxLength={3} /></label>
-              <label className="studio-wide">Critères<textarea name="criteria" rows={2} maxLength={4000} /></label>
+              <label>{t('common.company')}<select name="companyId">{data.companies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label>{t('common.nature')}<select name="kind">{Object.entries(sponsorshipKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
+              <label>{t('common.amount')}<input name="amountMinor" required inputMode="numeric" /></label>
+              <label>{t('common.currency_code')}<input name="currency" required defaultValue="XOF" maxLength={3} /></label>
+              <label className="studio-wide">{t('common.criteria')}<textarea name="criteria" rows={2} maxLength={4000} /></label>
             </ActionForm>
           </Editor>
         )}
@@ -147,17 +147,17 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
       <Panel title="Forums emplois" id="forums">
         {data.events.map(event => (
           <div key={event.id}><p><strong>{event.title}</strong> — {event.state === 'draft' ? 'brouillon' : event.state === 'published' ? 'publié' : 'clos'} · {event.registrations} inscrit(s)
-            {can.manage && event.state !== 'closed' && <ActionForm inline action={api + 'event-state'} back={back} hidden={{ eventId: event.id, state: event.state === 'draft' ? 'published' : 'closed' }} submit={event.state === 'draft' ? 'Publier' : 'Clore'} />}</p>
-            <ul>{event.stands.map(stand => <li key={stand.id}>{stand.company} — {stand.state === 'pending' ? 'à valider' : stand.state === 'approved' ? 'validé' : 'refusé'} · {stand.contacts} contact(s)
+            {can.manage && event.state !== 'closed' && <ActionForm inline action={api + 'event-state'} back={back} hidden={{ eventId: event.id, state: event.state === 'draft' ? 'published' : 'closed' }} submit={event.state === 'draft' ? t('common.publish') : t('act.close_item')} />}</p>
+            <ul>{event.stands.map(stand => <li key={stand.id}>{stand.company} — {stand.state === 'pending' ? 'à valider' : stand.state === 'approved' ? t('state.validated_lc') : t('state.refused_lc')} · {stand.contacts} contact(s)
               {can.manage && stand.state === 'pending' && !stand.own && <><ActionForm inline action={api + 'stand-decision'} back={back} hidden={{ standId: stand.id, decision: 'approved' }} submit="Valider" /><ActionForm inline action={api + 'stand-decision'} back={back} hidden={{ standId: stand.id, decision: 'refused' }} submit="Refuser" /></>}</li>)}</ul></div>
         ))}
         {can.manage && (
           <Editor summary="Créer un forum">
             <ActionForm action={api + 'events'} back={back} hidden={{ scopeId: data.scope.id }} submit="Créer">
-              <label className="studio-wide">Intitulé<input name="title" required maxLength={300} /></label>
-              <label>Début (UTC)<input type="datetime-local" name="startsAt" required /></label>
-              <label>Fin (UTC)<input type="datetime-local" name="endsAt" required /></label>
-              <label className="studio-wide">Description<textarea name="description" required rows={3} maxLength={8000} /></label>
+              <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
+              <label>{t('common.start_utc')}<input type="datetime-local" name="startsAt" required /></label>
+              <label>{t('common.end_utc')}<input type="datetime-local" name="endsAt" required /></label>
+              <label className="studio-wide">{t('common.description')}<textarea name="description" required rows={3} maxLength={8000} /></label>
             </ActionForm>
           </Editor>
         )}

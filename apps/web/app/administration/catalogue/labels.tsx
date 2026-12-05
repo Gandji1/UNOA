@@ -1,14 +1,17 @@
 import { Badge } from '../forms';
 import { regulatoryLabels } from '@/lib/catalog/public';
+import type { Key } from '@unoa/domain/i18n';
+import { speak } from '@/lib/i18n/locale';
 
-export const stateLabels: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info' | 'danger']> = {
-  draft: ['Brouillon', 'warn'], review: ['En revue', 'info'], approved: ['Approuvée', 'info'],
-  published: ['Publiée', 'ok'], retired: ['Remplacée', 'muted'],
+export const stateLabels: Record<string, [Key, 'ok' | 'warn' | 'muted' | 'info' | 'danger']> = {
+  draft: ['state.draft', 'warn'], review: ['state.review', 'info'], approved: ['state.approved_f', 'info'],
+  published: ['state.published_f', 'ok'], retired: ['state.superseded_f', 'muted'],
 };
 
-export function stateBadge(state: string) {
-  const [label, tone] = stateLabels[state] ?? [state, 'muted'];
-  return <Badge tone={tone}>{label}</Badge>;
+export async function stateBadge(state: string) {
+  const { t } = await speak();
+  const known = stateLabels[state];
+  return <Badge tone={known ? known[1] : 'muted'}>{known ? t(known[0]) : state}</Badge>;
 }
 
 const regulatoryTones: Record<string, 'ok' | 'warn' | 'muted' | 'info' | 'danger'> = {
@@ -20,6 +23,6 @@ export function regulatoryBadge(status: string) {
   return <Badge tone={regulatoryTones[status] ?? 'muted'}>{regulatoryLabels[status] ?? status}</Badge>;
 }
 
-export const requirementLabels: Record<string, string> = {
-  internship: 'Stage', thesis: 'Mémoire', defense: 'Soutenance', project: 'Projet', other: 'Autre',
+export const requirementLabels: Record<string, Key> = {
+  internship: 'common.internship', thesis: 'common.thesis', defense: 'common.defense', project: 'common.project', other: 'common.other',
 };

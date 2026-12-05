@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { say, type Said } from '@/lib/i18n/client';
 
 const offset = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds % 60)]
   .map(value => String(value).padStart(2, '0')).join(':');
@@ -7,10 +8,11 @@ const offset = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seco
 // Player: captions as WebVTT, chapter jumps, playback speed and a resume point
 // kept on the learner's own device, so a lesson watched on a weak connection
 // starts again where it stopped.
-export function Player({ kind, src, captions, captionsLanguage, chapters, title, lessonId, offeringId, resumable = false }: {
+export async function Player({ kind, src, captions, captionsLanguage, chapters, title, lessonId, offeringId, resumable = false, said }: {
   kind: string; src: string; captions: string | null; captionsLanguage: string; chapters: { at: number; title: string }[]; title: string;
-  lessonId?: string; offeringId?: string; resumable?: boolean;
+  lessonId?: string; offeringId?: string; resumable?: boolean; said: Said;
 }) {
+  const t = say(said);
   const media = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [resume, setResume] = useState<number | null>(null);
   const [watched, setWatched] = useState(0);
@@ -41,7 +43,7 @@ export function Player({ kind, src, captions, captionsLanguage, chapters, title,
     void node.play().catch(() => undefined);
   };
 
-  const track = captions ? <track kind="captions" src={captions} srcLang={captionsLanguage} label="Sous-titres" default /> : null;
+  const track = captions ? <track kind="captions" src={captions} srcLang={captionsLanguage} label={t('player.captions')} default /> : null;
   const common = {
     ref: media, controls: true, preload: 'metadata' as const, src, 'aria-label': title, crossOrigin: 'anonymous' as const,
     onTimeUpdate: remember, onPause: remember, onEnded: remember,
@@ -50,7 +52,7 @@ export function Player({ kind, src, captions, captionsLanguage, chapters, title,
     <div className="player">
       {kind === 'video' ? <video {...common} playsInline>{track}</video> : <audio {...common}>{track}</audio>}
       <div className="player-bar">
-        <label className="speed">Vitesse
+        <label className="speed">{t('player.speed')}
           <select defaultValue="1" onChange={event => { if (media.current) media.current.playbackRate = Number(event.target.value); }}>
             {['0.75', '1', '1.25', '1.5', '2'].map(value => <option key={value} value={value}>{value}×</option>)}
           </select>
@@ -63,7 +65,7 @@ export function Player({ kind, src, captions, captionsLanguage, chapters, title,
         {watched > 0 && <span className="muted" role="status">{watched} % visionné</span>}
       </div>
       {chapters.length > 0 && (
-        <nav aria-label="Chapitres"><ol className="chapters">
+        <nav aria-label={t('player.chapters')}><ol className="chapters">
           {chapters.map(item => <li key={item.at}><button type="button" className="secondary" onClick={() => seek(item.at)}>{offset(item.at)} · {item.title}</button></li>)}
         </ol></nav>
       )}

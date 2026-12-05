@@ -1,7 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
-import { baseLanguage, known, translator, type Translator } from '@unoa/domain/i18n';
+import { baseLanguage, known, translator, type Key, type Translator } from '@unoa/domain/i18n';
+import type { Said } from './client';
 import { iamSettings, type IamSettings } from '@/lib/iam/settings';
 import { database, sessionAccount } from '@/lib/iam/sessions';
 import { cookieName as authCookie } from '@/lib/iam/settings';
@@ -148,3 +149,15 @@ export const speak = cache(async (): Promise<Voice> => {
     instant ? voice.format.date(instant, resolved.timeZone, 'short') : voice.t('common.no_term');
   return { ...voice, resolved, moment };
 });
+
+// The words a client component asked for, with the locale and zone its own
+// `Intl` needs. Only the keys it names travel to the browser.
+export async function dictate(keys: readonly Key[]): Promise<Said> {
+  const voice = await speak();
+  return {
+    words: Object.fromEntries(keys.map(key => [key, voice.t(key)])),
+    locale: voice.resolved.language,
+    timeZone: voice.resolved.timeZone,
+    direction: voice.resolved.direction,
+  };
+}

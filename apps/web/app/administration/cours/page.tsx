@@ -12,6 +12,7 @@ import { acceptedExtensions, assetKinds } from '@/lib/lms/assets';
 import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Cours en ligne' };
 export const dynamic = 'force-dynamic';
@@ -20,13 +21,16 @@ type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/cours';
 const api = '/api/v1/lms/';
-const kindLabels: Record<string, string> = {
-  page: 'Page', video: 'Vidéo', audio: 'Audio', document: 'Document', link: 'Lien', activity: 'Activité',
+const kindLabels: Record<string, Key> = {
+  page: 'lesson.page', video: 'lesson.video', audio: 'lesson.audio', document: 'common.document', link: 'common.link', activity: 'common.activity',
 };
-const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info']> = {
-  draft: ['Brouillon', 'warn'], review: ['En revue', 'info'], published: ['Publiée', 'ok'], retired: ['Remplacée', 'muted'],
+const states: Record<string, [Key, 'ok' | 'warn' | 'muted' | 'info']> = {
+  draft: ['state.draft', 'warn'], review: ['state.review', 'info'], published: ['state.published_f', 'ok'], retired: ['state.superseded_f', 'muted'],
 };
-const State = ({ state }: { state: string }) => <Badge tone={states[state][1]}>{states[state][0]}</Badge>;
+const State = async ({ state }: { state: string }) => {
+  const { t } = await speak();
+  return <Badge tone={states[state][1]}>{t(states[state][0])}</Badge>;
+};
 const megabytes = (bytes: number) => bytes >= 1024 * 1024 * 1024 ? (bytes / 1024 / 1024 / 1024).toFixed(1) + ' Go'
   : bytes >= 1024 * 1024 ? Math.round(bytes / 1024 / 1024) + ' Mo'
   : bytes > 0 ? Math.max(1, Math.round(bytes / 1024)) + ' Ko' : 'rien';
@@ -43,17 +47,18 @@ function LessonMedia({ lesson }: { lesson: LessonRow }) {
 }
 
 // The fields of a lesson, shared by creation and modification.
-function LessonFields({ lesson, modules, lessons, library, versionId, draft }: {
+async function LessonFields({ lesson, modules, lessons, library, versionId, draft }: {
   lesson?: LessonRow; modules: ModuleRow[]; lessons: LessonRow[]; library: LibraryItem[]; versionId: string;
   draft?: { body: string | null; saved_at: string } | null;
 }) {
+  const { t } = await speak();
   const media = library.filter(item => item.kind !== 'captions');
   const captions = library.filter(item => item.kind === 'captions');
   return (
     <>
       {!lesson && <label>Module<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.ordinal}. {module.title}</option>)}</select></label>}
-      <label>Nature<select name="kind" defaultValue={lesson?.kind ?? 'page'}>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="studio-wide">Titre<input name="title" required maxLength={200} defaultValue={lesson?.title ?? ''} /></label>
+      <label>{t('common.nature')}<select name="kind" defaultValue={lesson?.kind ?? 'page'}>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
+      <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} defaultValue={lesson?.title ?? ''} /></label>
       <LessonEditor versionId={versionId} lessonId={lesson?.id} label="Contenu ou consigne" defaultValue={lesson?.body ?? ''} library={library} draft={lesson ? null : draft} />
       <label>Fichier de la médiathèque<select name="assetId" defaultValue={lesson?.asset_id ?? ''}>
         <option value="">— aucun —</option>{media.map(item => <option key={item.id} value={item.id}>{item.title} ({item.format})</option>)}</select></label>
@@ -65,7 +70,7 @@ function LessonFields({ lesson, modules, lessons, library, versionId, draft }: {
       <label className="studio-wide">Chapitres (une ligne « mm:ss Titre »)<textarea name="chapters" maxLength={8000}
         defaultValue={(lesson?.chapters ?? []).map(item => formatOffset(item.at) + ' ' + item.title).join('\n')} /></label>
       <label className="studio-wide">Transcription<textarea name="transcript" maxLength={60000} defaultValue={lesson?.transcript ?? ''} /></label>
-      <label>Durée (minutes)<input type="number" name="expectedMinutes" min={1} defaultValue={lesson?.expected_minutes ?? ''} /></label>
+      <label>{t('common.duration_minutes')}<input type="number" name="expectedMinutes" min={1} defaultValue={lesson?.expected_minutes ?? ''} /></label>
       <label>Exige la leçon<select name="requiresLessonId" defaultValue={lesson?.requires_lesson_id ?? ''}><option value="">— aucune —</option>
         {lessons.filter(item => item.id !== lesson?.id).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
       <label className="studio-wide">Droits et licence<input name="rights" required maxLength={500} defaultValue={lesson?.rights ?? ''} placeholder="Auteur, licence, autorisation de diffusion" /></label>
@@ -88,7 +93,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Cours en ligne</h1>{notice}
-    <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir au studio</a></p></section></main>;
+    <p>{t('common.item_denied')}</p><p><a href={path}>Revenir au studio</a></p></section></main>;
 
   const versionId = field(search.version);
   if (scopeIdFormat.test(versionId)) {
@@ -100,7 +105,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
     const action = (part: string) => `${api}course-versions/${version.id}/${part}`;
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <a href={path}>Cours en ligne</a> ›{' '}
+        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Cours en ligne</a> ›{' '}
           <a href={`${path}?course=${course.id}`}>{course.code}</a> › <span aria-current="page">v{version.number} ({version.language})</span></nav>
         <section className="studio-heading">
           <p className="eyebrow">{course.code} · version {version.number} · {version.language}</p>
@@ -117,7 +122,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           {editable && (
             <Editor summary="Modifier le syllabus">
               <ActionForm action={action('update')} back={back} submit="Enregistrer">
-                <label className="studio-wide">Intitulé<input name="title" required maxLength={200} defaultValue={version.title} /></label>
+                <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} defaultValue={version.title} /></label>
                 <label className="studio-wide">Objectifs<textarea name="objectives" required maxLength={4000} defaultValue={version.objectives} /></label>
                 <label className="studio-wide">Prérequis<textarea name="prerequisites" maxLength={2000} defaultValue={version.prerequisites ?? ''} /></label>
                 <label className="studio-wide">Méthodes<textarea name="methods" maxLength={2000} defaultValue={version.methods ?? ''} /></label>
@@ -145,9 +150,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
               {editable && (
                 <Editor summary="Modifier ce module">
                   <ActionForm action={action('update-module')} back={back} hidden={{ moduleId: module.id }} submit="Enregistrer">
-                    <label className="studio-wide">Titre<input name="title" required maxLength={200} defaultValue={module.title} /></label>
+                    <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} defaultValue={module.title} /></label>
                     <label>Accès<select name="accessMode" defaultValue={module.access_mode}><option value="free">Libre</option><option value="sequential">Séquentiel</option></select></label>
-                    <label className="studio-wide">Résumé<textarea name="summary" maxLength={2000} defaultValue={module.summary ?? ''} /></label>
+                    <label className="studio-wide">{t('common.summary')}<textarea name="summary" maxLength={2000} defaultValue={module.summary ?? ''} /></label>
                   </ActionForm>
                 </Editor>
               )}
@@ -155,7 +160,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                 {lessons.filter(lesson => lesson.module_id === module.id).map((lesson, lessonIndex, siblings) => (
                   <li key={lesson.id}>
                     <details>
-                      <summary>{lesson.title} <Badge tone="muted">{kindLabels[lesson.kind]}</Badge>
+                      <summary>{lesson.title} <Badge tone="muted">{t(kindLabels[lesson.kind])}</Badge>
                         {lesson.asset_id && <Badge tone="info">fichier : {lesson.asset_title}</Badge>}
                         {lesson.requires_lesson_id && <Badge tone="warn">conditionnelle</Badge>}
                         {(lesson.captions_url || lesson.captions_asset_id) && <Badge tone="info">sous-titres</Badge>}</summary>
@@ -188,10 +193,10 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
             <div className="editor-grid">
               <Editor summary="Ajouter un module">
                 <ActionForm action={action('modules')} back={back} submit="Ajouter">
-                  <label>Rang<input type="number" name="ordinal" required min={1} defaultValue={modules.length + 1} /></label>
+                  <label>{t('common.rank')}<input type="number" name="ordinal" required min={1} defaultValue={modules.length + 1} /></label>
                   <label>Accès<select name="accessMode"><option value="free">Libre</option><option value="sequential">Séquentiel</option></select></label>
-                  <label className="studio-wide">Titre<input name="title" required maxLength={200} /></label>
-                  <label className="studio-wide">Résumé<textarea name="summary" maxLength={2000} /></label>
+                  <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} /></label>
+                  <label className="studio-wide">{t('common.summary')}<textarea name="summary" maxLength={2000} /></label>
                 </ActionForm>
               </Editor>
               {modules.length > 0 && (
@@ -212,7 +217,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
             {editable && (
               <form method="post" action={api + 'files'} encType="multipart/form-data" className="studio-form">
                 <Hidden values={{ return: back, scopeId: course.owner_scope_id }} />
-                <label className="studio-wide">Fichier<input type="file" name="file" required accept={acceptedExtensions} /></label>
+                <label className="studio-wide">{t('common.file')}<input type="file" name="file" required accept={acceptedExtensions} /></label>
                 <label>Titre affiché<input name="title" maxLength={200} /></label>
                 <label className="studio-wide">Description de l’image (obligatoire pour une image)<input name="altText" maxLength={400} /></label>
                 <label className="studio-wide">Droits et licence<input name="rights" required maxLength={500} placeholder="Auteur, licence, autorisation de diffusion" /></label>
@@ -231,7 +236,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                     <p className="muted">{megabytes(item.size_bytes)} · {item.uses} usage(s)
                       {item.extraction === 'text' && ' · texte extrait'}{item.extraction === 'embedded' && ' · lu dans la page'}
                       {item.extraction === 'failed' && ' · texte non extrait'}</p>
-                    <p><a href={`${api}files/${item.id}`} rel="noopener noreferrer">Ouvrir</a></p>
+                    <p><a href={`${api}files/${item.id}`} rel="noopener noreferrer">{t('common.open')}</a></p>
                     <code>fichier:{item.id}</code>
                     {editable && item.uses === 0 && <ActionForm inline action={api + 'files/archive-file'} back={back} hidden={{ assetId: item.id }} submit="Archiver" confirm="Le fichier ne sera plus proposé." />}
                   </li>
@@ -253,10 +258,10 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                 <label className="studio-checkbox"><input type="checkbox" name="discipline" required /> Contrôle disciplinaire effectué</label>
                 <label className="studio-checkbox"><input type="checkbox" name="pedagogy" required /> Contrôle pédagogique et accessibilité effectué</label>
                 <label className="studio-checkbox"><input type="checkbox" name="rights" required /> Droits d’auteur et de diffusion vérifiés</label>
-                <label className="studio-wide">Observation<input name="note" maxLength={1000} /></label>
+                <label className="studio-wide">{t('common.observation')}<input name="note" maxLength={1000} /></label>
               </ActionForm>
               <ActionForm action={action('review')} back={back} hidden={{ decision: 'reject' }} submit="Renvoyer à l’auteur">
-                <label className="studio-wide">Motif<textarea name="note" required maxLength={1000} /></label>
+                <label className="studio-wide">{t('common.reason')}<textarea name="note" required maxLength={1000} /></label>
               </ActionForm>
             </div>
           )}
@@ -273,8 +278,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
               <ActionForm action={action('offerings')} back={`${path}?course=${course.id}`} submit="Créer l’offre">
                 <label className="studio-wide">Promotion ou groupe<input name="label" required maxLength={200} /></label>
                 <label>Fuseau horaire IANA<input name="timeZone" required maxLength={64} placeholder="Africa/Porto-Novo" /></label>
-                <label>Début<input type="date" name="startsOn" required /></label>
-                <label>Fin<input type="date" name="endsOn" required /></label>
+                <label>{t('common.start')}<input type="date" name="startsOn" required /></label>
+                <label>{t('common.end')}<input type="date" name="endsOn" required /></label>
               </ActionForm>
             </Editor>
           )}
@@ -291,14 +296,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
     const back = `${path}?course=${course.id}`;
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <a href={`${path}?scope=${course.owner_scope_id}`}>Cours en ligne</a> ›{' '}
+        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={`${path}?scope=${course.owner_scope_id}`}>Cours en ligne</a> ›{' '}
           <span aria-current="page">{course.code}</span></nav>
         <section className="studio-heading"><p className="eyebrow">{course.owner_label}</p><h1>{course.title}</h1>
           <p>Le cours du catalogue est distinct de ses versions pédagogiques et de ses offres par promotion.</p></section>
         {notice}
         <Panel title="Versions pédagogiques" id="versions">
-          {versions.length === 0 ? <p>Aucune version.</p> : (
-            <Table label="Versions" head={['Version', 'Langue', 'Intitulé', 'État', 'Publication']}>
+          {versions.length === 0 ? <p>{t('empty.no_version')}</p> : (
+            <Table label="Versions" head={[t('common.version'), t('common.language'), t('common.name_of'), t('common.state'), t('common.publication')]}>
               {versions.map(version => (
                 <tr key={version.id}><td><a href={`${path}?version=${version.id}`}>v{version.number}</a></td><td>{version.language}</td>
                   <td>{version.title}{version.variant_of && ' (variante)'}</td><td><State state={version.state} /></td>
@@ -310,8 +315,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
             <>
               <Editor summary="Rédiger une nouvelle version">
                 <ActionForm action={`${api}courses/${course.id}/versions`} back={back} submit="Créer le brouillon">
-                  <label>Langue<input name="language" required maxLength={6} defaultValue="fr" /></label>
-                  <label>Intitulé<input name="title" required maxLength={200} defaultValue={course.title} /></label>
+                  <label>{t('common.language')}<input name="language" required maxLength={6} defaultValue="fr" /></label>
+                  <label>{t('common.name_of')}<input name="title" required maxLength={200} defaultValue={course.title} /></label>
                   <label className="studio-wide">Objectifs<textarea name="objectives" required maxLength={4000} /></label>
                   <label className="studio-wide">Prérequis<textarea name="prerequisites" maxLength={2000} /></label>
                   <label className="studio-wide">Méthodes<textarea name="methods" maxLength={2000} /></label>
@@ -323,12 +328,12 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           )}
         </Panel>
         <Panel title="Offres par promotion" id="offres">
-          {offerings.length === 0 ? <p>Aucune offre.</p> : (
-            <Table label="Offres" head={['Promotion', 'Version', 'Période', 'Fuseau', 'Membres', 'État']}>
+          {offerings.length === 0 ? <p>{t('empty.no_offer')}</p> : (
+            <Table label="Offres" head={['Promotion', t('common.version'), t('common.period'), t('common.time_zone_short'), t('common.members'), t('common.state')]}>
               {offerings.map(item => (
                 <tr key={item.id}><td><a href={`/apprendre/${item.id}`}>{item.label}</a></td><td>v{item.number}</td>
                   <td>{item.starts_on} → {item.ends_on}</td><td>{item.time_zone}</td><td>{item.members}</td>
-                  <td>{item.state === 'open' ? <Badge tone="ok">ouverte</Badge> : <Badge tone="muted">close</Badge>}</td></tr>
+                  <td>{item.state === 'open' ? <Badge tone="ok">ouverte</Badge> : <Badge tone="muted">{t('state.closed_lc')}</Badge>}</td></tr>
               ))}
             </Table>
           )}
@@ -348,14 +353,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
   if (!data) return denied;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Cours en ligne</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Cours en ligne</span></nav>
       <section className="studio-heading"><p className="eyebrow">Studio pédagogique</p><h1>{data.scope.label}</h1>
         <p>Rédigez le syllabus, les modules, les leçons et les activités des cours du catalogue, faites-les valider puis offrez-les aux promotions.</p></section>
       {notice}
       <section className="studio-panel" aria-label="Choix de la structure">
         <form method="get" className="studio-form studio-filters">
-          <label>Structure<select name="scope" defaultValue={selected}>{contexts.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <button className="action" type="submit">Consulter</button>
+          <label>{t('common.structure')}<select name="scope" defaultValue={selected}>{contexts.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <button className="action" type="submit">{t('common.view')}</button>
         </form>
       </section>
       {data.requests.length > 0 && (
@@ -372,10 +377,10 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                 <div className="editor-grid">
                   <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'accept' }}
                     submit="Accepter et créer le cours" confirm="Le cours sera créé au catalogue et son brouillon confié à l’enseignant.">
-                    <label className="studio-wide">Observation<input name="note" maxLength={2000} /></label>
+                    <label className="studio-wide">{t('common.observation')}<input name="note" maxLength={2000} /></label>
                   </ActionForm>
                   <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'decline' }} submit="Refuser">
-                    <label className="studio-wide">Motif<textarea name="note" required maxLength={2000} /></label>
+                    <label className="studio-wide">{t('common.reason')}<textarea name="note" required maxLength={2000} /></label>
                   </ActionForm>
                 </div>
               )}
@@ -386,7 +391,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
       )}
       <Panel title="Cours" id="cours">
         {data.courses.length === 0 ? <p>Aucun cours dans cette structure. Créez-les dans le catalogue des formations.</p> : (
-          <Table label="Cours" head={['Code', 'Intitulé', 'Versions', 'Offres']}>
+          <Table label="Cours" head={[t('common.code'), t('common.name_of'), t('common.versions'), 'Offres']}>
             {data.courses.map(course => (
               <tr key={course.id}><td>{course.code}</td><td><a href={`${path}?course=${course.id}`}>{course.title}</a></td>
                 <td>{course.versions.map(version => <span key={version.id} className="chip">v{version.number} {version.language} <State state={version.state} /></span>)}</td>

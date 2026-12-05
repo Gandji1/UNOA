@@ -8,6 +8,7 @@ import { regulatoryLabels } from '@/lib/catalog/public';
 import { openRounds } from '@/lib/admissions/store';
 import { Hidden } from '../../administration/forms';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ choice?: string | string[]; simuler?: string }> };
@@ -28,10 +29,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: sheet ? `${sheet.version.title}` : 'Formation' };
 }
 
-const kindLabels: Record<string, string> = { internship: 'Stage', thesis: 'Mémoire', defense: 'Soutenance', project: 'Projet', other: 'Autre' };
+const kindLabels: Record<string, Key> = { internship: 'common.internship', thesis: 'common.thesis', defense: 'common.defense', project: 'common.project', other: 'common.other' };
 
 export default async function Formation({ params, searchParams }: Params) {
-  const { moment } = await speak();
+  const { moment, t } = await speak();
   const sheet = await load((await params).id);
   if (!sheet) notFound();
   const { program, version } = sheet;
@@ -42,7 +43,7 @@ export default async function Formation({ params, searchParams }: Params) {
   const codes = new Map(sheet.periods.flatMap(period => period.units.map(unit => [unit.id, unit.code] as const)));
   return (
     <main id="contenu" className="page sheet">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/formations">Formations</a> › <span aria-current="page">{program.code}</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/formations">{t('nav.programs')}</a> › <span aria-current="page">{program.code}</span></nav>
       <section className="welcome compact">
         <div>
           <p className="eyebrow">{program.kind}{program.field ? ' · ' + program.field : ''}</p>
@@ -60,12 +61,12 @@ export default async function Formation({ params, searchParams }: Params) {
         <p className="card-note">Aucune habilitation à délivrer le diplôme n’est vérifiée pour cette formation à ce jour.</p>}
 
       <section className="facts" aria-label="Caractéristiques">
-        <div><span>Durée</span><strong>{version.duration}</strong></div>
-        <div><span>Organisation</span><strong>{version.organisation}</strong></div>
-        <div><span>Modalité</span><strong>{version.deliveryMode}</strong></div>
+        <div><span>{t('common.duration')}</span><strong>{version.duration}</strong></div>
+        <div><span>{t('common.organisation')}</span><strong>{version.organisation}</strong></div>
+        <div><span>{t('common.modality')}</span><strong>{version.deliveryMode}</strong></div>
         <div><span>Crédits</span><strong>{version.expectedCredits ? `${Number(version.expectedCredits)} ${version.creditUnit}` : '—'}</strong></div>
-        <div><span>Langues</span><strong>{version.languages.join(', ') || '—'}</strong></div>
-        <div><span>Zones</span><strong>{sheet.territories.join(', ') || 'Non restreintes'}</strong></div>
+        <div><span>{t('common.languages')}</span><strong>{version.languages.join(', ') || '—'}</strong></div>
+        <div><span>{t('common.zones')}</span><strong>{sheet.territories.join(', ') || 'Non restreintes'}</strong></div>
       </section>
 
       {version.objectives && <section><h2>Objectifs</h2><p>{version.objectives}</p></section>}
@@ -78,7 +79,7 @@ export default async function Formation({ params, searchParams }: Params) {
             {round.instructions && <p>{round.instructions}</p>}
             <form method="post" action={`/api/v1/admissions/rounds/${round.round_id}/apply`}>
               <Hidden values={{ return: '/candidature' }} />
-              <button className="action" type="submit">Candidater</button>
+              <button className="action" type="submit">{t('act.apply')}</button>
             </form>
             <p className="muted">Une session institutionnelle est requise : <a href="/connexion">se connecter</a>.</p>
           </li>
@@ -93,7 +94,7 @@ export default async function Formation({ params, searchParams }: Params) {
             {period.groups.map(group => <p key={group.id} className="muted">Options « {group.label} » : {group.min} à {group.max} au choix</p>)}
             <div className="studio-table" role="region" aria-label={'UE ' + period.label} tabIndex={0}>
               <table>
-                <thead><tr><th scope="col">Code</th><th scope="col">UE</th><th scope="col">Crédits</th><th scope="col">Volumes</th><th scope="col">Cours</th><th scope="col">Prérequis</th></tr></thead>
+                <thead><tr><th scope="col">{t('common.code')}</th><th scope="col">UE</th><th scope="col">Crédits</th><th scope="col">Volumes</th><th scope="col">Cours</th><th scope="col">Prérequis</th></tr></thead>
                 <tbody>{period.units.map(unit => (
                   <tr key={unit.id}>
                     <td>{unit.code}</td><td>{unit.title}{unit.groupId && <span className="badge badge-info">option</span>}</td>
@@ -110,7 +111,7 @@ export default async function Formation({ params, searchParams }: Params) {
       </section>
 
       {sheet.requirements.length > 0 && <section><h2>Stages, mémoires et soutenances</h2>
-        <ul>{sheet.requirements.map(item => <li key={item.label}>{kindLabels[item.kind]} : {item.label}{item.credits ? ` (${Number(item.credits)} ${version.creditUnit})` : ''}{item.mandatory ? '' : ' — facultatif'}</li>)}</ul></section>}
+        <ul>{sheet.requirements.map(item => <li key={item.label}>{t(kindLabels[item.kind])} : {item.label}{item.credits ? ` (${Number(item.credits)} ${version.creditUnit})` : ''}{item.mandatory ? '' : ' — facultatif'}</li>)}</ul></section>}
 
       <section aria-labelledby="simulation"><h2 id="simulation">Simuler mon plan d’études</h2>
         <form method="get" className="filters">
@@ -118,7 +119,7 @@ export default async function Formation({ params, searchParams }: Params) {
           {electives.length === 0 ? <p>Toutes les UE sont obligatoires.</p> : electives.map(unit => (
             <label key={unit.id} className="compare"><input type="checkbox" name="choice" value={unit.id} defaultChecked={choices.includes(unit.id)} /> {unit.code} · {unit.title}</label>
           ))}
-          <button className="action" type="submit">Simuler</button>
+          <button className="action" type="submit">{t('act.simulate')}</button>
         </form>
         {plan && (
           <div role="status" className="card-note">

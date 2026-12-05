@@ -16,7 +16,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
   const items = await myApplications(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes candidatures</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes candidatures</span></nav>
       <section className="studio-heading"><p className="eyebrow">Espace candidat</p><h1>Mes candidatures</h1>
         <p>Dossiers, pièces, accusés de réception, demandes de complément, décisions et recours.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

@@ -17,16 +17,16 @@ export default async function Finances({ searchParams }: { searchParams: Promise
   const invoices = data.invoices.filter(item => item.kind === 'invoice');
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes finances</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes finances</span></nav>
       <section className="studio-heading"><p className="eyebrow">Finances</p><h1>Mes finances</h1>
         <p>Factures, échéances, remises et bourses, paiements et reçus. Un paiement n’est enregistré qu’après confirmation par le prestataire.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
-      <section className="facts">{data.balances.length === 0 ? <div><span>Solde</span><strong>Aucune facture</strong></div> : data.balances.map(item => (
+      <section className="facts">{data.balances.length === 0 ? <div><span>{t('common.balance')}</span><strong>Aucune facture</strong></div> : data.balances.map(item => (
         <div key={item.institution_id + item.currency}><span>{item.institution}</span><strong>{Number(item.balance) >= 0 ? `Reste dû : ${money(item.balance, item.currency)}` : `Trop-perçu : ${money(-Number(item.balance), item.currency)}`}</strong></div>
       ))}</section>
       {data.holds.length > 0 && <p className="studio-notice" role="alert">{data.holds.map(hold => `${hold.label} — ${holdEffects[hold.effect]} (fondement : ${hold.legal_basis})`).join(' · ')}</p>}
       <Panel title="Factures" id="factures">
-        {invoices.length === 0 ? <p>Aucune facture.</p> : invoices.map(invoice => {
+        {invoices.length === 0 ? <p>{t('empty.no_invoice')}</p> : invoices.map(invoice => {
           const late = overdue(invoice);
           const credits = data.invoices.filter(item => item.credit_of === invoice.id);
           const allowances = data.allowances.filter(item => item.invoice_id === invoice.id);
@@ -37,7 +37,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
               <ul>{invoice.lines.map((line, index) => <li key={index}>{line.label} × {line.quantity} — {money(line.amount_minor, invoice.currency)}</li>)}</ul>
               {credits.map(item => <p key={item.id} className="muted">Avoir {item.number} : −{money(item.total_minor, item.currency)}</p>)}
               {allowances.map((item, index) => <p key={index} className="muted">{allowanceLabels[item.kind]} « {item.label} » : −{money(item.amount_minor, invoice.currency)}</p>)}
-              <Table label={'Échéancier ' + invoice.number} head={['Échéance', 'Montant']}>
+              <Table label={'Échéancier ' + invoice.number} head={[t('common.deadline'), t('common.amount')]}>
                 {invoice.instalments.map(item => <tr key={item.ordinal}><td>{item.due_on}</td><td>{money(item.amount_minor, invoice.currency)}</td></tr>)}
               </Table>
               {Number(invoice.remaining) > 0 && (data.provider ? (
@@ -52,8 +52,8 @@ export default async function Finances({ searchParams }: { searchParams: Promise
         })}
       </Panel>
       <Panel title="Paiements et reçus" id="paiements">
-        {data.payments.length === 0 ? <p>Aucun paiement.</p> : (
-          <Table label="Paiements" head={['Date', 'Montant', 'État', 'Reçu']}>
+        {data.payments.length === 0 ? <p>{t('empty.no_payment')}</p> : (
+          <Table label="Paiements" head={[t('common.date'), t('common.amount'), t('common.state'), 'Reçu']}>
             {data.payments.map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{money(item.amount_minor, item.currency)}</td>
               <td>{paymentStates[item.state]}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/api/v1/fin/receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
           </Table>

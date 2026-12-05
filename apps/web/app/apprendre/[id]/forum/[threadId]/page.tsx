@@ -24,18 +24,18 @@ export default async function Thread({ params, searchParams }: Props) {
   const api = `/api/v1/lms/offerings/${offering.id}/`;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <a href={`/apprendre/${offering.id}#forum`}>{offering.title}</a> › Forum</nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}#forum`}>{offering.title}</a> › Forum</nav>
       <section className="studio-panel"><h1>{thread.title}</h1>{thread.locked_at && <Badge tone="muted">Discussion verrouillée</Badge>}</section>
       <Notice t={t} error={search.error} message={search.message} />
       <ol className="posts">
         {posts.map(post => (
           <li key={post.id} className="studio-panel">
-            <p className="muted">{post.author ?? (post.mine ? 'Vous' : 'Participant')} · {moment(post.created_at)}</p>
+            <p className="muted">{post.author ?? (post.mine ? 'Vous' : t('role.participant'))} · {moment(post.created_at)}</p>
             {post.hidden && <p><Badge tone="warn">Message masqué par la modération{post.hidden_reason && moderator ? ' : ' + post.hidden_reason : ''}</Badge></p>}
             {post.body && <p className="post-body">{post.body}</p>}
             {moderator && !post.hidden && (
               <ActionForm inline action={api + 'hide'} back={back} hidden={{ threadId: thread.id, postId: post.id }} submit="Masquer">
-                <label className="sr" htmlFor={'reason-' + post.id}>Motif</label>
+                <label className="sr" htmlFor={'reason-' + post.id}>{t('common.reason')}</label>
                 <input id={'reason-' + post.id} name="reason" required maxLength={500} placeholder="Motif de modération" />
               </ActionForm>
             )}

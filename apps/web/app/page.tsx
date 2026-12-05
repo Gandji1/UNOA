@@ -3,10 +3,12 @@ import { publicPrograms } from '@/lib/catalog/public';
 import { currentSite } from '@/lib/site/store';
 import { SiteMissing } from './site-missing';
 import { ProgramCard } from './program-card';
+import { speak } from '@/lib/i18n/locale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
+  const { t } = await speak();
   const site = await currentSite();
   if (!site) return <SiteMissing />;
   const programs = await publicPrograms(iamSettings()!, site.site_id).catch(() => []);
@@ -46,9 +48,9 @@ export default async function Home() {
         ) : (
           <>
             <form method="get" action="/formations" className="filters compact" role="search" aria-label="Rechercher une formation">
-              <label className="grow">Recherche<input type="search" name="q" placeholder="Filière, code, structure…" /></label>
-              <label>Niveau ou nature<select name="nature" defaultValue=""><option value="">Tous</option>{kinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
-              <button className="action" type="submit">Rechercher</button>
+              <label className="grow">{t('common.research')}<input type="search" name="q" placeholder="Filière, code, structure…" /></label>
+              <label>Niveau ou nature<select name="nature" defaultValue=""><option value="">{t('common.all_m')}</option>{kinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+              <button className="action" type="submit">{t('common.search')}</button>
             </form>
             <ul className="program-grid">{programs.slice(0, 6).map(item => <ProgramCard key={item.program_id} item={item} />)}</ul>
           </>

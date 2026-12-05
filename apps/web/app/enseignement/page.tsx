@@ -5,14 +5,15 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../administration/forms
 import { learner } from '../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Studio enseignant' };
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/lms/course-requests/';
 const back = '/enseignement';
-const versionStates: Record<string, [string, 'warn' | 'info']> = { draft: ['Brouillon', 'warn'], review: ['En validation', 'info'] };
-const kindLabels: Record<string, string> = { quiz: 'Test', assignment: 'Devoir', exam: 'Examen' };
+const versionStates: Record<string, [Key, 'warn' | 'info']> = { draft: ['state.draft', 'warn'], review: ['state.in_validation', 'info'] };
+const kindLabels: Record<string, Key> = { quiz: 'assess.kind.test', assignment: 'assess.kind.homework', exam: 'assess.kind.exam' };
 
 export default async function Enseignement({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const { t } = await speak();
@@ -23,7 +24,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
   const nothing = data.offerings.length === 0 && data.drafts.length === 0 && data.requests.length === 0;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Studio enseignant</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Studio enseignant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Studio enseignant</h1>
         <p>Vos cours, vos étudiants, les copies à corriger, vos séances en direct et vos propositions de cours, réunis sur une seule page.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -41,9 +42,9 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
 
       {data.grading.length > 0 && (
         <Panel title="À corriger" id="corriger">
-          <Table label="Copies en attente" head={['Évaluation', 'Promotion', 'Nature', 'Clôture', 'Copies', '']}>
+          <Table label="Copies en attente" head={['Évaluation', 'Promotion', t('common.nature'), t('common.closing'), 'Copies', '']}>
             {data.grading.map(item => (
-              <tr key={item.assessment_id}><td>{item.title}</td><td>{item.offering}</td><td>{kindLabels[item.kind] ?? item.kind}</td>
+              <tr key={item.assessment_id}><td>{item.title}</td><td>{item.offering}</td><td>{t(kindLabels[item.kind]) ?? item.kind}</td>
                 <td>{new Date(item.closes_at).toLocaleDateString('fr-FR')}</td><td><Badge tone="warn">{item.waiting}</Badge></td>
                 <td><a className="secondary" href={`/evaluations/gestion?offering=${item.offering_id}`}>Corriger</a></td></tr>
             ))}
@@ -53,14 +54,14 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
 
       <Panel title="Mes cours et promotions" id="cours">
         {data.offerings.length === 0 ? <p>Aucune promotion ne vous est confiée.</p> : (
-          <Table label="Promotions" head={['Cours', 'Promotion', 'Période', 'Étudiants', 'Avancement', '']}>
+          <Table label="Promotions" head={['Cours', 'Promotion', t('common.period'), t('role.students'), t('common.progress'), '']}>
             {data.offerings.map(item => {
               const expected = item.learners * item.lessons;
               return (
-                <tr key={item.id}><td>{item.course}</td><td>{item.label} {item.state === 'closed' && <Badge tone="muted">close</Badge>}</td>
+                <tr key={item.id}><td>{item.course}</td><td>{item.label} {item.state === 'closed' && <Badge tone="muted">{t('state.closed_lc')}</Badge>}</td>
                   <td>{item.starts_on} → {item.ends_on}</td><td>{item.learners}</td>
                   <td>{expected ? Math.round(item.done / expected * 100) + ' %' : '—'}</td>
-                  <td><a href={`/apprendre/${item.id}`}>Ouvrir</a> · <a href={`/enseignement/classe?offering=${item.id}`}>Mes étudiants</a></td></tr>
+                  <td><a href={`/apprendre/${item.id}`}>{t('common.open')}</a> · <a href={`/enseignement/classe?offering=${item.id}`}>Mes étudiants</a></td></tr>
               );
             })}
           </Table>
@@ -69,10 +70,10 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
 
       <Panel title="Mes cours en rédaction" id="redaction">
         {data.drafts.length === 0 ? <p>Aucun cours en cours de rédaction.</p> : (
-          <Table label="Rédaction" head={['Cours', 'Version', 'Modules', 'Leçons', 'État', '']}>
+          <Table label="Rédaction" head={['Cours', t('common.version'), 'Modules', 'Leçons', t('common.state'), '']}>
             {data.drafts.map(item => (
               <tr key={item.id}><td>{item.code} — {item.title}</td><td>v{item.number}</td><td>{item.modules}</td><td>{item.lessons}</td>
-                <td><Badge tone={versionStates[item.state][1]}>{versionStates[item.state][0]}</Badge></td>
+                <td><Badge tone={versionStates[item.state][1]}>{t(versionStates[item.state][0])}</Badge></td>
                 <td><a className="secondary" href={`/administration/cours?version=${item.id}`}>Ouvrir le studio</a></td></tr>
             ))}
           </Table>
@@ -98,7 +99,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
       <Panel title="Proposer un cours à mon département" id="proposer">
         <p className="studio-help">Le chef de département examine la proposition. Acceptée, elle crée le cours au catalogue et vous confie aussitôt son premier brouillon dans le studio.</p>
         {data.requests.length > 0 && (
-          <Table label="Mes propositions" head={['Code', 'Intitulé', 'Composante', 'État', '']}>
+          <Table label="Mes propositions" head={[t('common.code'), t('common.name_of'), 'Composante', t('common.state'), '']}>
             {data.requests.map(item => (
               <tr key={item.id}><td>{item.code}</td><td>{item.title}</td><td>{item.scope}</td>
                 <td><Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'submitted' ? 'info' : 'muted'}>{requestStates[item.state]}</Badge>
@@ -113,12 +114,12 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
             <ActionForm action={api + 'propose'} back={back} submit="Envoyer la proposition">
               <label>Composante<select name="scopeId">{data.scopes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
               <label>Code du cours<input name="code" required maxLength={32} placeholder="IA201" /></label>
-              <label className="studio-wide">Intitulé<input name="title" required maxLength={200} /></label>
+              <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label className="studio-wide">Présentation<textarea name="summary" required rows={3} maxLength={4000} /></label>
               <label className="studio-wide">Objectifs pédagogiques<textarea name="objectives" required rows={3} maxLength={4000} /></label>
               <label className="studio-wide">Public visé<input name="audience" maxLength={1000} /></label>
               <label>Volume horaire<input name="expectedHours" type="number" min={1} step="0.5" /></label>
-              <label>Langue<input name="language" maxLength={6} defaultValue="fr" /></label>
+              <label>{t('common.language')}<input name="language" maxLength={6} defaultValue="fr" /></label>
             </ActionForm>
           </Editor>
         )}

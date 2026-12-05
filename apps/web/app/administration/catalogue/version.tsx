@@ -3,6 +3,7 @@ import { issueMessages, simulatePlan, type Issue } from '@unoa/domain/curriculum
 import type { versionDetails } from '@/lib/catalog/curriculum';
 import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { regulatoryBadge, requirementLabels, stateBadge } from './labels';
+import { speak } from '@/lib/i18n/locale';
 
 type Data = Awaited<ReturnType<typeof versionDetails>>;
 const path = '/administration/catalogue';
@@ -18,9 +19,10 @@ export function IssueList({ issues }: { issues: Issue[] }) {
   );
 }
 
-export function VersionView({ data, actor, notice, choices, simulate }: {
+export async function VersionView({ data, actor, notice, choices, simulate }: {
   data: Data; actor: string; notice: ReactNode; choices: string[]; simulate: boolean;
 }) {
+  const { t } = await speak();
   const { version, program, scope, issues, periods, groups, units, requirements, competencies, territories,
     equivalences, courses, availableCompetencies, equivalenceSources, zones, model } = data;
   const back = `${path}?version=${version.id}`;
@@ -36,7 +38,7 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
   return (
     <main id="contenu" className="studio">
       <nav aria-label="Fil d’Ariane" className="crumbs">
-        <a href="/espace">Mon espace</a> › <a href={path}>Catalogue</a> ›{' '}
+        <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Catalogue</a> ›{' '}
         <a href={`${path}?scope=${program.owner_scope_id}`}>{program.owner_label}</a> ›{' '}
         <a href={`${path}?program=${program.id}`}>{program.code}</a> › <span aria-current="page">v{version.number}</span>
       </nav>
@@ -64,7 +66,7 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
             <>
               <ActionForm inline action={action('review')} back={back} hidden={{ decision: 'approve' }} submit="Approuver" />
               <ActionForm inline action={action('review')} back={back} hidden={{ decision: 'reject' }} submit="Renvoyer en brouillon">
-                <label className="sr" htmlFor="note-reject">Motif</label>
+                <label className="sr" htmlFor="note-reject">{t('common.reason')}</label>
                 <input id="note-reject" name="note" required maxLength={1000} placeholder="Motif du renvoi" />
               </ActionForm>
             </>
@@ -87,11 +89,11 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
 
       <Panel title="Caractéristiques" id="caracteristiques">
         <dl className="studio-resolution">
-          <div><dt>Organisation</dt><dd>{version.organisation}</dd></div>
-          <div><dt>Durée</dt><dd>{version.duration}</dd></div>
-          <div><dt>Modalité</dt><dd>{version.delivery_mode}</dd></div>
+          <div><dt>{t('common.organisation')}</dt><dd>{version.organisation}</dd></div>
+          <div><dt>{t('common.duration')}</dt><dd>{version.duration}</dd></div>
+          <div><dt>{t('common.modality')}</dt><dd>{version.delivery_mode}</dd></div>
           <div><dt>Crédits attendus</dt><dd>{version.expected_credits ? `${Number(version.expected_credits)} ${version.credit_unit}` : 'Non fixé'}</dd></div>
-          <div><dt>Langues</dt><dd>{version.languages.join(', ') || '—'}</dd></div>
+          <div><dt>{t('common.languages')}</dt><dd>{version.languages.join(', ') || '—'}</dd></div>
           <div><dt>Capacité</dt><dd>{version.capacity ?? 'Non fixée'}</dd></div>
         </dl>
         {version.objectives && <p className="lead">{version.objectives}</p>}
@@ -99,13 +101,13 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
         {editable && (
           <Editor summary="Modifier les caractéristiques">
             <ActionForm action={action('update')} back={back} submit="Enregistrer">
-              <label className="studio-wide">Intitulé<input name="title" required maxLength={200} defaultValue={version.title} /></label>
-              <label>Organisation<input name="organisation" required maxLength={120} defaultValue={version.organisation} /></label>
-              <label>Durée<input name="duration" required maxLength={120} defaultValue={version.duration} /></label>
-              <label>Modalité<input name="deliveryMode" required maxLength={120} defaultValue={version.delivery_mode} /></label>
+              <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} defaultValue={version.title} /></label>
+              <label>{t('common.organisation')}<input name="organisation" required maxLength={120} defaultValue={version.organisation} /></label>
+              <label>{t('common.duration')}<input name="duration" required maxLength={120} defaultValue={version.duration} /></label>
+              <label>{t('common.modality')}<input name="deliveryMode" required maxLength={120} defaultValue={version.delivery_mode} /></label>
               <label>Unité de crédit<input name="creditUnit" required maxLength={60} defaultValue={version.credit_unit} /></label>
               <label>Total attendu<input type="number" name="expectedCredits" min={0} step="0.01" defaultValue={version.expected_credits ?? ''} /></label>
-              <label>Langues<input name="languages" maxLength={120} defaultValue={version.languages.join(' ')} /></label>
+              <label>{t('common.languages')}<input name="languages" maxLength={120} defaultValue={version.languages.join(' ')} /></label>
               <label>Capacité<input type="number" name="capacity" min={1} defaultValue={version.capacity ?? ''} /></label>
               <label className="studio-wide">Objectifs<textarea name="objectives" maxLength={4000} defaultValue={version.objectives ?? ''} /></label>
               <label className="studio-wide">Conditions d’admission<textarea name="admission" maxLength={4000} defaultValue={version.admission ?? ''} /></label>
@@ -132,7 +134,7 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
                   {' '}{units.every(unit => unit.option_group_id !== group.id) && remove('group', group.id)}</p>
               ))}
               {periodUnits.length === 0 ? <p className="muted">Aucune UE.</p> : (
-                <Table label={'UE ' + period.label} head={['Code', 'UE', 'Crédits', 'Coef.', 'Statut', 'Volumes', 'Cours', 'Prérequis', 'Compétences', '']}>
+                <Table label={'UE ' + period.label} head={[t('common.code'), 'UE', 'Crédits', 'Coef.', t('common.status'), 'Volumes', 'Cours', 'Prérequis', 'Compétences', '']}>
                   {periodUnits.map(unit => (
                     <tr key={unit.id}>
                       <td>{unit.code}</td><td>{unit.title}</td><td>{Number(unit.credits)}</td><td>{Number(unit.coefficient)}</td>
@@ -156,15 +158,15 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
           <div className="editor-grid">
             <Editor summary="Ajouter une période">
               <ActionForm action={action('periods')} back={back} submit="Ajouter">
-                <label>Rang<input type="number" name="ordinal" required min={1} max={100} defaultValue={periods.length + 1} /></label>
-                <label>Libellé<input name="label" required maxLength={120} /></label>
+                <label>{t('common.rank')}<input type="number" name="ordinal" required min={1} max={100} defaultValue={periods.length + 1} /></label>
+                <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
               </ActionForm>
             </Editor>
             {periods.length > 0 && (
               <Editor summary="Ajouter un groupe d’options">
                 <ActionForm action={action('groups')} back={back} submit="Ajouter">
-                  <label>Période<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
-                  <label>Libellé<input name="label" required maxLength={160} /></label>
+                  <label>{t('common.period')}<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
+                  <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
                   <label>Minimum<input type="number" name="minChoices" required min={0} defaultValue={1} /></label>
                   <label>Maximum<input type="number" name="maxChoices" required min={1} defaultValue={1} /></label>
                 </ActionForm>
@@ -173,13 +175,13 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
             {periods.length > 0 && (
               <Editor summary="Ajouter une UE">
                 <ActionForm action={action('units')} back={back} submit="Ajouter">
-                  <label>Période<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
-                  <label>Code<input name="code" required maxLength={32} /></label>
-                  <label className="studio-wide">Intitulé<input name="title" required maxLength={200} /></label>
+                  <label>{t('common.period')}<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
+                  <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
+                  <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} /></label>
                   <label>Crédits<input type="number" name="credits" required min={0} step="0.01" /></label>
                   <label>Coefficient<input type="number" name="coefficient" min={0.01} step="0.01" defaultValue={1} /></label>
                   <label className="studio-wide">Groupe d’options (vide = obligatoire)<select name="optionGroupId" defaultValue="">
-                    <option value="">Obligatoire</option>
+                    <option value="">{t('common.mandatory')}</option>
                     {groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
                   </select></label>
                 </ActionForm>
@@ -189,7 +191,7 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
               <Editor summary="Volume horaire d’une UE">
                 <ActionForm action={action('volumes')} back={back} submit="Enregistrer">
                   <label>UE<select name="unitId">{units.map(unit => <option key={unit.id} value={unit.id}>{unit.code}</option>)}</select></label>
-                  <label>Activité<input name="activity" required maxLength={60} placeholder="cours, TD, TP, projet…" /></label>
+                  <label>{t('common.activity')}<input name="activity" required maxLength={60} placeholder="cours, TD, TP, projet…" /></label>
                   <label>Heures<input type="number" name="hours" required min={0.01} step="0.01" /></label>
                 </ActionForm>
               </Editor>
@@ -233,24 +235,24 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
 
       <Panel title="Stages, mémoires et soutenances" id="exigences">
         {requirements.length === 0 ? <p>Aucune exigence complémentaire.</p> : (
-          <Table label="Exigences" head={['Nature', 'Libellé', 'Crédits', 'Obligatoire', 'Conditions', '']}>
+          <Table label="Exigences" head={[t('common.nature'), t('common.label'), 'Crédits', t('common.mandatory'), t('common.conditions'), '']}>
             {requirements.map(item => (
-              <tr key={item.id}><td>{requirementLabels[item.kind]}</td><td>{item.label}</td><td>{item.credits ? Number(item.credits) : '—'}</td>
-                <td>{item.mandatory ? 'Oui' : 'Non'}</td><td>{item.conditions ?? '—'}</td><td>{remove('requirement', item.id)}</td></tr>
+              <tr key={item.id}><td>{t(requirementLabels[item.kind])}</td><td>{item.label}</td><td>{item.credits ? Number(item.credits) : '—'}</td>
+                <td>{item.mandatory ? t('common.yes') : t('common.no')}</td><td>{item.conditions ?? '—'}</td><td>{remove('requirement', item.id)}</td></tr>
             ))}
           </Table>
         )}
         {editable && (
           <Editor summary="Ajouter un stage, un mémoire ou une soutenance">
             <ActionForm action={action('requirements')} back={back} submit="Ajouter">
-              <label>Nature<select name="kind">{Object.entries(requirementLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Libellé<input name="label" required maxLength={200} /></label>
-              <label>Période<select name="periodId" defaultValue=""><option value="">Toute la formation</option>
+              <label>{t('common.nature')}<select name="kind">{Object.entries(requirementLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
+              <label>{t('common.label')}<input name="label" required maxLength={200} /></label>
+              <label>{t('common.period')}<select name="periodId" defaultValue=""><option value="">Toute la formation</option>
                 {periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
               <label>Crédits<input type="number" name="credits" min={0} step="0.01" /></label>
               <input type="hidden" name="mandatory" value="false" />
-              <label className="studio-checkbox"><input type="checkbox" name="mandatory" defaultChecked /> Obligatoire</label>
-              <label className="studio-wide">Conditions<textarea name="conditions" maxLength={2000} /></label>
+              <label className="studio-checkbox"><input type="checkbox" name="mandatory" defaultChecked /> {t('common.mandatory')}</label>
+              <label className="studio-wide">{t('common.conditions')}<textarea name="conditions" maxLength={2000} /></label>
             </ActionForm>
           </Editor>
         )}
@@ -299,11 +301,11 @@ export function VersionView({ data, actor, notice, choices, simulate }: {
               ))}
             </fieldset>
           )}
-          <div className="studio-wide"><button className="action" type="submit">Simuler</button></div>
+          <div className="studio-wide"><button className="action" type="submit">{t('act.simulate')}</button></div>
         </form>
         {plan && (
           <div role="status">
-            <Table label="Plan simulé" head={['Période', 'UE retenues', 'Crédits']}>
+            <Table label="Plan simulé" head={[t('common.period'), 'UE retenues', 'Crédits']}>
               {plan.periods.map(period => <tr key={period.ordinal}><td>{period.label}</td><td>{period.units.join(', ') || '—'}</td><td>{period.credits}</td></tr>)}
             </Table>
             <p><strong>Total : {plan.total} {version.credit_unit}</strong></p>

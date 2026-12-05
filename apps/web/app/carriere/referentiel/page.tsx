@@ -19,7 +19,7 @@ export default async function Referentiel({ searchParams }: { searchParams: Prom
   const label = (id: string) => data.competencies.find(item => item.id === id)?.label ?? id;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <span aria-current="page">Référentiel de compétences</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Référentiel de compétences</span></nav>
       <section className="studio-heading"><p className="eyebrow">Compétences</p><h1>Référentiel de compétences</h1>
         <p>Les compétences se créent dans le catalogue de chaque formation. Ici, traduisez-les et reliez-les aux cours et aux évaluations : les niveaux des étudiants en découlent.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

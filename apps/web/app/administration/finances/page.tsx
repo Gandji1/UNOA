@@ -5,6 +5,7 @@ import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Finances' };
 export const dynamic = 'force-dynamic';
@@ -13,8 +14,8 @@ type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/finances';
 const api = '/api/v1/fin/';
-const ruleStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['À approuver', 'warn'], published: ['En vigueur', 'ok'], retired: ['Retiré', 'muted'] };
-const refundStates: Record<string, string> = { requested: 'À approuver', rejected: 'Refusé', sent: 'Transmis au prestataire', succeeded: 'Effectué', failed: 'Échoué' };
+const ruleStates: Record<string, [Key, 'warn' | 'ok' | 'muted']> = { draft: ['state.to_approve', 'warn'], published: ['state.in_force', 'ok'], retired: ['state.withdrawn_m', 'muted'] };
+const refundStates: Record<string, Key> = { requested: 'state.to_approve', rejected: 'state.refused_m', sent: 'finance.sent_to_provider', succeeded: 'state.done_m', failed: 'state.failed_m' };
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export default async function FinancesAdmin({ searchParams }: { searchParams: Promise<Search> }) {
@@ -24,14 +25,14 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await finOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Finances</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Finances</span>}</nav>;
+  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Finances</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Finances</span>}</nav>;
   if (!data) {
     const scopes = await finContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Finances</h1><p>Choisissez un pays ou un établissement.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>Finances</h1><p>Choisissez un pays ou un établissement.</p></section>
         {notice}
-        {scopes.length === 0 ? <p className="card-note">Aucun périmètre accessible.</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
+        {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
     );
   }
@@ -49,10 +50,10 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
 
       <Panel title="Tarifs" id="tarifs">
         {rules.length === 0 ? <p>Aucun tarif.</p> : (
-          <Table label="Tarifs" head={['Tarif', 'Portée', 'Montant', 'Échéances', 'Validité', 'État', '']}>
+          <Table label="Tarifs" head={['Tarif', t('common.reach'), t('common.amount'), 'Échéances', t('common.validity'), t('common.state'), '']}>
             {rules.map(rule => <tr key={rule.id}><td>{rule.label}<br /><span className="muted">{kindLabels[rule.kind]} · {recurrenceLabels[rule.recurrence]}{rule.profile ? ` · profil ${rule.profile}` : ''}{rule.academic_year ? ` · ${rule.academic_year}` : ''}</span></td>
               <td>{rule.scope_label}</td><td>{money(rule.amount_minor, rule.currency)}</td><td>{rule.instalments} × tous les {rule.interval_days} j</td>
-              <td>{rule.effective_from}{rule.effective_until ? ` → ${rule.effective_until}` : ''}</td><td><Badge tone={ruleStates[rule.state][1]}>{ruleStates[rule.state][0]}</Badge></td>
+              <td>{rule.effective_from}{rule.effective_until ? ` → ${rule.effective_until}` : ''}</td><td><Badge tone={ruleStates[rule.state][1]}>{t(ruleStates[rule.state][0])}</Badge></td>
               <td>{can.approve && rule.state === 'draft' && rule.author_id !== actor && <ActionForm inline action={api + 'publish-rule'} back={back} hidden={{ ruleId: rule.id }} submit="Approuver" />}
                 {can.approve && rule.state === 'published' && <ActionForm inline action={api + 'retire-rule'} back={back} hidden={{ ruleId: rule.id }} submit="Retirer" />}</td></tr>)}
           </Table>
@@ -60,17 +61,17 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
         {can.tariff && (
           <Editor summary="Nouveau tarif (approbation par une autre personne)">
             <ActionForm action={api + 'rules'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer le tarif">
-              <label>Libellé<input name="label" required maxLength={160} /></label>
-              <label>Nature<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
+              <label>{t('common.nature')}<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Périodicité<select name="recurrence">{Object.entries(recurrenceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Montant<input name="amount" required inputMode="decimal" /></label>
+              <label>{t('common.amount')}<input name="amount" required inputMode="decimal" /></label>
               <label>Devise (ISO 4217)<input name="currency" required maxLength={3} pattern="[A-Za-z]{3}" /></label>
-              <label>Formation (facultatif)<select name="programVersionId"><option value="">Toutes</option>{data.versions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+              <label>Formation (facultatif)<select name="programVersionId"><option value="">{t('common.all_f')}</option>{data.versions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
               <label>Année universitaire (facultatif)<input name="academicYear" placeholder="AAAA-AAAA" /></label>
               <label>Profil (facultatif)<input name="profile" maxLength={60} /></label>
               <label>Nombre d’échéances<input name="instalments" inputMode="numeric" defaultValue="1" /></label>
               <label>Jours entre échéances<input name="intervalDays" inputMode="numeric" defaultValue="30" /></label>
-              <label>Date d’effet<input type="date" name="effectiveFrom" required /></label>
+              <label>{t('common.effective_from')}<input type="date" name="effectiveFrom" required /></label>
               <label>Fin de validité (facultatif)<input type="date" name="effectiveUntil" /></label>
             </ActionForm>
           </Editor>
@@ -80,17 +81,17 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       <Panel title="Règles de retenue" id="retenues">
         <p className="studio-help">Effets limités à une relance ou à la suspension des attestations internes, avec fondement légal ; jamais d’accès aux cours, examens ou données personnelles retiré.</p>
         {(data.holds as Row[]).length === 0 ? <p>Aucune règle.</p> : <ul>{(data.holds as Row[]).map(hold => <li key={hold.id}>{hold.label} — {holdEffects[hold.effect]} au-delà de {hold.min_overdue_days} j et {money(hold.min_amount_minor, hold.currency)} · {hold.legal_basis}{' '}
-          <Badge tone={ruleStates[hold.state][1]}>{ruleStates[hold.state][0]}</Badge>
+          <Badge tone={ruleStates[hold.state][1]}>{t(ruleStates[hold.state][0])}</Badge>
           {can.approve && hold.state === 'draft' && hold.author_id !== actor && <ActionForm inline action={api + 'publish-hold'} back={back} hidden={{ ruleId: hold.id }} submit="Approuver" />}
           {can.approve && hold.state === 'published' && <ActionForm inline action={api + 'retire-hold'} back={back} hidden={{ ruleId: hold.id }} submit="Retirer" />}</li>)}</ul>}
         {can.tariff && (
           <Editor summary="Nouvelle règle de retenue">
             <ActionForm action={api + 'holds'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer la règle">
-              <label>Libellé<input name="label" required maxLength={160} /></label>
+              <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
               <label>Effet<select name="effect">{Object.entries(holdEffects).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Retard minimal (jours)<input name="minOverdueDays" required inputMode="numeric" /></label>
               <label>Montant minimal en retard<input name="minAmount" required inputMode="decimal" /></label>
-              <label>Devise<input name="currency" required maxLength={3} /></label>
+              <label>{t('common.currency_code')}<input name="currency" required maxLength={3} /></label>
               <label className="studio-wide">Fondement légal ou réglementaire<textarea name="legalBasis" required maxLength={1000} /></label>
             </ActionForm>
           </Editor>
@@ -102,7 +103,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
           <ActionForm action={api + 'invoices'} back={back} hidden={{ scopeId: data.scope.id }} submit="Émettre la facture">
             <label>Payeur<select name="accountId">{data.payers.map(item => <option key={item.id} value={item.id}>{item.name ?? item.id.slice(0, 8)}{item.matricule ? ` · ${item.matricule}` : ''}</option>)}</select></label>
             <label>Tarif<select name="priceRuleId">{published.map(rule => <option key={rule.id} value={rule.id}>{rule.label} — {money(rule.amount_minor, rule.currency)}</option>)}</select></label>
-            <label>Quantité<input name="quantity" inputMode="numeric" defaultValue="1" /></label>
+            <label>{t('common.quantity')}<input name="quantity" inputMode="numeric" defaultValue="1" /></label>
             <label>Période facturée (facultatif)<input name="billingPeriod" maxLength={40} /></label>
             <label>Profil du payeur (facultatif)<input name="profile" maxLength={60} /></label>
             <label>Première échéance<input type="date" name="firstDueOn" required /></label>
@@ -119,8 +120,8 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       )}
 
       <Panel title="Factures et avoirs" id="factures">
-        {data.invoices.length === 0 ? <p>Aucune facture.</p> : (
-          <Table label="Factures" head={['Numéro', 'Payeur', 'Montant', 'Reste dû', 'Retard', '']}>
+        {data.invoices.length === 0 ? <p>{t('empty.no_invoice')}</p> : (
+          <Table label="Factures" head={[t('common.number'), 'Payeur', t('common.amount'), 'Reste dû', 'Retard', '']}>
             {data.invoices.map(invoice => {
               const late = invoice.kind === 'invoice' ? overdue(invoice) : null;
               return (
@@ -130,17 +131,17 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
                   <td>{can.invoice && invoice.kind === 'invoice' && <>
                     <Editor summary="Avoir">
                       <ActionForm action={api + 'credit-notes'} back={back} hidden={{ invoiceId: invoice.id }} submit="Émettre l’avoir">
-                        <label>Montant<input name="amount" required inputMode="decimal" /></label>
-                        <label className="studio-wide">Motif<input name="reason" required maxLength={1000} /></label>
+                        <label>{t('common.amount')}<input name="amount" required inputMode="decimal" /></label>
+                        <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={1000} /></label>
                       </ActionForm>
                     </Editor>
                     <Editor summary="Remise, bourse ou financement">
                       <ActionForm action={api + 'allowances'} back={back} hidden={{ invoiceId: invoice.id }} submit="Proposer">
-                        <label>Nature<select name="kind">{Object.entries(allowanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                        <label>Libellé<input name="label" required maxLength={160} /></label>
+                        <label>{t('common.nature')}<select name="kind">{Object.entries(allowanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
                         <label>Financeur (obligatoire pour un employeur)<input name="funder" maxLength={200} /></label>
-                        <label>Base<select name="basis"><option value="amount">Montant</option><option value="percent">Pourcentage</option></select></label>
-                        <label>Valeur<input name="value" required inputMode="decimal" /></label>
+                        <label>Base<select name="basis"><option value="amount">{t('common.amount')}</option><option value="percent">Pourcentage</option></select></label>
+                        <label>{t('common.value')}<input name="value" required inputMode="decimal" /></label>
                       </ActionForm>
                     </Editor>
                   </>}</td></tr>
@@ -152,9 +153,9 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
 
       <Panel title="Remises, bourses et financements" id="remises">
         {(data.allowances as Row[]).length === 0 ? <p>Aucune proposition.</p> : (
-          <Table label="Remises" head={['Facture', 'Payeur', 'Nature', 'Montant', 'État', '']}>
+          <Table label="Remises" head={['Facture', 'Payeur', t('common.nature'), t('common.amount'), t('common.state'), '']}>
             {(data.allowances as Row[]).map(item => <tr key={item.id}><td>{item.number}</td><td>{item.payer}</td><td>{allowanceLabels[item.kind]} — {item.label}{item.funder ? ` (${item.funder})` : ''}</td>
-              <td>{money(item.amount_minor, item.currency)}</td><td>{item.state === 'proposed' ? 'À approuver' : item.state === 'approved' ? 'Approuvée' : 'Refusée'}</td>
+              <td>{money(item.amount_minor, item.currency)}</td><td>{item.state === 'proposed' ? t('state.to_approve') : item.state === 'approved' ? t('state.approved_f') : t('state.refused_f')}</td>
               <td>{can.approve && item.state === 'proposed' && item.proposed_by !== actor && <div className="studio-actions">
                 <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'approved' }} submit="Approuver" />
                 <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'rejected' }} submit="Refuser" /></div>}</td></tr>)}
@@ -163,15 +164,15 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       </Panel>
 
       <Panel title="Paiements" id="paiements">
-        {(data.payments as Row[]).length === 0 ? <p>Aucun paiement.</p> : (
-          <Table label="Paiements" head={['Date', 'Payeur', 'Facture', 'Montant', 'État', 'Reçu', '']}>
+        {(data.payments as Row[]).length === 0 ? <p>{t('empty.no_payment')}</p> : (
+          <Table label="Paiements" head={[t('common.date'), 'Payeur', 'Facture', t('common.amount'), t('common.state'), 'Reçu', '']}>
             {(data.payments as Row[]).map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{item.payer}</td><td>{item.number}</td><td>{money(item.amount_minor, item.currency)}</td>
               <td>{paymentStates[item.state]}{item.failure ? ` (${item.failure})` : ''}{item.reconciled && <> <Badge tone="ok">rapproché</Badge></>}<br /><span className="muted">{item.provider} · {item.provider_ref}</span></td>
               <td>{item.receipt_id ? <a href={`${api}receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td>
               <td>{can.invoice && item.state === 'confirmed' && Number(item.refund_engaged) < Number(item.amount_minor) && (
                 <Editor summary="Remboursement">
                   <ActionForm action={api + 'refunds'} back={back} hidden={{ paymentId: item.id }} submit="Demander">
-                    <label>Montant<input name="amount" required inputMode="decimal" defaultValue={major(Number(item.amount_minor) - Number(item.refund_engaged), item.currency)} /></label>
+                    <label>{t('common.amount')}<input name="amount" required inputMode="decimal" defaultValue={major(Number(item.amount_minor) - Number(item.refund_engaged), item.currency)} /></label>
                     <label className="studio-wide">Motif (trop-perçu, annulation…)<input name="reason" required maxLength={1000} /></label>
                   </ActionForm>
                 </Editor>
@@ -184,9 +185,9 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
 
       <Panel title="Remboursements" id="remboursements">
         {(data.refunds as Row[]).length === 0 ? <p>Aucun remboursement.</p> : (
-          <Table label="Remboursements" head={['Payeur', 'Paiement', 'Montant', 'Motif', 'État', '']}>
+          <Table label="Remboursements" head={['Payeur', 'Paiement', t('common.amount'), t('common.reason'), t('common.state'), '']}>
             {(data.refunds as Row[]).map(item => <tr key={item.id}><td>{item.payer}</td><td>{item.payment_ref}</td><td>{money(item.amount_minor, item.currency)}</td><td>{item.reason}</td>
-              <td>{refundStates[item.state]}{item.failure ? ` (${item.failure})` : ''}</td>
+              <td>{t(refundStates[item.state])}{item.failure ? ` (${item.failure})` : ''}</td>
               <td>{can.approve && item.state === 'requested' && item.requested_by !== actor && <div className="studio-actions">
                 <ActionForm inline action={api + 'decide-refund'} back={back} hidden={{ refundId: item.id, decision: 'approved' }} submit="Approuver et transmettre" />
                 <ActionForm inline action={api + 'decide-refund'} back={back} hidden={{ refundId: item.id, decision: 'rejected' }} submit="Refuser" /></div>}
@@ -209,7 +210,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
         <h3>Écarts</h3>
         <p>{unmatched.length} ligne(s) bancaire(s) sans paiement · {toReconcile.length} paiement(s) confirmé(s) sans ligne bancaire</p>
         {unmatched.length > 0 && (
-          <Table label="Lignes non rapprochées" head={['Date', 'Montant', 'Référence', 'Relevé', '']}>
+          <Table label="Lignes non rapprochées" head={[t('common.date'), t('common.amount'), t('common.reference'), 'Relevé', '']}>
             {unmatched.map(line => <tr key={line.id}><td>{line.booked_on}</td><td>{money(line.amount_minor, line.currency)}</td><td>{line.reference}</td><td>{line.statement_label}</td>
               <td>{can.reconcile && toReconcile.length > 0 && (
                 <ActionForm inline action={api + 'bank-match'} back={back} hidden={{ lineId: line.id }} submit="Rapprocher">
@@ -225,7 +226,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
         <a className="secondary" href={`${api}export?scopeId=${data.scope.id}&kind=journal`}>Journal (CSV)</a>
         <a className="secondary" href={`${api}export?scopeId=${data.scope.id}&kind=balances`}>Soldes (CSV)</a></div> : undefined}>
         {data.balances.length === 0 ? <p>Aucune écriture.</p> : (
-          <Table label="Soldes" head={['Payeur', 'Solde']}>
+          <Table label="Soldes" head={['Payeur', t('common.balance')]}>
             {data.balances.map(item => <tr key={item.account_id + item.currency}><td>{item.payer}</td><td>{Number(item.balance) >= 0 ? money(item.balance, item.currency) : `Trop-perçu ${money(-Number(item.balance), item.currency)}`}</td></tr>)}
           </Table>
         )}
@@ -233,7 +234,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
 
       {data.events.length > 0 && (
         <Panel title="Notifications du prestataire" id="evenements">
-          <Table label="Événements prestataire" head={['Reçu le', 'Prestataire', 'Type', 'Signature', 'Traitement']}>
+          <Table label="Événements prestataire" head={['Reçu le', 'Prestataire', t('common.type'), 'Signature', 'Traitement']}>
             {(data.events as Row[]).map((item, index) => <tr key={index}><td>{moment(item.received_at)}</td><td>{item.provider}</td><td>{item.type ?? '—'}</td>
               <td>{item.signature_valid ? 'valide' : <Badge tone="danger">invalide</Badge>}</td><td>{item.outcome}</td></tr>)}
           </Table>

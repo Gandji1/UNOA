@@ -175,7 +175,7 @@ export default async function Gestion({ searchParams }: { searchParams: Promise<
               )}
               {can.author && <div className="studio-actions">
                 {item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit={t('manage.publish_frozen')} />}
-                {item.state === 'published' && <ActionForm inline action={api + 'close'} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit={t('manage.close_paper')} />}
+                {item.state === 'published' && <ActionForm inline action={api + t('state.closed_lc')} back={back} hidden={{ ...hidden, assessmentId: item.id }} submit={t('manage.close_paper')} />}
                 <a className="secondary" href={`${api}archive/${item.id}`}>{t('manage.archive')}</a>
               </div>}
               {can.author && (

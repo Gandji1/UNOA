@@ -5,15 +5,19 @@ import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Examens nationaux' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.national_exams') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/examens-nationaux';
 const api = '/api/v1/exn/';
-const examStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['Brouillon', 'warn'], published: ['Publiée', 'ok'], archived: ['Archivée', 'muted'] };
+const examStates: Record<string, [Key, 'warn' | 'ok' | 'muted']> = { draft: ['state.draft', 'warn'], published: ['state.published_f', 'ok'], archived: ['state.archived_f', 'muted'] };
 
 export default async function ExamensAdmin({ searchParams }: { searchParams: Promise<Search> }) {
   const { moment, t } = await speak();
@@ -22,14 +26,14 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await exnOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Examens nationaux</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Examens nationaux</span>}</nav>;
+  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.national_exams')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.national_exams')}</span>}</nav>;
   if (!data) {
     const scopes = await exnContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">Administration</p><h1>Examens nationaux</h1><p>Choisissez un pays ou un établissement.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('nav.national_exams')}</h1><p>Choisissez un pays ou un établissement.</p></section>
         {notice}
-        {scopes.length === 0 ? <p className="card-note">Aucun périmètre accessible.</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
+        {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
     );
   }
@@ -41,9 +45,9 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
       {notice}
       <Panel title="Informations publiées" id="informations">
         {data.exams.length === 0 ? <p>Aucune information.</p> : (
-          <Table label="Examens nationaux" head={['Examen', 'Autorité organisatrice', 'Session', 'Déclarations', 'État', '']}>
+          <Table label="Examens nationaux" head={[t('assess.kind.exam'), 'Autorité organisatrice', t('common.session'), 'Déclarations', t('common.state'), '']}>
             {data.exams.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.authority}</td><td>{item.session_label}</td><td>{item.declarations}</td>
-              <td><Badge tone={examStates[item.state][1]}>{examStates[item.state][0]}</Badge></td>
+              <td><Badge tone={examStates[item.state][1]}>{t(examStates[item.state][0])}</Badge></td>
               <td>{data.rights.manage && item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ examId: item.id }} submit="Publier" />}
                 {data.rights.manage && item.state === 'published' && <ActionForm inline action={api + 'archive'} back={back} hidden={{ examId: item.id }} submit="Archiver" />}</td></tr>)}
           </Table>
@@ -51,11 +55,11 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
         {data.rights.manage && (
           <Editor summary="Nouvelle information">
             <ActionForm action={api + 'exams'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer le brouillon">
-              <label>Intitulé<input name="title" required maxLength={200} /></label>
+              <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label>Autorité organisatrice<input name="authority" required maxLength={200} /></label>
-              <label>Session<input name="sessionLabel" required maxLength={120} /></label>
+              <label>{t('common.session')}<input name="sessionLabel" required maxLength={120} /></label>
               <label>Lien officiel (https)<input type="url" name="officialUrl" maxLength={2000} /></label>
-              <label className="studio-wide">Information<textarea name="description" required rows={4} maxLength={6000} /></label>
+              <label className="studio-wide">{t('common.information')}<textarea name="description" required rows={4} maxLength={6000} /></label>
             </ActionForm>
           </Editor>
         )}
@@ -73,10 +77,10 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
               <form method="post" action={api + 'verify'} encType="multipart/form-data" className="studio-form">
                 <Hidden values={{ return: back, evidenceId: item.id }} />
                 <label>Étape<select name="step">{item.state === 'deposited' && <option value="in_review">Engager la vérification</option>}<option value="verified">Authenticité confirmée</option><option value="rejected">Rejeter (non authentique ou illisible)</option></select></label>
-                <label>Méthode<select name="method">{Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>{t('common.method')}<select name="method">{Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label className="studio-wide">Constat<textarea name="note" required maxLength={2000} /></label>
                 <label className="studio-wide">Preuve de vérification (facultatif)<input type="file" name="proof" accept=".pdf,.png,.jpg,.jpeg" /></label>
-                <div className="studio-wide"><button className="action" type="submit">Enregistrer</button></div>
+                <div className="studio-wide"><button className="action" type="submit">{t('common.save')}</button></div>
               </form>
             )}
           </section>

@@ -4,16 +4,17 @@ import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../../administr
 import { learner } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Dossier d’enseignant' };
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/tea/';
 const back = '/enseignement/carriere';
-const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info' | 'danger']> = {
-  draft: ['Brouillon', 'warn'], submitted: ['Déposée', 'info'], review: ['En expertise', 'info'], decided: ['Décidée', 'ok'], withdrawn: ['Retirée', 'muted'],
+const states: Record<string, [Key, 'ok' | 'warn' | 'muted' | 'info' | 'danger']> = {
+  draft: ['state.draft', 'warn'], submitted: ['state.filed_f', 'info'], review: ['state.under_expertise', 'info'], decided: ['state.decided_f', 'ok'], withdrawn: ['state.withdrawn_f', 'muted'],
 };
-const contractStates: Record<string, string> = { draft: 'À signer', signed: 'Signé', suspended: 'Suspendu', ended: 'Terminé' };
+const contractStates: Record<string, Key> = { draft: 'state.to_sign', signed: 'state.signed_m', suspended: 'state.suspended_m', ended: 'state.ended_m' };
 
 export default async function Carriere({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const { moment, t } = await speak();
@@ -23,14 +24,14 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
   const profile = data.profile as Record<string, string | null> | null;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <a href="/enseignement">Studio enseignant</a> › <span aria-current="page">Dossier d’enseignant</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href="/enseignement">Studio enseignant</a> › <span aria-current="page">Dossier d’enseignant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Dossier d’enseignant</h1>
         <p>Profil, appels à candidatures, candidature (syllabus, proposition pédagogique, diplôme, CV), contrats, affectations et obligations.
           Vos cours et vos étudiants sont dans le <a href="/enseignement">studio enseignant</a>.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Mon profil enseignant" id="profil">
         <ActionForm action={api + 'profile'} back={back} submit="Enregistrer le profil">
-          <label>Titre<input name="title" maxLength={120} defaultValue={profile?.title ?? ''} placeholder="ex. Docteur, Maître de conférences" /></label>
+          <label>{t('common.title')}<input name="title" maxLength={120} defaultValue={profile?.title ?? ''} placeholder="ex. Docteur, Maître de conférences" /></label>
           <label>Discipline<input name="discipline" required maxLength={200} defaultValue={profile?.discipline ?? ''} /></label>
           <label className="studio-wide">Parcours<textarea name="biography" maxLength={4000} defaultValue={profile?.biography ?? ''} /></label>
           <label className="studio-wide">Publications<textarea name="publications" maxLength={8000} defaultValue={profile?.publications ?? ''} /></label>
@@ -57,9 +58,9 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
         )}
       </Panel>
       <Panel title="Mes candidatures" id="candidatures">
-        {data.applications.length === 0 ? <p>Aucune candidature.</p> : data.applications.map(item => (
+        {data.applications.length === 0 ? <p>{t('empty.no_application')}</p> : data.applications.map(item => (
           <section key={item.id} className="studio-panel">
-            <h3>{item.course_title} <Badge tone={states[item.state][1]}>{states[item.state][0]}</Badge>
+            <h3>{item.course_title} <Badge tone={states[item.state][1]}>{t(states[item.state][0])}</Badge>
               {item.decision && <Badge tone={item.decision === 'accepted' ? 'ok' : 'danger'}>{item.decision === 'accepted' ? 'Retenue' : 'Non retenue'}</Badge>}</h3>
             <p className="muted">{item.opening_title ?? 'Candidature spontanée'} · {item.scope_label}{item.decision_reason ? ' · ' + item.decision_reason : ''}</p>
             {item.state === 'draft' && <>
@@ -70,7 +71,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
               </ActionForm>
               <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                 <Hidden values={{ return: back, applicationId: item.id }} />
-                <select name="kind" aria-label="Pièce"><option value="diploma">Diplôme</option><option value="cv">CV</option><option value="reference">Référence</option><option value="publication">Publication</option></select>
+                <select name="kind" aria-label="Pièce"><option value="diploma">{t('doc.diploma')}</option><option value="cv">CV</option><option value="reference">{t('common.reference')}</option><option value="publication">{t('common.publication')}</option></select>
                 <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label="Fichier" />
                 <button className="secondary" type="submit">Déposer la pièce</button>
               </form>
@@ -83,11 +84,11 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
         ))}
       </Panel>
       <Panel title="Mes contrats" id="contrats">
-        {data.contracts.length === 0 ? <p>Aucun contrat.</p> : (
-          <Table label="Contrats" head={['Établissement', 'Fonction', 'Période', 'Heures', 'Rémunération', 'État', '']}>
+        {data.contracts.length === 0 ? <p>{t('empty.no_contract')}</p> : (
+          <Table label="Contrats" head={[t('scope.level.institution'), t('common.office'), t('common.period'), 'Heures', 'Rémunération', t('common.state'), '']}>
             {data.contracts.map(item => <tr key={item.id}><td>{item.scope_label}</td><td>{functionLabels[item.function]}</td><td>{item.starts_on} → {item.ends_on}</td>
               <td>{Number(item.hours)}</td><td>{(Number(item.hours) * Number(item.hourly_rate)).toFixed(2)} {item.currency}</td>
-              <td>{contractStates[item.state]}{item.state === 'draft' && <p className="muted">Vous : {item.teacher_signed_at ? 'signé' : 'à signer'} · établissement : {item.institution_signed_at ? 'signé' : 'en attente'}</p>}</td>
+              <td>{t(contractStates[item.state])}{item.state === 'draft' && <p className="muted">Vous : {item.teacher_signed_at ? 'signé' : 'à signer'} · établissement : {item.institution_signed_at ? 'signé' : 'en attente'}</p>}</td>
               <td>{item.state === 'draft' && !item.teacher_signed_at && <ActionForm inline action={api + 'my-sign'} back={back} hidden={{ contractId: item.id }} submit="Signer le contrat" />}</td></tr>)}
           </Table>
         )}

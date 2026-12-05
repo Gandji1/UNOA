@@ -2,11 +2,16 @@ import type { Metadata } from 'next';
 import { iamSettings } from '@/lib/iam/settings';
 import { publicCompanies } from '@/lib/companies/store';
 import { currentSite } from '@/lib/site/store';
+import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Entreprises partenaires' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.companies') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function Entreprises() {
+  const { t } = await speak();
   const site = await currentSite();
   const settings = iamSettings();
   const companies = settings ? await publicCompanies(settings, site?.scope_id ?? null).catch(() => []) : [];
@@ -14,7 +19,7 @@ export default async function Entreprises() {
     <main id="contenu" className="page">
       <section className="panel">
         <div className="panel-top">
-          <div><h1>Entreprises partenaires</h1>
+          <div><h1>{t('nav.companies')}</h1>
             <p className="muted">Entreprises vérifiées par l’établissement, qui accueillent des stagiaires.</p></div>
           <a className="secondary" href="/entreprises/inscription">Inscrire mon entreprise</a>
         </div>

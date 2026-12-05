@@ -6,8 +6,9 @@ import { roomView } from '@/lib/live/room';
 import { ActionForm, Badge, Editor, Panel } from '../../../../administration/forms';
 import { learner, refusedAs } from '../../../session';
 import { RoomLive } from './live';
+import { roomKeys } from '@/lib/i18n/screens';
 import { Notice } from '@/lib/i18n/ui';
-import { speak } from '@/lib/i18n/locale';
+import { dictate, speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Salle de conférence' };
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export default async function Salle({ params, searchParams }: Props) {
   const ended = !!session.ended_at;
   return (
     <main id="contenu" className="studio room">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{session.title}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">Conférence · {offering.title}</p>
@@ -59,7 +60,7 @@ export default async function Salle({ params, searchParams }: Props) {
         </section>
       )}
 
-      <RoomLive sessionId={session.id} offeringId={offering.id} initial={data} back={back} />
+      <RoomLive sessionId={session.id} offeringId={offering.id} initial={data} back={back} said={await dictate(roomKeys)} />
 
       {ended && (
         <Panel title="Après la séance" id="apres">

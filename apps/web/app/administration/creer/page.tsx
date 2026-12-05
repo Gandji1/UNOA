@@ -11,8 +11,12 @@ import { allowedCreations } from '@/lib/iam/navigation';
 import { HandoffPanel } from '../handoff';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Créer' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('common.create') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -33,15 +37,15 @@ function ParentPicker({ kind, items, chosen, label }: { kind: string; items: { i
 }
 
 // What logically follows each creation in the hierarchy.
-const nextSteps: Record<string, [string, string][]> = {
-  pays: [['Nommer l’administrateur de ce pays', '?quoi=responsable'], ['Créer un autre pays', '?quoi=pays']],
-  etablissement: [['Nommer l’administrateur de cet établissement', '?quoi=responsable'], ['Créer un campus', '?quoi=campus']],
-  campus: [['Nommer un responsable', '?quoi=responsable']],
-  faculte: [['Créer un département dans cette faculté', '?quoi=departement'], ['Nommer le doyen', '?quoi=responsable']],
-  departement: [['Nommer le chef de département', '?quoi=responsable'], ['Créer une filière', '?quoi=filiere']],
-  filiere: [['Créer une formation', '?quoi=formation'], ['Créer une spécialité', '?quoi=filiere']],
-  formation: [['Créer les matières', '?quoi=matiere'], ['Compléter la maquette (semestres, UE, crédits)', '/administration/catalogue']],
-  matiere: [['Rédiger le cours en ligne', '/administration/cours'], ['Nommer un enseignant', '?quoi=responsable']],
+const nextSteps: Record<string, [Key, string][]> = {
+  pays: [['creer.appoint_country_admin', '?quoi=responsable'], ['creer.another_country', '?quoi=pays']],
+  etablissement: [['creer.appoint_institution_admin', '?quoi=responsable'], ['creer.campus', '?quoi=campus']],
+  campus: [['creer.appoint_lead', '?quoi=responsable']],
+  faculte: [['creer.department', '?quoi=departement'], ['creer.appoint_dean', '?quoi=responsable']],
+  departement: [['creer.appoint_head', '?quoi=responsable'], ['creer.stream', '?quoi=filiere']],
+  filiere: [['creer.program', '?quoi=formation'], ['creer.specialty', '?quoi=filiere']],
+  formation: [['creer.subjects', '?quoi=matiere'], ['creer.curriculum', '/administration/catalogue']],
+  matiere: [['creer.write_course', '/administration/cours'], ['creer.appoint_teacher', '?quoi=responsable']],
   responsable: [],
 };
 
@@ -61,7 +65,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
     const allowed = new Set((await allowedCreations(actor)).map(item => item.kind));
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <span aria-current="page">Créer</span></nav>
+        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">{t('common.create')}</span></nav>
         <section className="studio-heading"><p className="eyebrow">Assistants</p><h1>Que voulez-vous créer ?</h1>
           <p>Vous ne voyez que ce que votre fonction vous permet de créer.</p></section>
         {notice}
@@ -88,14 +92,14 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
   let body: ReactNode = null;
 
   if ('types' in data) {
-    const labels: Record<string, string> = { pays: 'Dans', etablissement: 'Pays', campus: 'Établissement', faculte: 'Établissement', departement: 'Faculté' };
+    const labels: Record<string, string> = { pays: 'Dans', etablissement: t('scope.level.territory'), campus: t('scope.level.institution'), faculte: t('scope.level.institution'), departement: 'Faculté' };
     body = data.parents.length === 0 ? empty('Aucun emplacement où vous pouvez créer cet élément. Créez d’abord le niveau précédent ou demandez le rôle adapté.') : <>
       <ParentPicker kind={kind} items={data.parents} chosen={data.chosen?.id} label={labels[kind]} />
       {data.chosen && (data.types.length === 0 ? empty('Aucun type n’est prévu à cet endroit. Le super-administrateur crée les types usuels depuis la page « Créer ».') : (
         ['pays', 'etablissement', 'campus'].includes(kind) ? (
           <ActionForm action="/api/v1/territories/scopes" back={back} hidden={{ scopeId: data.chosen.id, parentId: data.chosen.id }} submit={meta.title}>
-            <label>Type<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
-            <label className="studio-wide">Nom<input name="label" required maxLength={200} /></label>
+            <label>{t('common.type')}<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
+            <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} /></label>
             <label>Fuseau horaire<input name="timeZone" defaultValue="Africa/Porto-Novo" maxLength={60} /></label>
             <label>Monnaie (code ISO)<input name="currency" defaultValue="XOF" maxLength={3} pattern="[A-Z]{3}" /></label>
             <label>Langue et format<input name="locale" defaultValue="fr-BJ" maxLength={20} /></label>
@@ -103,8 +107,8 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
         ) : (
           <ActionForm action="/api/v1/org/units" back={back} hidden={{ parentId: data.chosen.id, public: 'true' }} submit={meta.title}
             >
-            <label>Type<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
-            <label className="studio-wide">Nom<input name="label" required maxLength={200} placeholder={kind === 'faculte' ? 'ex. Faculté des sciences et techniques' : 'ex. Département d’informatique'} /></label>
+            <label>{t('common.type')}<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
+            <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder={kind === 'faculte' ? 'ex. Faculté des sciences et techniques' : 'ex. Département d’informatique'} /></label>
             {code('Unique dans l’établissement.')}
             <label className="studio-wide">Mission (facultatif)<textarea name="mission" maxLength={2000} /></label>
           </ActionForm>
@@ -124,22 +128,22 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       <ParentPicker kind={kind} items={data.owners} chosen={data.chosen?.id} label="Rattaché à" />
       {data.chosen && kind === 'filiere' && (data.fieldTypes.length === 0 ? empty('Aucun type de filière déclaré : le super-administrateur crée les types usuels depuis la page « Créer ».') : (
         <ActionForm action="/api/v1/catalog/fields" back={back} hidden={{ scopeId: data.chosen.id }} submit="Créer">
-          <label>Type<select name="typeCode">{data.fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}{type.root_allowed ? '' : ' (dans ' + type.parents.join(', ') + ')'}</option>)}</select></label>
+          <label>{t('common.type')}<select name="typeCode">{data.fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}{type.root_allowed ? '' : ' (dans ' + type.parents.join(', ') + ')'}</option>)}</select></label>
           <label>Au sein de (pour une spécialité)<select name="parentId"><option value="">—</option>{data.fields.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="studio-wide">Nom<input name="label" required maxLength={200} placeholder="ex. Informatique" /></label>
+          <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder="ex. Informatique" /></label>
           {code('Unique dans l’établissement.')}
         </ActionForm>
       ))}
       {data.chosen && kind === 'formation' && (data.programKinds.length === 0 ? empty('Aucune nature de formation déclarée : le super-administrateur crée les types usuels.') : (
         <ActionForm action="/api/v1/catalog/programs" back={back} hidden={{ scopeId: data.chosen.id, languages: 'fr' }} submit="Créer la formation"
           confirm="La maquette (semestres, unités d’enseignement, crédits) se complète ensuite dans « Filières et formations » ; la publication revient à une autre personne.">
-          <label>Nature<select name="kindCode">{data.programKinds.map(item => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+          <label>{t('common.nature')}<select name="kindCode">{data.programKinds.map(item => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
           <label>Filière ou spécialité<select name="fieldId"><option value="">—</option>{data.fields.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="studio-wide">Intitulé<input name="title" required maxLength={200} placeholder="ex. Licence d’informatique" /></label>
+          <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} placeholder="ex. Licence d’informatique" /></label>
           {code('ex. L-INFO')}
-          <label>Organisation<input name="organisation" required maxLength={120} defaultValue="Semestrielle" /></label>
-          <label>Durée<input name="duration" required maxLength={120} defaultValue="6 semestres" /></label>
-          <label>Modalité<input name="deliveryMode" required maxLength={120} defaultValue="À distance" /></label>
+          <label>{t('common.organisation')}<input name="organisation" required maxLength={120} defaultValue="Semestrielle" /></label>
+          <label>{t('common.duration')}<input name="duration" required maxLength={120} defaultValue="6 semestres" /></label>
+          <label>{t('common.modality')}<input name="deliveryMode" required maxLength={120} defaultValue="À distance" /></label>
           <label>Unité de crédits<input name="creditUnit" required maxLength={60} defaultValue="crédits ECTS" /></label>
           <label>Crédits attendus<input name="expectedCredits" type="number" min={1} defaultValue={180} /></label>
         </ActionForm>
@@ -147,7 +151,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       {data.chosen && kind === 'matiere' && (
         <ActionForm action="/api/v1/catalog/courses" back={back} hidden={{ scopeId: data.chosen.id }} submit="Créer la matière"
           confirm="Elle se rattache ensuite à une unité d’enseignement de la maquette ; son contenu en ligne se rédige dans « Cours en ligne ».">
-          <label className="studio-wide">Intitulé<input name="title" required maxLength={200} placeholder="ex. Algorithmique" /></label>
+          <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} placeholder="ex. Algorithmique" /></label>
           {code('ex. ALGO1')}
         </ActionForm>
       )}
@@ -158,8 +162,8 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       {data.chosen && (data.roles.length === 0 ? empty('Aucun rôle que vous pouvez attribuer à cet endroit.') : (
         <form method="post" action="/api/v1/iam/invitations" className="studio-form">
           <Hidden values={{ scopeId: data.chosen.id, includeDescendants: 'true', validDays: '7', reason: 'Nomination depuis l’assistant' }} />
-          <label className="studio-wide">Rôle<select name="role">{data.roles.map(role => <option key={role.code} value={role.code}>{role.label ?? role.code}</option>)}</select></label>
-          <label>Nom complet<input name="displayName" required maxLength={200} /></label>
+          <label className="studio-wide">{t('common.role')}<select name="role">{data.roles.map(role => <option key={role.code} value={role.code}>{role.label ?? role.code}</option>)}</select></label>
+          <label>{t('common.full_name')}<input name="displayName" required maxLength={200} /></label>
           <label>Courriel (facultatif)<input name="email" type="email" maxLength={254} /></label>
           <p className="studio-wide studio-help">Un lien personnel est créé : transmettez-le à la personne, qui choisit son identifiant et son mot de passe.</p>
           <div className="studio-wide"><button className="action" type="submit">Créer l’invitation</button></div>
@@ -170,12 +174,12 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
 
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={path}>Créer</a> › <span aria-current="page">{meta.title}</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('common.create')}</a> › <span aria-current="page">{meta.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Assistant · {meta.who}</p><h1>{meta.title}</h1><p>{meta.help}</p></section>
       {notice}
       {field(search.message) === 'saved' && nextSteps[kind].length > 0 && (
         <section className="studio-panel" aria-labelledby="suite"><h2 id="suite">C’est fait. Étape suivante</h2>
-          <p className="studio-actions">{nextSteps[kind].map(([label, href]) => <a key={label} className="action" href={href.startsWith('?') ? path + href : href}>{label}</a>)}</p></section>
+          <p className="studio-actions">{nextSteps[kind].map(([label, href]) => <a key={label} className="action" href={href.startsWith('?') ? path + href : href}>{t(label)}</a>)}</p></section>
       )}
       {field(search.message) === 'saved' && <HandoffPanel items={(await handoffs(settings, actor)).slice(0, 3)} tasks={[]} />}
       {body}

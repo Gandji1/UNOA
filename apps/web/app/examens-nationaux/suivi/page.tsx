@@ -5,14 +5,15 @@ import { ActionForm, Badge, Editor, Hidden, Panel } from '../../administration/f
 import { learner } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Mon suivi des examens nationaux' };
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/exn/';
 const back = '/examens-nationaux/suivi';
-const eventLabels: Record<string, string> = { declared: 'Participation déclarée', withdrawn: 'Déclaration retirée', evidence_deposited: 'Document déposé',
-  evidence_in_review: 'Vérification engagée', evidence_verified: 'Document vérifié', evidence_rejected: 'Document rejeté' };
+const eventLabels: Record<string, Key> = { declared: 'exn.event.declared', withdrawn: 'exn.event.withdrawn', evidence_deposited: 'exn.event.filed',
+  evidence_in_review: 'exn.event.checking', evidence_verified: 'exn.event.verified', evidence_rejected: 'exn.event.rejected' };
 const tone = (state: string) => state === 'verified' ? 'ok' : state === 'rejected' ? 'danger' : 'warn';
 
 export default async function Suivi({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
@@ -23,7 +24,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
   const open = exams.filter(exam => !declarations.some(item => item.exam_id === exam.id && !item.withdrawn_at));
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Examens nationaux</span></nav>
+      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('nav.national_exams')}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Suivi documentaire</p><h1>Mes examens nationaux</h1>
         <p>Déclaration volontaire, dépôt de la copie officielle (relevé ou diplôme délivré par l’autorité) et état de sa vérification.
           Sans document vérifié, aucun résultat n’est présumé.</p></section>
@@ -31,7 +32,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
       {open.length > 0 && (
         <Panel title="Déclarer une participation" id="declarer">
           <ActionForm action={api + 'declare'} back={back} submit="Déclarer ma participation">
-            <label>Examen<select name="examId">{open.map(item => <option key={item.id} value={item.id}>{item.title} — {item.session_label} ({item.authority})</option>)}</select></label>
+            <label>{t('assess.kind.exam')}<select name="examId">{open.map(item => <option key={item.id} value={item.id}>{item.title} — {item.session_label} ({item.authority})</option>)}</select></label>
             <label>Numéro de candidat (facultatif)<input name="candidateNumber" maxLength={60} /></label>
             <label className="studio-wide">Précisions (facultatif)<textarea name="statement" maxLength={2000} /></label>
           </ActionForm>
@@ -48,7 +49,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
           {!item.withdrawn_at && <>
             <form method="post" action={api + 'evidence'} encType="multipart/form-data" className="studio-form">
               <Hidden values={{ return: back, participationId: item.id }} />
-              <label>Type de pièce<select name="kind"><option value="result">Relevé ou attestation de résultat</option><option value="diploma">Diplôme</option></select></label>
+              <label>Type de pièce<select name="kind"><option value="result">Relevé ou attestation de résultat</option><option value="diploma">{t('doc.diploma')}</option></select></label>
               <label>Autorité émettrice<input name="issuingAuthority" required maxLength={200} defaultValue={item.authority} /></label>
               <label>Référence du document<input name="documentReference" maxLength={120} /></label>
               <label>Mention portée sur le document<input name="statedOutcome" maxLength={200} /></label>
@@ -58,7 +59,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
             <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ participationId: item.id }} submit="Retirer ma déclaration" />
           </>}
           <Editor summary="Historique">
-            <ul>{item.history.map((entry, index) => <li key={index}>{moment(entry.at)} — {eventLabels[entry.kind] ?? entry.kind}{entry.detail ? ` (${entry.detail})` : ''}</li>)}</ul>
+            <ul>{item.history.map((entry, index) => <li key={index}>{moment(entry.at)} — {t(eventLabels[entry.kind]) ?? entry.kind}{entry.detail ? ` (${entry.detail})` : ''}</li>)}</ul>
           </Editor>
         </Panel>
       ))}

@@ -68,7 +68,7 @@ export default async function Candidature({ params, searchParams }: {
 
       <Panel title="Pièces justificatives" id="pieces">
         {round.documents.length === 0 ? <p>Aucune pièce demandée.</p> : (
-          <Table label="Pièces" head={['Pièce', 'Format', 'Dépôt', 'Contrôle', editable ? 'Déposer' : '']}>
+          <Table label="Pièces" head={[t('common.piece'), 'Format', 'Dépôt', 'Contrôle', editable ? t('act.deposit') : '']}>
             {round.documents.map(rule => {
               const doc = view.documents.find(item => item.document_key === rule.key);
               return (
@@ -82,7 +82,7 @@ export default async function Candidature({ params, searchParams }: {
                       <Hidden values={{ return: back, key: rule.key }} />
                       <input type="file" name="file" required aria-label={'Fichier : ' + rule.label}
                         accept={rule.formats.map(format => '.' + format).join(',')} />
-                      <button className="secondary" type="submit">Déposer</button>
+                      <button className="secondary" type="submit">{t('act.deposit')}</button>
                     </form>
                   )}</td>
                 </tr>

@@ -3,16 +3,19 @@ import { credentialView, stateLabels } from '@/lib/credentials/store';
 import { learner, refusedAs } from '../../apprendre/session';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Document' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('common.document') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function Voir({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const { moment } = await speak();
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const { id } = await searchParams;
   const view = id ? await credentialView(settings, actor, id, settings.origin.origin).catch(refusedAs(null)) : null;
   if (!view) {
-    return <main id="contenu" className="page"><section className="account-panel"><h1>Document</h1><p role="alert">Document introuvable, non délivré ou réservé.</p></section></main>;
+    return <main id="contenu" className="page"><section className="account-panel"><h1>{t('common.document')}</h1><p role="alert">Document introuvable, non délivré ou réservé.</p></section></main>;
   }
   return (
     <main id="contenu" className="page">

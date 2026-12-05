@@ -7,19 +7,20 @@ import { readableTerritories, scopeTypeCatalogue, territoryDetails } from '@/lib
 import { Problem } from '@/lib/shared/validation';
 import { AttachmentClosure, AttachmentEditor, ChildEditor, isEstablishment, kindLabels, LabelEditor, natureLabels, TerritoryEditor, TypeEditor } from './components';
 import { speak } from '@/lib/i18n/locale';
+import type { Key } from '@unoa/domain/i18n';
 
 export const metadata: Metadata = { title: 'Pays et établissements' };
 export const dynamic = 'force-dynamic';
 
 const path = '/administration/territoires';
-const formErrors: Record<string, string> = {
-  '400': 'Vérifiez les champs saisis : fuseau IANA, monnaie, langue et format régional.',
-  '403': 'Cette action dépasse vos habilitations.',
-  '404': 'Le périmètre demandé est introuvable.',
-  '409': 'Cet enregistrement existe déjà ou a changé depuis son affichage.',
-  '413': 'La demande dépasse la taille autorisée.',
-  '422': 'La hiérarchie, la période de présence ou la nature du périmètre refuse cette valeur.',
-  '503': 'Le registre territorial est temporairement indisponible.',
+const formErrors: Record<string, Key> = {
+  '400': 'territory.check_fields',
+  '403': 'common.action_denied',
+  '404': 'territory.not_found',
+  '409': 'territory.conflict',
+  '413': 'error.413',
+  '422': 'territory.refused',
+  '503': 'territory.unavailable',
 };
 
 type Search = Record<string, string | string[] | undefined>;
@@ -28,7 +29,7 @@ const isScope = (value: string) => scopeIdFormat.test(value);
 const studioUrl = (fields: Record<string, string>) => path + '?' + new URLSearchParams(fields).toString();
 
 export default async function Territoires({ searchParams }: { searchParams: Promise<Search> }) {
-  const { moment } = await speak();
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const token = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -42,12 +43,12 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
   const options = scopes.slice(0, 50);
   const selected = stringField(search.scope);
   const selectedId = isScope(selected) ? selected : options[0]?.id;
-  const message = formErrors[stringField(search.error)];
+  const message = t(formErrors[stringField(search.error)]);
 
   if (!selectedId) {
     return (
       <main id="contenu">
-        <a href="/espace">Mon espace</a>
+        <a href="/espace">{t('nav.my_space')}</a>
         <section className="account-panel">
           <h1>Pays et établissements</h1>
           <p>{scopeAfter ? 'Aucun autre périmètre à afficher.' : 'Aucun périmètre territoriale ne vous est attribuée.'}</p>
@@ -67,7 +68,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
       <main id="contenu">
         <section className="account-panel">
           <h1>Pays et établissements</h1>
-          <p>Ce périmètre est inaccessible.</p>
+          <p>{t('common.scope_unreachable')}</p>
           <p><a href={path}>Choisir un périmètre autorisé</a></p>
         </section>
       </main>
@@ -82,43 +83,43 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
 
   return (
     <main id="contenu" className="studio">
-      <a href="/espace">Mon espace</a>
+      <a href="/espace">{t('nav.my_space')}</a>
       <section className="studio-heading">
         <h1>Pays et établissements</h1>
         <p>Déclarez les types, la hiérarchie, les règles régionales et les rattachements des établissements.</p>
       </section>
 
       {message && <p className="studio-notice" role="alert">{message}</p>}
-      {!message && search.message === 'saved' && <p className="studio-notice" role="status">Modification enregistrée.</p>}
+      {!message && search.message === 'saved' && <p className="studio-notice" role="status">{t('common.saved_change')}</p>}
 
       <section className="studio-panel" aria-label="Choix du périmètre">
         <form method="get" className="studio-form studio-filters">
-          <label>Périmètre<select name="scope" defaultValue={scope.id}>
+          <label>{t('common.scope')}<select name="scope" defaultValue={scope.id}>
             {choices.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select></label>
-          <button type="submit" className="action">Consulter</button>
+          <button type="submit" className="action">{t('common.view')}</button>
         </form>
         <div className="studio-links">
-          {scopes.length > 50 && <a href={studioUrl({ scopeAfter: options[49].id })}>Périmètres suivantes</a>}
-          {scopeAfter && <a href={path}>Premières périmètres</a>}
+          {scopes.length > 50 && <a href={studioUrl({ scopeAfter: options[49].id })}>Périmètres suivants</a>}
+          {scopeAfter && <a href={path}>Premiers périmètres</a>}
         </div>
       </section>
 
       <section className="studio-panel" aria-labelledby="identite-title">
         <h2 id="identite-title">{scope.label}</h2>
         <dl className="studio-resolution">
-          <div><dt>Type</dt><dd>{scope.type_label}</dd></div>
-          <div><dt>Nature</dt><dd>{natureLabels[scope.nature]}</dd></div>
+          <div><dt>{t('common.type')}</dt><dd>{scope.type_label}</dd></div>
+          <div><dt>{t('common.nature')}</dt><dd>{t(natureLabels[scope.nature])}</dd></div>
           <div><dt>Périmètre mère</dt><dd>{scope.parent_label ?? 'Racine de la plateforme'}</dd></div>
-          <div><dt>Fuseau</dt><dd>{scope.time_zone ?? 'Non renseigné'}</dd></div>
-          <div><dt>Monnaie</dt><dd>{scope.currency ?? 'Non renseignée'}</dd></div>
+          <div><dt>{t('common.time_zone_short')}</dt><dd>{scope.time_zone ?? 'Non renseigné'}</dd></div>
+          <div><dt>{t('common.currency')}</dt><dd>{scope.currency ?? 'Non renseignée'}</dd></div>
           <div><dt>Format régional</dt><dd>{scope.locale ?? 'Non renseigné'}</dd></div>
-          <div><dt>Présence</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
+          <div><dt>{t('attendance.one')}</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
         </dl>
         {isEstablishment(scope) && (
           <dl className="studio-resolution">
             <div><dt>Identité légale</dt><dd>{scope.legal_name ?? 'Non publiée'}</dd></div>
-            <div><dt>Contacts</dt><dd>{scope.contact ?? 'Non publiés'}</dd></div>
+            <div><dt>{t('common.contacts')}</dt><dd>{scope.contact ?? 'Non publiés'}</dd></div>
           </dl>
         )}
       </section>
@@ -128,7 +129,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
         {labels.length === 0 ? <p>Aucune traduction enregistrée. Le libellé de travail reste affiché.</p> : (
           <div className="studio-table" role="region" aria-label="Désignations traduites" tabIndex={0}>
             <table>
-              <thead><tr><th>Langue</th><th>Désignation</th><th>Mise à jour</th></tr></thead>
+              <thead><tr><th>{t('common.language')}</th><th>Désignation</th><th>Mise à jour</th></tr></thead>
               <tbody>{labels.map(item => (
                 <tr key={item.language}>
                   <td>{item.language}</td><td>{item.label}</td><td>{moment(item.updated_at)}</td>
@@ -145,11 +146,11 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
         {children.length === 0 ? <p>Aucune sous-périmètre visible.</p> : (
           <div className="studio-table" role="region" aria-label="Sous-périmètres" tabIndex={0}>
             <table>
-              <thead><tr><th>Périmètre</th><th>Nature</th><th>Fuseau</th><th>Monnaie</th><th>Présence</th></tr></thead>
+              <thead><tr><th>{t('common.scope')}</th><th>{t('common.nature')}</th><th>{t('common.time_zone_short')}</th><th>{t('common.currency')}</th><th>{t('attendance.one')}</th></tr></thead>
               <tbody>{children.map(child => (
                 <tr key={child.id}>
                   <td><a href={studioUrl({ scope: child.id })}>{child.label}</a></td>
-                  <td>{natureLabels[child.nature]}</td>
+                  <td>{t(natureLabels[child.nature])}</td>
                   <td>{child.time_zone ?? '—'}</td>
                   <td>{child.currency ?? '—'}</td>
                   <td>{moment(child.present_from)} → {moment(child.present_until)}</td>
@@ -159,7 +160,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           </div>
         )}
         <div className="studio-links">
-          {data.nextChild && <a href={studioUrl({ scope: scope.id, childAfter: data.nextChild })}>Sous-périmètres suivantes</a>}
+          {data.nextChild && <a href={studioUrl({ scope: scope.id, childAfter: data.nextChild })}>Sous-périmètres suivants</a>}
           {childAfter && <a href={studioUrl({ scope: scope.id })}>Premières sous-périmètres</a>}
         </div>
       </section>
@@ -170,7 +171,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           attachments.length === 0 ? <p>Cet établissement n’est rattaché à aucun territoire ni cadre réglementaire.</p> : (
             <div className="studio-table" role="region" aria-label="Rattachements de l’établissement" tabIndex={0}>
               <table>
-                <thead><tr><th>Périmètre visée</th><th>Nature</th><th>Période</th><th>Justification</th><th>Action</th></tr></thead>
+                <thead><tr><th>Périmètre visé</th><th>{t('common.nature')}</th><th>{t('common.period')}</th><th>{t('common.justification')}</th><th>{t('common.action')}</th></tr></thead>
                 <tbody>{attachments.map(item => (
                   <tr key={item.id}>
                     <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>
@@ -187,7 +188,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           hosted.length === 0 ? <p>Aucun établissement rattaché à ce périmètre.</p> : (
             <div className="studio-table" role="region" aria-label="Établissements rattachés" tabIndex={0}>
               <table>
-                <thead><tr><th>Établissement</th><th>Nature</th><th>Période</th><th>Justification</th></tr></thead>
+                <thead><tr><th>{t('scope.level.institution')}</th><th>{t('common.nature')}</th><th>{t('common.period')}</th><th>{t('common.justification')}</th></tr></thead>
                 <tbody>{hosted.map(item => (
                   <tr key={item.id}>
                     <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>

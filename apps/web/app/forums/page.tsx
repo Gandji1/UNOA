@@ -7,7 +7,10 @@ import { ActionForm, Badge } from '../administration/forms';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Forums emplois' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('nav.forums') };
+}
 export const dynamic = 'force-dynamic';
 
 const when = (value: Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
@@ -22,15 +25,15 @@ export default async function Forums({ searchParams }: { searchParams: Promise<{
   return (
     <main id="contenu" className="page">
       <section className="panel">
-        <h1>Forums emplois</h1>
+        <h1>{t('nav.forums')}</h1>
         <p className="muted">Rencontrez les entreprises partenaires sur leurs stands virtuels.</p>
         <Notice t={t} error={search.error} message={search.message} />
         {events.length === 0 ? <p>Aucun forum à venir.</p> : events.map(event => (
           <section key={event.id} className="studio-panel" aria-labelledby={'f-' + event.id}>
             <h2 id={'f-' + event.id}>{event.title}</h2>
-            <p className="muted">{when(event.starts_at)} → {when(event.ends_at)} · {event.online ? 'en ligne' : event.place}</p>
+            <p className="muted">{when(event.starts_at)} → {when(event.ends_at)} · {event.online ? t('mode.online') : event.place}</p>
             <p>{event.description}</p>
-            {actor && (event.registered ? <Badge tone="ok">Inscrit</Badge> : <ActionForm inline action="/api/v1/b2b/register-event" back="/forums" hidden={{ eventId: event.id }} submit="M’inscrire au forum" />)}
+            {actor && (event.registered ? <Badge tone="ok">{t('credit.enrolled')}</Badge> : <ActionForm inline action="/api/v1/b2b/register-event" back="/forums" hidden={{ eventId: event.id }} submit="M’inscrire au forum" />)}
             {!actor && <p><a href="/connexion">Connectez-vous</a> pour vous inscrire et laisser un message aux entreprises.</p>}
             {event.stands.length === 0 ? <p>Les stands seront annoncés prochainement.</p> : (
               <ul className="program-grid">{event.stands.map(stand => (
@@ -41,7 +44,7 @@ export default async function Forums({ searchParams }: { searchParams: Promise<{
                   {stand.meeting_url && <p><a href={stand.meeting_url} rel="noopener noreferrer">Rejoindre le stand</a></p>}
                   {actor && (stand.contacted ? <Badge tone="ok">Message envoyé</Badge> : (
                     <ActionForm action="/api/v1/b2b/contact" back="/forums" hidden={{ standId: stand.id }} submit="Laisser mes coordonnées">
-                      <label className="studio-wide">Message<input name="message" required maxLength={2000} /></label>
+                      <label className="studio-wide">{t('common.message')}<input name="message" required maxLength={2000} /></label>
                       <label className="studio-check studio-wide"><input type="checkbox" name="consent" required /> J’accepte de transmettre mon nom et mon message à cette entreprise</label>
                     </ActionForm>
                   ))}
