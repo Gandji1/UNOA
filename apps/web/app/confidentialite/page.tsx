@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
 import { SiteTextPage } from '../site-text';
+import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Confidentialité et données personnelles' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('priv.title') };
+}
 export const dynamic = 'force-dynamic';
 
-export default function Page() {
-  return <SiteTextPage field="privacy_notice" title="Confidentialité et données personnelles" />;
+export default async function Page() {
+  const { t } = await speak();
+  return <SiteTextPage field="privacy_notice" title={t('priv.title')} />;
 }

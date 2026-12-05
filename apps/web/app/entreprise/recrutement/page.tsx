@@ -19,12 +19,11 @@ const api = '/api/v1/car/';
 const path = '/entreprise/recrutement';
 const offerStates: Record<string, Key> = { draft: 'state.draft', review: 'offer.under_review', published: 'state.published_f', suspended: 'state.suspended_f', closed: 'state.closed_f' };
 const next: Record<string, [string, Key][]> = { submitted: [['shortlisted', 'hire.shortlist'], ['rejected', 'hire.reject']], shortlisted: [['rejected', 'hire.reject']], interview: [['offer', 'hire.make_offer'], ['rejected', 'hire.reject']] };
-const when = (value: string | Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 type Snapshot = { name?: string | null; profile?: { headline?: string | null; summary?: string | null } | null; skills?: { label: string; level: string; evidence: string }[];
   declared?: { label: string; level: string }[]; portfolio?: { title: string; kind: string; status: string }[]; retire?: boolean };
 
 export default async function Recrutement({ searchParams }: { searchParams: Promise<Search> }) {
-  const { t } = await speak();
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
@@ -38,7 +37,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
       return (
         <main id="contenu" className="studio">{crumbs(data.application.title)}
           <section className="studio-heading"><p className="eyebrow">{t('rec.application')}</p><h1>{snapshot.name ?? t('rec.withdrawn')}</h1>
-            <p>{data.application.title} · <Badge tone="info">{applicationStates[data.application.state]}</Badge> · reçue le {data.submitted_at && when(data.submitted_at)}</p></section>
+            <p>{data.application.title} · <Badge tone="info">{applicationStates[data.application.state]}</Badge> · reçue le {data.submitted_at && moment(data.submitted_at)}</p></section>
           {notice}
           <p className="muted">Consultation enregistrée et visible par le candidat. Instantané figé à l’envoi (empreinte {data.snapshot_sha256?.slice(0, 12)}…).</p>
           {snapshot.retire ? <p>{t('rec.withdrawn_help')}</p> : (
@@ -53,9 +52,9 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
             </Panel>
           )}
           <Panel title={t('rec.follow_up')} id="suivi">
-            <ul>{data.events.map((event, index) => <li key={index}>{applicationStates[event.state]} — {when(event.created_at)}{event.note ? ' · ' + event.note : ''}</li>)}</ul>
+            <ul>{data.events.map((event, index) => <li key={index}>{applicationStates[event.state]} — {moment(event.created_at)}{event.note ? ' · ' + event.note : ''}</li>)}</ul>
             {(next[data.application.state] ?? []).map(([state, label]) => <ActionForm key={state} inline action={api + 'application-status'} back={back} hidden={{ applicationId, state }} submit={label} />)}
-            {data.interviews.map(interview => <p key={interview.id}>Entretien le {when(interview.starts_at)} ({interview.duration_minutes} min) · {interview.state === 'proposed' ? t('rec.proposed') : interview.state === 'confirmed' ? t('rec.confirmed_by_applicant') : t('rec.cancelled')}
+            {data.interviews.map(interview => <p key={interview.id}>Entretien le {moment(interview.starts_at)} ({interview.duration_minutes} min) · {interview.state === 'proposed' ? t('rec.proposed') : interview.state === 'confirmed' ? t('rec.confirmed_by_applicant') : t('rec.cancelled')}
               {interview.state !== 'cancelled' && <ActionForm inline action={api + 'cancel-interview'} back={back} hidden={{ interviewId: interview.id }} submit={t('common.cancel')}><input name="reason" required placeholder={t('common.reason')} aria-label={t('common.reason')} /></ActionForm>}</p>)}
             {['shortlisted', 'interview'].includes(data.application.state) && (
               <Editor summary={t('rec.propose_interview')}>
@@ -119,7 +118,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
               {offer.moderation_note && <p className="muted">Observation : {offer.moderation_note}</p>}
               {offer.applications.length === 0 ? <p>{t('empty.no_application')}</p> : (
                 <Table label={t('rec.applications')} head={[t('role.candidate'), t('rec.received_on'), t('common.status')]}>
-                  {offer.applications.map(item => <tr key={item.id}><td>{item.name ? <a href={`${path}?application=${item.id}`}>{item.name}</a> : t('rec.withdrawn')}</td><td>{when(item.submitted_at)}</td><td>{applicationStates[item.state]}</td></tr>)}
+                  {offer.applications.map(item => <tr key={item.id}><td>{item.name ? <a href={`${path}?application=${item.id}`}>{item.name}</a> : t('rec.withdrawn')}</td><td>{moment(item.submitted_at)}</td><td>{applicationStates[item.state]}</td></tr>)}
                 </Table>
               )}
               {offer.state !== 'closed' && <ActionForm inline action={api + 'opportunity-close'} back={path} hidden={{ opportunityId: offer.id }} submit={t('rec.close_offer')} confirm={t('rec.close_warning')} />}

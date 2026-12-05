@@ -25,14 +25,15 @@ async function load(id: string) {
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { format, t } = await speak();
   const sheet = await load((await params).id);
-  return { title: sheet ? `${sheet.version.title}` : 'Formation' };
+  return { title: sheet ? `${sheet.version.title}` : t('pub.program') };
 }
 
 const kindLabels: Record<string, Key> = { internship: 'common.internship', thesis: 'common.thesis', defense: 'common.defense', project: 'common.project', other: 'common.other' };
 
 export default async function Formation({ params, searchParams }: Params) {
-  const { moment, t } = await speak();
+  const { format, moment, t } = await speak();
   const sheet = await load((await params).id);
   if (!sheet) notFound();
   const { program, version } = sheet;
@@ -51,27 +52,27 @@ export default async function Formation({ params, searchParams }: Params) {
           <p>{program.owner} · {program.institution}</p>
           <p className="badges">
             <span className={'badge badge-' + (program.regulatoryStatus === 'authorized' ? 'ok' : 'muted')}>{regulatoryLabels[program.regulatoryStatus]}</span>
-            <span className={'badge badge-' + (program.admissionOpen ? 'ok' : 'muted')}>{program.admissionOpen ? 'Candidatures ouvertes' : 'Candidatures fermées'}</span>
+            <span className={'badge badge-' + (program.admissionOpen ? 'ok' : 'muted')}>{program.admissionOpen ? t('pub.applications_open') : t('pub.applications_closed')}</span>
             <span className="badge badge-muted">Version {version.number}</span>
           </p>
         </div>
       </section>
-      {!program.degreeAwarding && <p className="card-note">Formation non diplômante : elle ne conduit pas à un diplôme national.</p>}
+      {!program.degreeAwarding && <p className="card-note">{t('pub.not_awarding')}</p>}
       {program.degreeAwarding && program.regulatoryStatus !== 'authorized' && program.regulatoryStatus !== 'conditional' &&
-        <p className="card-note">Aucune habilitation à délivrer le diplôme n’est vérifiée pour cette formation à ce jour.</p>}
+        <p className="card-note">{t('pub.no_authorisation')}</p>}
 
-      <section className="facts" aria-label="Caractéristiques">
+      <section className="facts" aria-label={t('pub.features')}>
         <div><span>{t('common.duration')}</span><strong>{version.duration}</strong></div>
         <div><span>{t('common.organisation')}</span><strong>{version.organisation}</strong></div>
         <div><span>{t('common.modality')}</span><strong>{version.deliveryMode}</strong></div>
-        <div><span>Crédits</span><strong>{version.expectedCredits ? `${Number(version.expectedCredits)} ${version.creditUnit}` : '—'}</strong></div>
+        <div><span>{t('pub.credits')}</span><strong>{version.expectedCredits ? `${Number(version.expectedCredits)} ${version.creditUnit}` : '—'}</strong></div>
         <div><span>{t('common.languages')}</span><strong>{version.languages.join(', ') || '—'}</strong></div>
-        <div><span>{t('common.zones')}</span><strong>{sheet.territories.join(', ') || 'Non restreintes'}</strong></div>
+        <div><span>{t('common.zones')}</span><strong>{sheet.territories.join(', ') || t('pub.not_restricted')}</strong></div>
       </section>
 
-      {version.objectives && <section><h2>Objectifs</h2><p>{version.objectives}</p></section>}
-      {version.admission && <section><h2>Admission</h2><p>{version.admission}</p></section>}
-      {sheet.rounds.length > 0 && <section aria-labelledby="campagnes"><h2 id="campagnes">Campagnes de candidature</h2>
+      {version.objectives && <section><h2>{t('pub.objectives')}</h2><p>{version.objectives}</p></section>}
+      {version.admission && <section><h2>{t('pub.admission')}</h2><p>{version.admission}</p></section>}
+      {sheet.rounds.length > 0 && <section aria-labelledby="campagnes"><h2 id="campagnes">{t('pub.campaigns')}</h2>
         <ul className="program-grid">{sheet.rounds.map(round => (
           <li key={round.round_id} className="program-card">
             <h3>{round.label}</h3>
@@ -81,20 +82,20 @@ export default async function Formation({ params, searchParams }: Params) {
               <Hidden values={{ return: '/candidature' }} />
               <button className="action" type="submit">{t('act.apply')}</button>
             </form>
-            <p className="muted">Une session institutionnelle est requise : <a href="/connexion">se connecter</a>.</p>
+            <p className="muted">{t('pub.session_required')} <a href="/connexion">se connecter</a>.</p>
           </li>
         ))}</ul></section>}
-      {sheet.competencies.length > 0 && <section><h2>Compétences visées</h2>
+      {sheet.competencies.length > 0 && <section><h2>{t('pub.competences')}</h2>
         <ul>{sheet.competencies.map(item => <li key={item.code}>{item.label}</li>)}</ul></section>}
 
-      <section aria-labelledby="maquette"><h2 id="maquette">Maquette</h2>
+      <section aria-labelledby="maquette"><h2 id="maquette">{t('pub.curriculum')}</h2>
         {sheet.periods.map(period => (
           <article key={period.ordinal} className="period">
             <h3>{period.label}</h3>
             {period.groups.map(group => <p key={group.id} className="muted">Options « {group.label} » : {group.min} à {group.max} au choix</p>)}
             <div className="studio-table" role="region" aria-label={'UE ' + period.label} tabIndex={0}>
               <table>
-                <thead><tr><th scope="col">{t('common.code')}</th><th scope="col">UE</th><th scope="col">Crédits</th><th scope="col">Volumes</th><th scope="col">Cours</th><th scope="col">Prérequis</th></tr></thead>
+                <thead><tr><th scope="col">{t('common.code')}</th><th scope="col">UE</th><th scope="col">{t('pub.credits')}</th><th scope="col">{t('pub.volumes')}</th><th scope="col">{t('pub.course')}</th><th scope="col">{t('pub.prerequisites')}</th></tr></thead>
                 <tbody>{period.units.map(unit => (
                   <tr key={unit.id}>
                     <td>{unit.code}</td><td>{unit.title}{unit.groupId && <span className="badge badge-info">option</span>}</td>
@@ -110,13 +111,13 @@ export default async function Formation({ params, searchParams }: Params) {
         ))}
       </section>
 
-      {sheet.requirements.length > 0 && <section><h2>Stages, mémoires et soutenances</h2>
+      {sheet.requirements.length > 0 && <section><h2>{t('pub.requirements')}</h2>
         <ul>{sheet.requirements.map(item => <li key={item.label}>{t(kindLabels[item.kind])} : {item.label}{item.credits ? ` (${Number(item.credits)} ${version.creditUnit})` : ''}{item.mandatory ? '' : ' — facultatif'}</li>)}</ul></section>}
 
-      <section aria-labelledby="simulation"><h2 id="simulation">Simuler mon plan d’études</h2>
+      <section aria-labelledby="simulation"><h2 id="simulation">{t('pub.simulate')}</h2>
         <form method="get" className="filters">
           <input type="hidden" name="simuler" value="1" />
-          {electives.length === 0 ? <p>Toutes les UE sont obligatoires.</p> : electives.map(unit => (
+          {electives.length === 0 ? <p>{t('pub.all_compulsory')}</p> : electives.map(unit => (
             <label key={unit.id} className="compare"><input type="checkbox" name="choice" value={unit.id} defaultChecked={choices.includes(unit.id)} /> {unit.code} · {unit.title}</label>
           ))}
           <button className="action" type="submit">{t('act.simulate')}</button>
@@ -125,14 +126,14 @@ export default async function Formation({ params, searchParams }: Params) {
           <div role="status" className="card-note">
             <ul>{plan.periods.map(period => <li key={period.ordinal}>{period.label} : {period.credits} {version.creditUnit} ({period.units.join(', ')})</li>)}</ul>
             <p><strong>Total : {plan.total} {version.creditUnit}</strong></p>
-            {plan.issues.length === 0 ? <p>Ce plan respecte la maquette.</p> :
+            {plan.issues.length === 0 ? <p>{t('pub.plan_valid')}</p> :
               <ul>{plan.issues.map((issue, index) => <li key={index}>{issueMessages[issue.code]}{issue.subject ? ' : ' + issue.subject : ''}</li>)}</ul>}
           </div>
         )}
       </section>
-      {sheet.program.labels.length > 0 && <section><h2>Autres langues</h2>
+      {sheet.program.labels.length > 0 && <section><h2>{t('pub.other_languages')}</h2>
         <ul>{sheet.program.labels.map(label => <li key={label.language} lang={label.language}>{label.title}{label.summary ? ' — ' + label.summary : ''}</li>)}</ul></section>}
-      <p className="muted">Version publiée le {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(version.publishedAt))}.</p>
+      <p className="muted">Version publiée le {format.day(version.publishedAt, 'UTC')}.</p>
     </main>
   );
 }

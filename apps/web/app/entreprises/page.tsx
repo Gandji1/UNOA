@@ -20,17 +20,17 @@ export default async function Entreprises() {
       <section className="panel">
         <div className="panel-top">
           <div><h1>{t('nav.companies')}</h1>
-            <p className="muted">Entreprises vérifiées par l’établissement, qui accueillent des stagiaires.</p></div>
-          <a className="secondary" href="/entreprises/inscription">Inscrire mon entreprise</a>
+            <p className="muted">{t('pfirm.lead')}</p></div>
+          <a className="secondary" href="/entreprises/inscription">{t('firmme.register')}</a>
         </div>
-        {companies.length === 0 ? <p>Aucune entreprise partenaire n’est encore publiée.</p> : (
+        {companies.length === 0 ? <p>{t('pfirm.none')}</p> : (
           <ul className="program-grid">
             {companies.map(item => (
               <li key={item.id} className="program-card">
                 <h2>{item.name}</h2>
                 <p className="muted">{[item.sector, item.city].filter(Boolean).join(' · ')}</p>
                 {item.description && <p>{item.description.slice(0, 280)}</p>}
-                {item.website && <p><a href={item.website} rel="noopener noreferrer">Site de l’entreprise</a></p>}
+                {item.website && <p><a href={item.website} rel="noopener noreferrer">{t('pfirm.website')}</a></p>}
               </li>
             ))}
           </ul>

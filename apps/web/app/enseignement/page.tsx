@@ -8,7 +8,7 @@ import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await speak();
+  const { format, resolved, t } = await speak();
   return { title: t('teach.title') };
 }
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ const versionStates: Record<string, [Key, 'warn' | 'info']> = { draft: ['state.d
 const kindLabels: Record<string, Key> = { quiz: 'assess.kind.test', assignment: 'assess.kind.homework', exam: 'assess.kind.exam' };
 
 export default async function Enseignement({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
-  const { t } = await speak();
+  const { format, resolved, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await teacherDashboard(settings, actor);
@@ -48,7 +48,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
           <Table label={t('teach.papers_waiting')} head={[t('teach.assessment'), t('teach.cohort'), t('common.nature'), t('common.closing'), t('teach.papers'), '']}>
             {data.grading.map(item => (
               <tr key={item.assessment_id}><td>{item.title}</td><td>{item.offering}</td><td>{t(kindLabels[item.kind]) ?? item.kind}</td>
-                <td>{new Date(item.closes_at).toLocaleDateString('fr-FR')}</td><td><Badge tone="warn">{item.waiting}</Badge></td>
+                <td>{format.day(item.closes_at, resolved.timeZone)}</td><td><Badge tone="warn">{item.waiting}</Badge></td>
                 <td><a className="secondary" href={`/evaluations/gestion?offering=${item.offering_id}`}>{t('teach.mark')}</a></td></tr>
             ))}
           </Table>
@@ -134,7 +134,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
       </Panel>
 
       <p className="studio-help">Candidatures, contrats, affectations et profil : <a href="/enseignement/carriere">{t('teach.teacher_file')}</a>.
-        Médiathèque et rédaction : <a href="/administration/cours">{t('teach.course_studio')}</a>. Évaluations : <a href="/evaluations/gestion">{t('teach.assessments_management')}</a>.</p>
+        {t('teach.library_writing')}<a href="/administration/cours">{t('teach.course_studio')}</a>. {t('teach.assessments_link')}<a href="/evaluations/gestion">{t('teach.assessments_management')}</a>.</p>
     </main>
   );
 }

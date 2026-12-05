@@ -17,10 +17,9 @@ const back = '/carriere';
 const resources: Record<string, Key> = { profile: 'car.resource.profile', application: 'car.resource.application', document: 'mode.document', cv: 'doc.cv' };
 const modes: Record<string, Key> = { onsite: 'mode.on_site', online: 'mode.online', phone: 'mode.phone' };
 const tones: Record<string, 'ok' | 'info' | 'muted' | 'warn'> = { certified: 'ok', validated: 'ok', assessed: 'info', taught: 'muted', declared: 'warn' };
-const when = (value: string | Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default async function Carriere({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
-  const { t } = await speak();
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await careerSpace(settings, actor);
@@ -94,7 +93,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       </Panel>
 
       <Panel title={t('car.my_cvs')} id="cv">
-        {data.cvs.length === 0 ? <p>{t('car.no_cv')}</p> : <ul>{data.cvs.map(cv => <li key={cv.id}><a href={api + 'cvs/' + cv.id}>{cv.title} — version {cv.version} (PDF)</a> <span className="muted">{when(cv.created_at)}</span></li>)}</ul>}
+        {data.cvs.length === 0 ? <p>{t('car.no_cv')}</p> : <ul>{data.cvs.map(cv => <li key={cv.id}><a href={api + 'cvs/' + cv.id}>{cv.title} — version {cv.version} (PDF)</a> <span className="muted">{moment(cv.created_at)}</span></li>)}</ul>}
         <ActionForm inline action={api + 'cv'} back={back} submit={t('car.generate_cv')}>
           <label>{t('common.name_of')}<input name="title" required maxLength={200} defaultValue="CV" /></label>
         </ActionForm>
@@ -105,8 +104,8 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
         {data.applications.length === 0 ? <p>{t('empty.no_application')} <a href="/offres">{t('car.see_offers')}</a></p> : data.applications.map(item => (
           <div key={item.id} className="studio-panel">
             <h3>{item.title} — {item.company} <Badge tone={item.state === 'offer' ? 'ok' : item.state === 'rejected' || item.state === 'withdrawn' ? 'muted' : 'info'}>{applicationStates[item.state]}</Badge></h3>
-            <p className="muted">{item.events.map(event => `${applicationStates[event.state]} le ${when(event.at)}${event.note ? ' (' + event.note + ')' : ''}`).join(' → ')}</p>
-            {item.interviews.map(interview => <p key={interview.id}>Entretien {t(modes[interview.mode])} le {when(interview.starts_at)}{interview.place ? ' — ' + interview.place : ''} · {interview.state === 'proposed' ? t('car.to_confirm') : interview.state === 'confirmed' ? t('car.confirmed') : t('car.cancelled')}
+            <p className="muted">{item.events.map(event => `${applicationStates[event.state]} le ${moment(event.at)}${event.note ? ' (' + event.note + ')' : ''}`).join(' → ')}</p>
+            {item.interviews.map(interview => <p key={interview.id}>Entretien {t(modes[interview.mode])} le {moment(interview.starts_at)}{interview.place ? ' — ' + interview.place : ''} · {interview.state === 'proposed' ? t('car.to_confirm') : interview.state === 'confirmed' ? t('car.confirmed') : t('car.cancelled')}
               {interview.state === 'proposed' && <ActionForm inline action={api + 'confirm-interview'} back={back} hidden={{ interviewId: interview.id }} submit={t('car.confirm')} />}</p>)}
             {!['withdrawn', 'rejected'].includes(item.state) && <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ applicationId: item.id }} submit={t('car.withdraw')} confirm={t('car.withdraw_warning')} />}
           </div>
@@ -130,7 +129,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
 
       <Panel title={t('car.company_sharing')} id="partage">
         <p className="muted">{t('car.sharing_help')}</p>
-        {data.consents.length > 0 && <ul>{data.consents.map(item => <li key={item.id}>{item.company} — accordé le {when(item.granted_at)}{item.revoked_at ? `, révoqué le ${when(item.revoked_at)}` : ''}
+        {data.consents.length > 0 && <ul>{data.consents.map(item => <li key={item.id}>{item.company} — accordé le {moment(item.granted_at)}{item.revoked_at ? `, révoqué le ${moment(item.revoked_at)}` : ''}
           {!item.revoked_at && <ActionForm inline action={api + 'revoke'} back={back} hidden={{ consentId: item.id }} submit={t('act.revoke')} />}</li>)}</ul>}
         {data.companies.length > 0 && (
           <ActionForm inline action={api + 'consent'} back={back} submit={t('act.authorise')}>
@@ -139,7 +138,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
           </ActionForm>
         )}
         <h3>{t('car.readings')}</h3>
-        {data.access.length === 0 ? <p>{t('car.no_reading')}</p> : <ul>{data.access.map((row, index) => <li key={index}>{when(row.created_at)} — {row.recruiter} ({row.company}) a consulté : {t(resources[row.resource])}</li>)}</ul>}
+        {data.access.length === 0 ? <p>{t('car.no_reading')}</p> : <ul>{data.access.map((row, index) => <li key={index}>{moment(row.created_at)} — {row.recruiter} ({row.company}) a consulté : {t(resources[row.resource])}</li>)}</ul>}
       </Panel>
     </main>
   );

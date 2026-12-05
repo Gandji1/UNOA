@@ -6,7 +6,10 @@ import { learner } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Mes partenariats' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('mpar.title') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function Mes({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
@@ -17,28 +20,28 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
   const back = '/partenariats/mes';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes partenariats</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Partenariats</p><h1>Mes partenariats</h1><p>Formations offertes par votre employeur, projets avec des entreprises, bourses et forums.</p></section>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('mpar.title')}</span></nav>
+      <section className="studio-heading"><p className="eyebrow">{t('par.title')}</p><h1>{t('mpar.title')}</h1><p>{t('mpar.lead')}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
-      <Panel title="Formations offertes par mon employeur" id="formations">
+      <Panel title={t('mpar.employer_courses')} id="formations">
         {data.participations.length === 0 ? <p>{t('empty.none')}</p> : data.participations.map(item => (
           <p key={item.id}><strong>{item.title}</strong> — {item.company}{item.session ? ' · ' + item.session : ''}{' '}
-            {item.accepted_at ? <Badge tone="ok">Acceptée : votre entreprise voit votre avancement</Badge> : item.declined_at ? <Badge tone="muted">{t('state.refused_f')}</Badge> : (
+            {item.accepted_at ? <Badge tone="ok">{t('mpar.accepted')}</Badge> : item.declined_at ? <Badge tone="muted">{t('state.refused_f')}</Badge> : (
               <>
-                <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id, accept: 'on' }} submit="Accepter (mon entreprise suivra mon avancement)" />
+                <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id, accept: 'on' }} submit={t('mpar.accept')} />
                 <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id }} submit={t('act.refuse')} />
               </>
             )}</p>
         ))}
       </Panel>
-      <Panel title="Projets avec des entreprises" id="projets">
+      <Panel title={t('mpar.projects')} id="projets">
         {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <ul>{data.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {item.company} · {item.role} · {projectStates[item.state]}</li>)}</ul>}
       </Panel>
-      <Panel title="Bourses et parrainages" id="bourses">
-        {data.awards.length === 0 ? <p>Aucune attribution.</p> : <ul>{data.awards.map((item, index) => <li key={index}>{item.title} ({item.company}) : {money(item.amount_minor, item.currency)}{item.state === 'interrupted' ? ' — financement interrompu' : ''}</li>)}</ul>}
+      <Panel title={t('mpar.scholarships')} id="bourses">
+        {data.awards.length === 0 ? <p>{t('mpar.no_award')}</p> : <ul>{data.awards.map((item, index) => <li key={index}>{item.title} ({item.company}) : {money(item.amount_minor, item.currency)}{item.state === 'interrupted' ? ' — financement interrompu' : ''}</li>)}</ul>}
       </Panel>
-      <Panel title="Forums" id="forums">
-        {data.events.length === 0 ? <p>Aucune inscription. <a href="/forums">Voir les forums</a></p> : <ul>{data.events.map(item => <li key={item.id}><a href="/forums">{item.title}</a></li>)}</ul>}
+      <Panel title={t('mpar.fairs')} id="forums">
+        {data.events.length === 0 ? <p>{t('mcpd.no_enrolment')} <a href="/forums">{t('mpar.see_fairs')}</a></p> : <ul>{data.events.map(item => <li key={item.id}><a href="/forums">{item.title}</a></li>)}</ul>}
       </Panel>
     </main>
   );

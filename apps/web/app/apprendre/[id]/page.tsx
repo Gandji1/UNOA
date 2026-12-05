@@ -11,7 +11,7 @@ import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await speak();
+  const { format, t } = await speak();
   return { title: t('learn.course') };
 }
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: 
 const kindLabels: Record<string, Key> = { page: 'lesson.reading', video: 'lesson.video', audio: 'lesson.audio', document: 'common.document', link: 'lesson.resource', activity: 'common.activity' };
 
 export default async function Offering({ params, searchParams }: Props) {
-  const { t } = await speak();
+  const { format, t } = await speak();
   const { id } = await params;
   if (!scopeIdFormat.test(id)) notFound();
   const { settings, actor } = await learner();
@@ -62,7 +62,7 @@ export default async function Offering({ params, searchParams }: Props) {
             <div>
               <h3>{item.title} {item.state === 'cancelled' && <Badge tone="danger">{t('learn.cancelled_lc')}</Badge>}
                 {item.recording_planned && item.state !== 'cancelled' && <Badge tone="warn">{t('learn.recording_announced')}</Badge>}</h3>
-              <p>{formatInZone(item.starts_at, zone)} → {new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short', timeZone: zone }).format(new Date(item.ends_at))}</p>
+              <p>{formatInZone(item.starts_at, zone)} → {format.time(item.ends_at, zone)}</p>
               {item.agenda && <p className="muted">{item.agenda}</p>}
               {item.cancel_reason && <p className="muted">Motif : {item.cancel_reason}</p>}
             </div>

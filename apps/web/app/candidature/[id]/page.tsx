@@ -8,7 +8,10 @@ import { applicationStates, decisionLabels, documentStates } from '../labels';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Candidature' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('cand.title') };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function Candidature({ params, searchParams }: {
@@ -29,7 +32,7 @@ export default async function Candidature({ params, searchParams }: {
   const last = view.decisions.at(-1);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/candidature">Mes candidatures</a> › <span aria-current="page">{round.program_code}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/candidature">{t('cand.mine')}</a> › <span aria-current="page">{round.program_code}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">{round.label} · {round.owner_label}</p>
         <h1>{round.program_title}</h1>
@@ -41,7 +44,7 @@ export default async function Candidature({ params, searchParams }: {
       {round.instructions && <p className="card-note">{round.instructions}</p>}
       {openRequests.map(item => <p key={item.id} className="studio-notice" role="alert">Complément demandé le {moment(item.requested_at)} : {item.message}</p>)}
 
-      <Panel title="Formulaire" id="formulaire">
+      <Panel title={t('cand.form')} id="formulaire">
         {editable ? (
           <ActionForm action={api + 'answers'} back={back} submit={t('act.save_draft')}>
             {round.form.map(field => {
@@ -66,9 +69,9 @@ export default async function Candidature({ params, searchParams }: {
         )}
       </Panel>
 
-      <Panel title="Pièces justificatives" id="pieces">
-        {round.documents.length === 0 ? <p>Aucune pièce demandée.</p> : (
-          <Table label={t('common.pieces')} head={[t('common.piece'), 'Format', 'Dépôt', 'Contrôle', editable ? t('act.deposit') : '']}>
+      <Panel title={t('cand.documents')} id="pieces">
+        {round.documents.length === 0 ? <p>{t('cand.no_document_asked')}</p> : (
+          <Table label={t('common.pieces')} head={[t('common.piece'), t('cand.format'), t('cand.filing'), t('cand.check'), editable ? t('act.deposit') : '']}>
             {round.documents.map(rule => {
               const doc = view.documents.find(item => item.document_key === rule.key);
               return (
@@ -80,7 +83,7 @@ export default async function Candidature({ params, searchParams }: {
                   <td>{editable && (
                     <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                       <Hidden values={{ return: back, key: rule.key }} />
-                      <input type="file" name="file" required aria-label={'Fichier : ' + rule.label}
+                      <input type="file" name="file" required aria-label={t('cand.file_prefix') + rule.label}
                         accept={rule.formats.map(format => '.' + format).join(',')} />
                       <button className="secondary" type="submit">{t('act.deposit')}</button>
                     </form>
@@ -93,49 +96,49 @@ export default async function Candidature({ params, searchParams }: {
       </Panel>
 
       {editable && (
-        <Panel title="Dépôt du dossier" id="depot">
-          {view.completeness.complete ? <p>Le dossier est complet. Le dépôt produit un accusé de réception horodaté.</p> : (
+        <Panel title={t('cand.file_filing')} id="depot">
+          {view.completeness.complete ? <p>{t('cand.complete')}</p> : (
             <p className="studio-notice">Éléments manquants : {[...view.completeness.missingFields, ...view.completeness.missingDocuments].join(', ')}</p>
           )}
-          <ActionForm inline action={api + 'submit'} back={back} submit={application.state === 'incomplete' ? 'Redéposer le dossier' : 'Déposer le dossier'} />
+          <ActionForm inline action={api + 'submit'} back={back} submit={application.state === 'incomplete' ? t('cand.refile') : t('cand.file_it')} />
         </Panel>
       )}
 
       {view.interviews.length > 0 && (
-        <Panel title="Convocations" id="convocations">
+        <Panel title={t('cand.summons')} id="convocations">
           <ul>{view.interviews.map(item => <li key={item.id}>{item.kind} — {moment(item.scheduled_at)} — {item.place}</li>)}</ul>
         </Panel>
       )}
 
       {view.decisions.length > 0 && (
-        <Panel title="Décisions" id="decisions">
+        <Panel title={t('cand.decisions')} id="decisions">
           <ul>{view.decisions.map(item => (
             <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> le {moment(item.decided_at)} — {item.reason}
               {item.conditions && <p>Conditions : {item.conditions}</p>}</li>
           ))}</ul>
           {application.state === 'decided' && last && ['admitted', 'conditional'].includes(last.decision) && (
             <div className="studio-actions">
-              <ActionForm inline action={api + 'accept'} back={back} submit="Accepter l’admission" />
-              <ActionForm inline action={api + 'decline'} back={back} submit="Décliner" />
+              <ActionForm inline action={api + 'accept'} back={back} submit={t('cand.accept')} />
+              <ActionForm inline action={api + 'decline'} back={back} submit={t('cand.decline')} />
             </div>
           )}
           {application.state === 'decided' && !view.appeals.some(item => item.state === 'submitted') && (
-            <ActionForm action={api + 'appeal'} back={back} submit="Former un recours">
-              <label className="studio-wide">Motif du recours<textarea name="reason" required maxLength={4000} /></label>
+            <ActionForm action={api + 'appeal'} back={back} submit={t('cand.appeal')}>
+              <label className="studio-wide">{t('cand.appeal_reason')}<textarea name="reason" required maxLength={4000} /></label>
             </ActionForm>
           )}
         </Panel>
       )}
 
       {view.appeals.length > 0 && (
-        <Panel title="Recours" id="recours">
+        <Panel title={t('cand.appeals')} id="recours">
           <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — <strong>{
-            item.state === 'submitted' ? 'en attente' : item.state === 'granted' ? 'accueilli' : 'rejeté'}</strong>{item.ruling && ' : ' + item.ruling}</li>)}</ul>
+            item.state === 'submitted' ? 'en attente' : item.state === 'granted' ? 'accueilli' : t('cand.dismissed')}</strong>{item.ruling && ' : ' + item.ruling}</li>)}</ul>
         </Panel>
       )}
 
       {['draft', 'submitted', 'incomplete', 'review'].includes(application.state) && (
-        <ActionForm inline action={api + 'withdraw'} back={back} submit="Retirer ma candidature" confirm="Le retrait est définitif pour cette campagne." />
+        <ActionForm inline action={api + 'withdraw'} back={back} submit={t('cand.withdraw')} confirm={t('cand.withdraw_warning')} />
       )}
     </main>
   );

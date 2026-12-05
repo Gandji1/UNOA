@@ -15,7 +15,7 @@ export default async function Voir({ searchParams }: { searchParams: Promise<{ i
   const { id } = await searchParams;
   const view = id ? await credentialView(settings, actor, id, settings.origin.origin).catch(refusedAs(null)) : null;
   if (!view) {
-    return <main id="contenu" className="page"><section className="account-panel"><h1>{t('common.document')}</h1><p role="alert">Document introuvable, non délivré ou réservé.</p></section></main>;
+    return <main id="contenu" className="page"><section className="account-panel"><h1>{t('common.document')}</h1><p role="alert">{t('dview.not_found')}</p></section></main>;
   }
   return (
     <main id="contenu" className="page">
@@ -24,9 +24,9 @@ export default async function Voir({ searchParams }: { searchParams: Promise<{ i
         <h1>{view.type} — n° {view.number}</h1>
         <pre className="minutes">{view.rendered}</pre>
         <p>Signé par : {view.signatures.map(item => `${item.signer ?? ''} (${moment(item.at)})`).join(' ; ') || '—'}</p>
-        <div className="qr" role="img" aria-label="QR code de vérification du document" dangerouslySetInnerHTML={{ __html: view.qr }} />
-        <p>Vérification : <a href={view.url}>{view.url}</a></p>
-        <p className="muted">Empreinte SHA-256 : <code>{view.sha256}</code></p>
+        <div className="qr" role="img" aria-label={t('dview.qr')} dangerouslySetInnerHTML={{ __html: view.qr }} />
+        <p>{t('dview.verification')} <a href={view.url}>{view.url}</a></p>
+        <p className="muted">{t('dview.fingerprint')} <code>{view.sha256}</code></p>
       </article>
     </main>
   );

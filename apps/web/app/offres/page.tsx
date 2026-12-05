@@ -16,10 +16,9 @@ export const dynamic = 'force-dynamic';
 type Search = Record<string, string | string[] | undefined>;
 const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const api = '/api/v1/car/';
-const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(value));
 
 export default async function Offres({ searchParams }: { searchParams: Promise<Search> }) {
-  const { t } = await speak();
+  const { moment, t } = await speak();
   const search = await searchParams;
   const settings = iamSettings();
   if (!settings) return <main id="contenu" className="page"><p>{t('job.service_soon')}</p></main>;
@@ -35,7 +34,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
         <main id="contenu" className="studio">
           <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/offres">{t('job.eyebrow')}</a> › <span aria-current="page">{offer.title}</span></nav>
           <section className="studio-heading"><p className="eyebrow">{kindLabels[offer.kind]} · {offer.company}</p><h1>{offer.title}</h1>
-            <p>{[offer.city, offer.country].filter(Boolean).join(', ')}{offer.remote ? t('job.remote_suffix') : ''} · candidatures jusqu’au {day(offer.closes_at)}</p></section>
+            <p>{[offer.city, offer.country].filter(Boolean).join(', ')}{offer.remote ? t('job.remote_suffix') : ''} · candidatures jusqu’au {moment(offer.closes_at)}</p></section>
           {notice}
           <section className="studio-panel">
             <p style={{ whiteSpace: 'pre-wrap' }}>{offer.description}</p>
@@ -93,7 +92,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
             <li key={offer.id} className="program-card">
               <p className="muted">{kindLabels[offer.kind]} · {offer.company}</p>
               <h2><a href={'/offres?id=' + offer.id}>{offer.title}</a></h2>
-              <p className="muted">{[offer.city, offer.country].filter(Boolean).join(', ')}{offer.remote ? t('job.remote_short') : ''} · jusqu’au {day(offer.closes_at)}</p>
+              <p className="muted">{[offer.city, offer.country].filter(Boolean).join(', ')}{offer.remote ? t('job.remote_short') : ''} · jusqu’au {moment(offer.closes_at)}</p>
               {offer.skills.length > 0 && <p>{offer.skills.slice(0, 4).map(skill => <Badge key={skill} tone="info">{skill}</Badge>)}</p>}
             </li>
           ))}</ul>

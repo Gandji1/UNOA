@@ -9,7 +9,7 @@ import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await speak();
+  const { moment, t } = await speak();
   return { title: t('nav.companies') };
 }
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ const actions: Record<string, Key> = { 'company.registered': 'company.event.regi
   'member.removed': 'company.event.member_removed', 'partnership.signed': 'company.event.agreement_signed', 'company.closed': 'company.event.closed' };
 
 export default async function EntreprisesAdmin({ searchParams }: { searchParams: Promise<Search> }) {
-  const { t } = await speak();
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
@@ -124,7 +124,7 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
       <Panel title={t('firm.activity')} id="activite">
         {data.activity.length === 0 ? <p>{t('firm.no_activity')}</p> : (
           <Table label={t('common.activity')} head={[t('common.date'), t('common.company'), t('common.person'), t('common.action'), t('firm.detail')]}>
-            {data.activity.map((row, index) => <tr key={index}><td>{new Date(row.created_at).toLocaleString('fr-FR')}</td><td>{row.company}</td><td>{row.actor}</td><td>{t(actions[row.action]) ?? row.action}</td><td>{row.detail}</td></tr>)}
+            {data.activity.map((row, index) => <tr key={index}><td>{moment(row.created_at)}</td><td>{row.company}</td><td>{row.actor}</td><td>{t(actions[row.action]) ?? row.action}</td><td>{row.detail}</td></tr>)}
           </Table>
         )}
       </Panel>

@@ -21,22 +21,20 @@ export default async function ExamensNationaux() {
     <main id="contenu" className="page">
       <section className="account-panel">
         <h1>{t('nav.national_exams')}</h1>
-        <p><strong>Ces examens sont organisés par les autorités officielles indiquées.</strong> L’université ne les organise pas, ne calcule
-          aucun résultat et ne délivre aucun diplôme d’État. Elle enregistre seulement, à votre demande, votre participation et la copie
-          du document officiel que vous déposez, puis en vérifie l’authenticité auprès de l’autorité.</p>
-        <p>Les examens et devoirs de vos cours relèvent de l’espace « Mes évaluations » : ce sont des évaluations internes, distinctes des examens nationaux.</p>
-        {exams.length === 0 ? <p>Aucune information publiée.</p> : (
+        <p><strong>{t('pexn.organised_by')}</strong> {t('pexn.help')}</p>
+        <p>{t('pexn.internal_note')}</p>
+        {exams.length === 0 ? <p>{t('pexn.none')}</p> : (
           <ul className="program-grid">{exams.map(item => (
             <li key={item.id} className="program-card">
               <p className="eyebrow">Autorité organisatrice : {item.authority}</p>
               <h2>{item.title}</h2>
               <p className="muted">{item.session_label} · information publiée par {item.scope_label}</p>
               <p>{item.description}</p>
-              {item.official_url && <p><a href={item.official_url} rel="noopener noreferrer">Source officielle de l’autorité</a></p>}
+              {item.official_url && <p><a href={item.official_url} rel="noopener noreferrer">{t('pexn.official_source')}</a></p>}
             </li>
           ))}</ul>
         )}
-        <p><a className="action" href="/examens-nationaux/suivi">Déclarer ma participation et déposer un document officiel</a></p>
+        <p><a className="action" href="/examens-nationaux/suivi">{t('pexn.declare')}</a></p>
       </section>
     </main>
   );

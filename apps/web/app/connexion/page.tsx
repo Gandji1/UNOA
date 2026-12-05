@@ -4,7 +4,10 @@ import { developmentMode } from '@/lib/iam/local';
 import type { Key } from '@unoa/domain/i18n';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Connexion' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('sign.title') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = { statut?: string | string[] };
@@ -26,24 +29,24 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
   return (
     <main id="contenu" className="page">
       <section className="account-panel">
-        <h1>Connexion</h1>
-        {development && <p className="studio-notice" role="note">Mode développement : sécurité allégée (mot de passe libre, pas de blocage). À désactiver avant l’ouverture.</p>}
+        <h1>{t('sign.title')}</h1>
+        {development && <p className="studio-notice" role="note">{t('sign.dev_mode')}</p>}
         {message && <p role={statut === 'deconnecte' ? 'status' : 'alert'} className="studio-notice">{message}</p>}
-        {!settings ? <p>L’accès aux comptes sera ouvert après la mise en service de la base.</p> : (
+        {!settings ? <p>{t('sign.not_ready')}</p> : (
           <>
             <form action="/api/v1/auth/local" method="post" className="studio-form">
-              <label className="studio-wide">Identifiant<input name="login" required autoComplete="username" maxLength={120} /></label>
-              <label className="studio-wide">Mot de passe<input name="password" type="password" required autoComplete="current-password" maxLength={200} /></label>
-              <label className="studio-wide">Code de vérification (comptes d’administration)
+              <label className="studio-wide">{t('sign.identifier')}<input name="login" required autoComplete="username" maxLength={120} /></label>
+              <label className="studio-wide">{t('sign.password')}<input name="password" type="password" required autoComplete="current-password" maxLength={200} /></label>
+              <label className="studio-wide">{t('sign.code')}
                 <input name="code" inputMode="numeric" pattern="[0-9 ]{6,7}" autoComplete="one-time-code" maxLength={7} aria-describedby="code-aide" />
               </label>
-              <p id="code-aide" className="studio-wide studio-help">Code à 6 chiffres de votre application d’authentification ; laisser vide si votre compte n’en a pas.</p>
+              <p id="code-aide" className="studio-wide studio-help">{t('sign.code_help')}</p>
               <div className="studio-wide"><button className="action" type="submit">{t('shell.sign_in')}</button></div>
             </form>
-            <p>Pas encore de compte ? <a href="/inscription">Créer un compte candidat</a></p>
+            <p>Pas encore de compte ? <a href="/inscription">{t('sign.create_account')}</a></p>
             {settings.oidc && (
               <form action="/api/v1/auth/login" method="post">
-                <button className="secondary" type="submit">Se connecter avec son compte institutionnel</button>
+                <button className="secondary" type="submit">{t('sign.institutional')}</button>
               </form>
             )}
           </>

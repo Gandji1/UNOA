@@ -8,7 +8,7 @@ import { speak } from '@/lib/i18n/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await speak();
-  return { title: t('common.structures'), description: 'Organigramme public de l’université' };
+  return { title: t('common.structures'), description: t('org.title') };
 }
 export const dynamic = 'force-dynamic';
 
@@ -45,10 +45,10 @@ export default async function Structures() {
   const institutions: [string, string][] = data ? [...new Map<string, string>(data.units.map(unit => [unit.institution_id, unit.institution_label] as [string, string])).entries()] : [];
   return (
     <main id="contenu" className="page">
-      <section className="page-heading"><p className="eyebrow">Université</p><h1>{t('common.structures')}</h1>
-        <p>Facultés, écoles, instituts, départements et laboratoires publiés par l’université.</p></section>
-      {!data ? <p className="card-note" role="status">L’organigramme est momentanément indisponible.</p>
-        : institutions.length === 0 ? <p className="card-note">Aucune composante n’est encore publiée.</p>
+      <section className="page-heading"><p className="eyebrow">{t('org.university')}</p><h1>{t('common.structures')}</h1>
+        <p>{t('org.lead')}</p></section>
+      {!data ? <p className="card-note" role="status">{t('org.unavailable')}</p>
+        : institutions.length === 0 ? <p className="card-note">{t('org.none')}</p>
         : institutions.map(([id, label]) => (
           <section key={id} className="studio-panel"><h2>{label}</h2><Branch parent={id} data={data} /></section>
         ))}

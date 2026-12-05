@@ -5,7 +5,10 @@ import { learner, refusedAs } from '../../apprendre/session';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Paiement fictif' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('pay.title') };
+}
 export const dynamic = 'force-dynamic';
 
 // Checkout of the fictitious sandbox provider: the choice made here reaches the
@@ -18,17 +21,17 @@ export default async function Sandbox({ searchParams }: { searchParams: Promise<
   return (
     <main id="contenu" className="page">
       <section className="account-panel">
-        <p className="eyebrow">Bac à sable — aucun argent réel</p>
-        <h1>Paiement fictif</h1>
+        <p className="eyebrow">{t('pay.sandbox')}</p>
+        <h1>{t('pay.title')}</h1>
         <Notice t={t} error={search.error} />
-        {!payment ? <p role="alert">Paiement introuvable.</p> : <>
+        {!payment ? <p role="alert">{t('pay.not_found')}</p> : <>
           <p>Facture {payment.number} · {money(payment.amount_minor, payment.currency)} · état : {paymentStates[payment.state]}</p>
           {payment.state === 'pending_provider' ? (
             <div className="studio-actions">
-              <ActionForm inline action="/api/v1/fin/sandbox" back="/finances" hidden={{ ref: payment.provider_ref, outcome: 'succeeded' }} submit="Confirmer le paiement fictif" />
-              <ActionForm inline action="/api/v1/fin/sandbox" back="/finances" hidden={{ ref: payment.provider_ref, outcome: 'failed', reason: 'mobile_money_insufficient_funds' }} submit="Simuler un échec (solde insuffisant)" />
+              <ActionForm inline action="/api/v1/fin/sandbox" back="/finances" hidden={{ ref: payment.provider_ref, outcome: 'succeeded' }} submit={t('pay.confirm')} />
+              <ActionForm inline action="/api/v1/fin/sandbox" back="/finances" hidden={{ ref: payment.provider_ref, outcome: 'failed', reason: 'mobile_money_insufficient_funds' }} submit={t('pay.simulate_failure')} />
             </div>
-          ) : <p><a href="/finances">Retour à mes finances</a></p>}
+          ) : <p><a href="/finances">{t('pay.back')}</a></p>}
         </>}
       </section>
     </main>

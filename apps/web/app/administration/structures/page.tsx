@@ -11,7 +11,7 @@ import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await speak();
+  const { format, t } = await speak();
   return { title: t('struct.title') };
 }
 export const dynamic = 'force-dynamic';
@@ -29,14 +29,14 @@ const changeLabels: Record<string, Key> = { closure: 'structure.closure', merger
 const stateLabels: Record<string, Key> = { requested: 'common.pending', approved: 'state.approved_f', rejected: 'state.refused_f' };
 
 async function Status({ status }: { status: string | null }) {
-  const { t } = await speak();
+  const { format, t } = await speak();
   if (!status) return <Badge tone="info">{t('scope.level.institution')}</Badge>;
   const [label, tone] = statusLabels[status];
   return <Badge tone={tone}>{t(label)}</Badge>;
 }
 
 export default async function Structures({ searchParams }: { searchParams: Promise<Search> }) {
-  const { moment, t } = await speak();
+  const { format, moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const token = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -223,7 +223,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
             <Table label={t('struct.capacities_in_force')} head={[t('lesson.resource'), t('common.quantity'), t('struct.since'), t('common.reason')]}>
               {capacity.map(item => (
                 <tr key={item.resource}>
-                  <td>{item.resource}</td><td>{Number(item.quantity).toLocaleString('fr-FR')} {item.measure}</td>
+                  <td>{item.resource}</td><td>{format.number(Number(item.quantity))} {item.measure}</td>
                   <td>{moment(item.effective_from)}</td><td>{item.reason}</td>
                 </tr>
               ))}

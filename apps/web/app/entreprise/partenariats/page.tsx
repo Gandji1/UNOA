@@ -69,7 +69,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
                   <h3>{contract.title} <Badge tone={contract.state === 'active' ? 'ok' : 'info'}>{contractStates[contract.state]}</Badge>{contract.funding === 'interrupted' && <Badge tone="warn">{t('par.funding_stopped')}</Badge>}</h3>
                   <p className="muted">{money(contract.total_minor, contract.currency)} · {contract.starts_on} → {contract.ends_on}{contract.funding_note ? ' · ' + contract.funding_note : ''}</p>
                   {contract.state === 'draft' && <>
-                    <pre className="agreement">{contract.terms}{contract.ip_clause ? '\n\nPropriété intellectuelle : ' + contract.ip_clause : ''}{contract.data_access ? '\n\nAccès aux données : ' + contract.data_access : ''}</pre>
+                    <pre className="agreement">{contract.terms}{contract.ip_clause ? '\n\n' + t('cpar.ip_prefix') + contract.ip_clause : ''}{contract.data_access ? '\n\n' + t('cpar.data_prefix') + contract.data_access : ''}</pre>
                     {owner && !contract.company_signed_at && <ActionForm inline action={api + 'contract-sign'} back={back} hidden={{ contractId: contract.id, party: 'company', sha256: contract.sha256 }} submit={t('cpar.sign_for_company')} />}
                   </>}
                   {contract.invoices.length > 0 && <p>Factures : {contract.invoices.map(invoice => `${invoice.number} (${money(invoice.total_minor, invoice.currency)}${invoice.paid ? t('cpar.settled_suffix') : ''})`).join(' · ')} — <a href="/finances">payer</a></p>}

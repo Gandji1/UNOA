@@ -8,7 +8,7 @@ import { speak } from '@/lib/i18n/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await speak();
-  return { title: t('nav.programs'), description: 'Catalogue des formations publiées' };
+  return { title: t('nav.programs'), description: t('pcat.title') };
 }
 export const dynamic = 'force-dynamic';
 
@@ -36,19 +36,19 @@ export default async function Formations({ searchParams }: { searchParams: Promi
   return (
     <main id="contenu" className="page">
       <section className="page-heading">
-        <p className="eyebrow">Catalogue</p>
+        <p className="eyebrow">{t('cat.title')}</p>
         <h1>{t('nav.programs')}</h1>
-        <p>Seules les versions publiées par l’université apparaissent, avec leur statut réglementaire vérifié.</p>
+        <p>{t('pcat.lead')}</p>
       </section>
       {programs === null ? (
-        <p className="card-note" role="status">Le catalogue est momentanément indisponible. Réessayez dans quelques instants.</p>
+        <p className="card-note" role="status">{t('pcat.unavailable')}</p>
       ) : all.length === 0 ? (
-        <p className="card-note">Aucune formation n’est encore publiée. Le catalogue s’ouvrira dès la publication des premières formations par l’université.</p>
+        <p className="card-note">{t('pcat.none')}</p>
       ) : (
         <>
-          <form method="get" className="filters" role="search" aria-label="Filtrer les formations">
+          <form method="get" className="filters" role="search" aria-label={t('pcat.filter')}>
             <label>{t('common.research')}<input type="search" name="q" defaultValue={filters.q} maxLength={120} /></label>
-            <label>Niveau ou nature<select name="nature" defaultValue={filters.nature}><option value="">{t('common.all_m')}</option>
+            <label>{t('home.level_or_kind')}<select name="nature" defaultValue={filters.nature}><option value="">{t('common.all_m')}</option>
               {distinct(all.map(item => item.kind_label)).map(value => <option key={value}>{value}</option>)}</select></label>
             <label>{t('common.language')}<select name="langue" defaultValue={filters.langue}><option value="">{t('common.all_f')}</option>
               {distinct(all.flatMap(item => item.languages)).map(value => <option key={value}>{value}</option>)}</select></label>
@@ -61,7 +61,7 @@ export default async function Formations({ searchParams }: { searchParams: Promi
           <p role="status" className="muted">{shown.length} formation(s)</p>
           <form method="get" action="/formations/comparer">
             <ul className="program-grid">{shown.map(item => <ProgramCard key={item.program_id} item={item} compare />)}</ul>
-            {shown.length > 1 && <button className="secondary" type="submit">Comparer la sélection</button>}
+            {shown.length > 1 && <button className="secondary" type="submit">{t('pcat.compare')}</button>}
           </form>
         </>
       )}

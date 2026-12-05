@@ -5,7 +5,10 @@ import { invitationPreview } from '@/lib/iam/admin';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Invitation', robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('inv.title'), robots: { index: false } };
+}
 export const dynamic = 'force-dynamic';
 
 const states: Record<string, Key> = {
@@ -27,21 +30,21 @@ export default async function Invitation({ params, searchParams }: { params: Pro
   return (
     <main id="contenu" className="page">
       <section className="account-panel">
-        <h1>Invitation</h1>
-        {!preview ? <p>Lien d’invitation invalide.</p> : preview.state !== 'pending' ? <p>{t(states[preview.state])} <a href="/connexion">Connexion</a></p> : (
+        <h1>{t('inv.title')}</h1>
+        {!preview ? <p>{t('inv.invalid')}</p> : preview.state !== 'pending' ? <p>{t(states[preview.state])} <a href="/connexion">{t('sign.title')}</a></p> : (
           <>
             <p>Bonjour {preview.display_name}, vous êtes invité(e) à rejoindre <strong>{preview.scope_label}</strong> avec le rôle
               {' '}<strong>{preview.role_label}</strong>.</p>
             <p className="muted">Invitation valable jusqu’au {moment(preview.expires_at)}.</p>
             {erreur && t(errors[erreur]) && <p className="studio-notice" role="alert">{t(errors[erreur])}</p>}
-            <h2>Créer votre accès</h2>
+            <h2>{t('inv.create_access')}</h2>
             <form action="/api/v1/auth/invitation" method="post" className="studio-form">
               <input type="hidden" name="invitation" value={token} />
-              <label className="studio-wide">Identifiant de connexion<input name="login" required minLength={3} maxLength={120} pattern="[a-z0-9][a-z0-9._@-]{2,119}" autoComplete="username" /></label>
-              <label>Mot de passe<input name="password" type="password" required minLength={rule.minLength} maxLength={200} autoComplete="new-password" /></label>
+              <label className="studio-wide">{t('up.identifier')}<input name="login" required minLength={3} maxLength={120} pattern="[a-z0-9][a-z0-9._@-]{2,119}" autoComplete="username" /></label>
+              <label>{t('sign.password')}<input name="password" type="password" required minLength={rule.minLength} maxLength={200} autoComplete="new-password" /></label>
               <label>{t('common.confirmation')}<input name="confirm" type="password" required minLength={rule.minLength} maxLength={200} autoComplete="new-password" /></label>
               <p className="studio-wide studio-help">{rule.help}</p>
-              <div className="studio-wide"><button className="action" type="submit">Accepter l’invitation</button></div>
+              <div className="studio-wide"><button className="action" type="submit">{t('inv.accept')}</button></div>
             </form>
           </>
         )}

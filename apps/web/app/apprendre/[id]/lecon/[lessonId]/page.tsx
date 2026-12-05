@@ -34,8 +34,8 @@ export default async function Lesson({ params, searchParams }: Props) {
   } catch (error) {
     if (!(error instanceof Problem)) throw error;
     return <main id="contenu" className="studio"><section className="studio-panel"><h1>{t('common.lesson')}</h1>
-      <p>{error.status === 423 ? 'Cette leçon est verrouillée : terminez d’abord les leçons requises.' : 'Leçon inaccessible.'}</p>
-      <p><a href={`/apprendre/${id}`}>Revenir au cours</a></p></section></main>;
+      <p>{error.status === 423 ? t('les.locked') : t('les.forbidden')}</p>
+      <p><a href={`/apprendre/${id}`}>{t('les.back_to_course')}</a></p></section></main>;
   }
   const { offering, lesson, lessons, completed, note, dues } = view;
   const back = `/apprendre/${offering.id}/lecon/${lesson.id}`;
@@ -65,7 +65,7 @@ export default async function Lesson({ params, searchParams }: Props) {
           <>
             {lesson.asset_format === 'pdf'
               ? <object className="document-frame" data={files + lesson.asset_id} type="application/pdf" aria-label={lesson.title}>
-                  <p><a className="secondary" href={files + lesson.asset_id}>Ouvrir le document</a></p>
+                  <p><a className="secondary" href={files + lesson.asset_id}>{t('les.open_document')}</a></p>
                 </object>
               : lesson.asset_kind === 'image'
                 ? <figure className="markup-figure">{/* eslint-disable-next-line @next/next/no-img-element */}
@@ -77,26 +77,26 @@ export default async function Lesson({ params, searchParams }: Props) {
         )}
         {(lesson.kind === 'document' || lesson.kind === 'link') && lesson.media_url && (
           <p><a className="secondary" href={lesson.media_url} rel="noopener noreferrer" target="_blank"
-            {...(lesson.downloadable ? { download: '' } : {})}>{lesson.kind === 'document' ? 'Ouvrir le document' : 'Ouvrir la ressource'}</a></p>
+            {...(lesson.downloadable ? { download: '' } : {})}>{lesson.kind === 'document' ? t('les.open_document') : t('les.open_resource')}</a></p>
         )}
         {lesson.body && <Markup source={lesson.body} />}
-        {lesson.transcript && <details><summary>Transcription</summary><p className="transcript">{lesson.transcript}</p></details>}
+        {lesson.transcript && <details><summary>{t('studio.transcript')}</summary><p className="transcript">{lesson.transcript}</p></details>}
         <p className="muted">Droits : {lesson.rights}</p>
         <div className="studio-actions">
           {offering.role === 'learner' && !done && (
             <ActionForm inline action={`/api/v1/lms/offerings/${offering.id}/progress`} back={next ? `/apprendre/${offering.id}/lecon/${next.id}` : `/apprendre/${offering.id}`}
-              hidden={{ lessonId: lesson.id }} submit="Marquer comme terminée" />
+              hidden={{ lessonId: lesson.id }} submit={t('les.mark_done')} />
           )}
-          {next && <a className="secondary" href={`/apprendre/${offering.id}/lecon/${next.id}`}>Leçon suivante</a>}
+          {next && <a className="secondary" href={`/apprendre/${offering.id}/lecon/${next.id}`}>{t('les.next')}</a>}
         </div>
       </article>
       {offering.role && (
         <section className="studio-panel" aria-labelledby="notes">
-          <h2 id="notes">Mes notes</h2>
-          <p className="studio-help">Visibles par vous seul.</p>
+          <h2 id="notes">{t('les.my_notes')}</h2>
+          <p className="studio-help">{t('les.private_notes')}</p>
           <ActionForm action={`/api/v1/lms/offerings/${offering.id}/notes`} back={back} hidden={{ lessonId: lesson.id }} submit={t('common.save')}>
-            <label className="studio-wide">Notes<textarea name="body" maxLength={20000} rows={5} defaultValue={note?.body ?? ''} /></label>
-            <label className="studio-checkbox"><input type="checkbox" name="bookmarked" defaultChecked={note?.bookmarked ?? false} /> Signet</label>
+            <label className="studio-wide">{t('les.notes')}<textarea name="body" maxLength={20000} rows={5} defaultValue={note?.body ?? ''} /></label>
+            <label className="studio-checkbox"><input type="checkbox" name="bookmarked" defaultChecked={note?.bookmarked ?? false} /> {t('les.bookmark')}</label>
           </ActionForm>
         </section>
       )}
