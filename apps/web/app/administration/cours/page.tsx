@@ -9,7 +9,9 @@ import { courseDetails, courseVersionDetails, lmsContexts, lmsOverview, type Les
 import { Markup } from '@/lib/lms/markup';
 import { LessonEditor, type LibraryItem } from '@/lib/lms/editor';
 import { acceptedExtensions, assetKinds } from '@/lib/lms/assets';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Cours en ligne' };
 export const dynamic = 'force-dynamic';
@@ -78,12 +80,13 @@ function refused(error: unknown) {
 }
 
 export default async function Studio({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Cours en ligne</h1>{notice}
     <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir au studio</a></p></section></main>;
 
@@ -299,7 +302,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
               {versions.map(version => (
                 <tr key={version.id}><td><a href={`${path}?version=${version.id}`}>v{version.number}</a></td><td>{version.language}</td>
                   <td>{version.title}{version.variant_of && ' (variante)'}</td><td><State state={version.state} /></td>
-                  <td>{version.published_at ? formatTime(version.published_at) : '—'}</td></tr>
+                  <td>{version.published_at ? moment(version.published_at) : '—'}</td></tr>
               ))}
             </Table>
           )}
@@ -360,7 +363,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           {data.requests.map(request => (
             <section key={request.id} className="studio-panel">
               <h3>{request.code} — {request.title}</h3>
-              <p className="muted">Proposé par {request.author} le {formatTime(request.created_at)}
+              <p className="muted">Proposé par {request.author} le {moment(request.created_at)}
                 {request.expected_hours ? ` · ${Number(request.expected_hours)} h` : ''} · langue {request.language}</p>
               <p>{request.summary}</p>
               <h4>Objectifs</h4><p>{request.objectives}</p>

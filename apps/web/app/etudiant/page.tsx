@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { myStudentRecords } from '@/lib/students/store';
-import { Badge, formatTime, Notice, Panel, Table } from '../administration/forms';
+import { Badge, Panel, Table } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mon dossier étudiant' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ const registrationStates: Record<string, [string, 'ok' | 'warn' | 'muted']> = { 
 const unitStates: Record<string, string> = { registered: 'Inscrit', withdrawn: 'Non suivi', validated: 'Acquis' };
 
 export default async function Etudiant({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const records = await myStudentRecords(settings, actor);
@@ -18,7 +21,7 @@ export default async function Etudiant({ searchParams }: { searchParams: Promise
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mon dossier étudiant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Espace étudiant</p><h1>Mon tableau de bord</h1>
         <p>Matricule, inscriptions, unités d’enseignement, crédits, calendrier et historique de votre dossier.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {records.length === 0 && <p className="card-note">Aucun dossier étudiant : il est ouvert par la scolarité après l’acceptation de votre admission.
         Suivez vos <a href="/candidature">candidatures</a>.</p>}
       {records.map(record => {
@@ -52,7 +55,7 @@ export default async function Etudiant({ searchParams }: { searchParams: Promise
               )}
             </Panel>
             <Panel title="Historique du dossier" id={'historique-' + record.student.id}>
-              <ul>{record.events.map((item, index) => <li key={index}>{formatTime(item.occurred_at)} — {item.detail ?? item.kind}</li>)}</ul>
+              <ul>{record.events.map((item, index) => <li key={index}>{moment(item.occurred_at)} — {item.detail ?? item.kind}</li>)}</ul>
               <p><a href={`/api/v1/sis/students/${record.student.id}/export`}>Exporter mon dossier (JSON)</a></p>
             </Panel>
           </section>

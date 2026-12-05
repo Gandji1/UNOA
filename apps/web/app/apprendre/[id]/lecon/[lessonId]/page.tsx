@@ -6,9 +6,11 @@ import { Problem } from '@/lib/shared/validation';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { lessonView } from '@/lib/lms/offerings';
 import { Markup } from '@/lib/lms/markup';
-import { ActionForm, Badge, Notice } from '../../../../administration/forms';
+import { ActionForm, Badge } from '../../../../administration/forms';
 import { learner } from '../../../session';
 import { Player } from './player';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Leçon' };
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,7 @@ type Props = { params: Promise<{ id: string; lessonId: string }>; searchParams: 
 const files = '/api/v1/lms/files/';
 
 export default async function Lesson({ params, searchParams }: Props) {
+  const { t } = await speak();
   const { id, lessonId } = await params;
   if (!scopeIdFormat.test(id) || !scopeIdFormat.test(lessonId)) notFound();
   const { settings, actor } = await learner();
@@ -40,7 +43,7 @@ export default async function Lesson({ params, searchParams }: Props) {
     <main id="contenu" className="studio lesson">
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{lesson.title}</span></nav>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <article className="studio-panel">
         <h1>{lesson.title}</h1>
         <p className="badges">{lesson.expected_minutes && <Badge tone="muted">{lesson.expected_minutes} min</Badge>}

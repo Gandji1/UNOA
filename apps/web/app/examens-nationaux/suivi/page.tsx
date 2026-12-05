@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { iamSettings } from '@/lib/iam/settings';
 import { evidenceStates, kindLabels, mySpace, publicExams } from '@/lib/external/store';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Hidden, Panel } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mon suivi des examens nationaux' };
 export const dynamic = 'force-dynamic';
@@ -14,6 +16,7 @@ const eventLabels: Record<string, string> = { declared: 'Participation déclaré
 const tone = (state: string) => state === 'verified' ? 'ok' : state === 'rejected' ? 'danger' : 'warn';
 
 export default async function Suivi({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const [declarations, exams] = await Promise.all([mySpace(settings, actor), publicExams(iamSettings()!, null)]);
@@ -24,7 +27,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
       <section className="studio-heading"><p className="eyebrow">Suivi documentaire</p><h1>Mes examens nationaux</h1>
         <p>Déclaration volontaire, dépôt de la copie officielle (relevé ou diplôme délivré par l’autorité) et état de sa vérification.
           Sans document vérifié, aucun résultat n’est présumé.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {open.length > 0 && (
         <Panel title="Déclarer une participation" id="declarer">
           <ActionForm action={api + 'declare'} back={back} submit="Déclarer ma participation">
@@ -55,7 +58,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
             <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ participationId: item.id }} submit="Retirer ma déclaration" />
           </>}
           <Editor summary="Historique">
-            <ul>{item.history.map((entry, index) => <li key={index}>{formatTime(entry.at)} — {eventLabels[entry.kind] ?? entry.kind}{entry.detail ? ` (${entry.detail})` : ''}</li>)}</ul>
+            <ul>{item.history.map((entry, index) => <li key={index}>{moment(entry.at)} — {eventLabels[entry.kind] ?? entry.kind}{entry.detail ? ` (${entry.detail})` : ''}</li>)}</ul>
           </Editor>
         </Panel>
       ))}

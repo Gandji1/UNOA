@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { applicationView } from '@/lib/admissions/store';
-import { ActionForm, Badge, formatTime, Hidden, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Hidden, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
 import { applicationStates, decisionLabels, documentStates } from '../labels';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Candidature' };
 export const dynamic = 'force-dynamic';
@@ -12,6 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function Candidature({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; message?: string }>;
 }) {
+  const { moment, t } = await speak();
   const { id } = await params;
   if (!scopeIdFormat.test(id)) notFound();
   const { settings, actor } = await learner();
@@ -32,11 +35,11 @@ export default async function Candidature({ params, searchParams }: {
         <h1>{round.program_title}</h1>
         <p><Badge tone={applicationStates[application.state][1]}>{applicationStates[application.state][0]}</Badge>
           {application.receipt && <Badge tone="muted">Accusé {application.receipt}</Badge>}
-          <span className="muted"> Clôture : {formatTime(round.closes_at)}</span></p>
+          <span className="muted"> Clôture : {moment(round.closes_at)}</span></p>
       </section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {round.instructions && <p className="card-note">{round.instructions}</p>}
-      {openRequests.map(item => <p key={item.id} className="studio-notice" role="alert">Complément demandé le {formatTime(item.requested_at)} : {item.message}</p>)}
+      {openRequests.map(item => <p key={item.id} className="studio-notice" role="alert">Complément demandé le {moment(item.requested_at)} : {item.message}</p>)}
 
       <Panel title="Formulaire" id="formulaire">
         {editable ? (
@@ -100,14 +103,14 @@ export default async function Candidature({ params, searchParams }: {
 
       {view.interviews.length > 0 && (
         <Panel title="Convocations" id="convocations">
-          <ul>{view.interviews.map(item => <li key={item.id}>{item.kind} — {formatTime(item.scheduled_at)} — {item.place}</li>)}</ul>
+          <ul>{view.interviews.map(item => <li key={item.id}>{item.kind} — {moment(item.scheduled_at)} — {item.place}</li>)}</ul>
         </Panel>
       )}
 
       {view.decisions.length > 0 && (
         <Panel title="Décisions" id="decisions">
           <ul>{view.decisions.map(item => (
-            <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> le {formatTime(item.decided_at)} — {item.reason}
+            <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> le {moment(item.decided_at)} — {item.reason}
               {item.conditions && <p>Conditions : {item.conditions}</p>}</li>
           ))}</ul>
           {application.state === 'decided' && last && ['admitted', 'conditional'].includes(last.decision) && (
@@ -126,7 +129,7 @@ export default async function Candidature({ params, searchParams }: {
 
       {view.appeals.length > 0 && (
         <Panel title="Recours" id="recours">
-          <ul>{view.appeals.map(item => <li key={item.id}>{formatTime(item.filed_at)} — {item.reason} — <strong>{
+          <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — <strong>{
             item.state === 'submitted' ? 'en attente' : item.state === 'granted' ? 'accueilli' : 'rejeté'}</strong>{item.ruling && ' : ' + item.ruling}</li>)}</ul>
         </Panel>
       )}

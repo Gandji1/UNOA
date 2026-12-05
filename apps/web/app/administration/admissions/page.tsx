@@ -5,8 +5,10 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { admissionsContexts, admissionsOverview, applicationView, decisions, roundDetails } from '@/lib/admissions/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { applicationStates, decisionLabels, documentStates } from '../../candidature/labels';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Admissions' };
 export const dynamic = 'force-dynamic';
@@ -25,12 +27,13 @@ function refused(error: unknown) {
 }
 
 export default async function Admissions({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Admissions</h1>{notice}
     <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir aux admissions</a></p></section></main>;
   const crumbs = (...parts: [string, string?][]) => (
@@ -53,7 +56,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
         <section className="studio-heading"><p className="eyebrow">{round.program_code} · {round.label}</p>
           <h1>Dossier {application.receipt}</h1>
           <p><State state={application.state} />{application.decision && <Badge tone="info">{decisionLabels[application.decision]}</Badge>}
-            <span className="muted"> Déposé le {formatTime(application.submitted_at)} · version {application.revision}</span></p></section>
+            <span className="muted"> Déposé le {moment(application.submitted_at)} · version {application.revision}</span></p></section>
         {notice}
         <Panel title="Réponses du candidat" id="reponses">
           <section className="facts">{round.form.map(item => <div key={item.key}><span>{item.label}</span><strong>{application.answers[item.key] || '—'}</strong></div>)}</section>
@@ -83,7 +86,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
               {view.reviews.map(item => (
                 <tr key={item.id}><td>{item.kind === 'academic' ? 'Académique' : 'Administrative'}</td>
                   <td>{item.score === null ? '—' : Number(item.score).toFixed(1) + ' / 100'}</td>
-                  <td>{recommendations[item.recommendation]}</td><td>{item.note}</td><td>{formatTime(item.created_at)}</td></tr>
+                  <td>{recommendations[item.recommendation]}</td><td>{item.note}</td><td>{moment(item.created_at)}</td></tr>
               ))}
             </Table>
           )}
@@ -115,11 +118,11 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
               </ActionForm>
             </Editor>
           </>}
-          {view.requests.length > 0 && <ul>{view.requests.map(item => <li key={item.id}>{formatTime(item.requested_at)} — {item.message} {item.answered_at ? '(traitée)' : '(en attente)'}</li>)}</ul>}
-          {view.interviews.length > 0 && <ul>{view.interviews.map(item => <li key={item.id}>{item.kind} — {formatTime(item.scheduled_at)} — {item.place}</li>)}</ul>}
+          {view.requests.length > 0 && <ul>{view.requests.map(item => <li key={item.id}>{moment(item.requested_at)} — {item.message} {item.answered_at ? '(traitée)' : '(en attente)'}</li>)}</ul>}
+          {view.interviews.length > 0 && <ul>{view.interviews.map(item => <li key={item.id}>{item.kind} — {moment(item.scheduled_at)} — {item.place}</li>)}</ul>}
         </Panel>
         <Panel title="Décision" id="decision">
-          {view.decisions.length > 0 && <ul>{view.decisions.map(item => <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> — {formatTime(item.decided_at)} — {item.reason}{item.conditions && ' · Conditions : ' + item.conditions}</li>)}</ul>}
+          {view.decisions.length > 0 && <ul>{view.decisions.map(item => <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> — {moment(item.decided_at)} — {item.reason}{item.conditions && ' · Conditions : ' + item.conditions}</li>)}</ul>}
           {rights?.decide && open && (
             <ActionForm action={action + 'decide'} back={back} submit="Rendre la décision" confirm="La décision suit au moins un avis d’instruction ; elle est notifiée au candidat et conservée.">
               <label>Décision<select name="decision">{decisions.map(item => <option key={item} value={item}>{decisionLabels[item]}</option>)}</select></label>
@@ -129,7 +132,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           )}
         </Panel>
         {view.appeals.length > 0 && <Panel title="Recours" id="recours">
-          <ul>{view.appeals.map(item => <li key={item.id}>{formatTime(item.filed_at)} — {item.reason} — {item.state}{item.ruling && ' : ' + item.ruling}</li>)}</ul>
+          <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — {item.state}{item.ruling && ' : ' + item.ruling}</li>)}</ul>
           {rights?.appeal && view.appeals.some(item => item.state === 'submitted') && (
             <ActionForm action={action + 'rule'} back={back} submit="Statuer" confirm="Le recours est tranché par une personne autre que l’auteur de la décision.">
               <label>Décision<select name="ruling"><option value="upheld">Maintenir</option><option value="granted">Accueillir (réexamen)</option></select></label>
@@ -154,7 +157,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
         {crumbs([round.owner_label, `${path}?scope=${round.owner_scope_id}`], [round.label])}
         <section className="studio-heading"><p className="eyebrow">{round.program_code} · {round.program_title}</p><h1>{round.label}</h1>
           <p><Badge tone={roundStates[round.state][1]}>{roundStates[round.state][0]}</Badge>
-            <span className="muted"> {formatTime(round.opens_at)} → {formatTime(round.closes_at)}</span></p></section>
+            <span className="muted"> {moment(round.opens_at)} → {moment(round.closes_at)}</span></p></section>
         {notice}
         {rights?.manage && <div className="studio-actions">
           {round.state === 'draft' && <ActionForm inline action={`${api}rounds/${round.id}/open`} back={back} submit="Ouvrir la campagne" />}
@@ -180,7 +183,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
             <Table label="Dossiers" head={['Accusé', 'Candidat', 'Dépôt', 'État', 'Score moyen']}>
               {applications.map(item => (
                 <tr key={item.id}><td><a href={`${path}?application=${item.id}`}>{item.receipt ?? '—'}</a></td><td>{item.applicant ?? '—'}</td>
-                  <td>{formatTime(item.submitted_at)}</td><td><State state={item.state} />{item.decision && ' ' + decisionLabels[item.decision]}</td>
+                  <td>{moment(item.submitted_at)}</td><td><State state={item.state} />{item.decision && ' ' + decisionLabels[item.decision]}</td>
                   <td>{item.score === null ? '—' : Number(item.score).toFixed(1)}</td></tr>
               ))}
             </Table>
@@ -208,7 +211,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
             <Table label="Campagnes" head={['Campagne', 'Formation', 'Période', 'État', 'Dossiers']}>
               {data.rounds.map(item => (
                 <tr key={item.id}><td><a href={`${path}?round=${item.id}`}>{item.label}</a></td><td>{item.program_code}</td>
-                  <td>{formatTime(item.opens_at)} → {formatTime(item.closes_at)}</td>
+                  <td>{moment(item.opens_at)} → {moment(item.closes_at)}</td>
                   <td><Badge tone={roundStates[item.state][1]}>{roundStates[item.state][0]}</Badge></td>
                   <td>{Object.entries(item.counts).map(([state, total]) => `${applicationStates[state]?.[0] ?? state} : ${total}`).join(' · ') || '0'}</td></tr>
               ))}

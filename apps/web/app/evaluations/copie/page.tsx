@@ -59,7 +59,7 @@ export default async function Copie({ searchParams }: { searchParams: Promise<{ 
         <h1>{assessment.title}</h1>
         {data.staff && <p>{t('copy.of', { name: attempt.name })}</p>}
         {assessment.instructions && <p>{assessment.instructions}</p>}</section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
       <Panel title={t('copy.state')} id="etat">
         <ul>
           <li>{t('copy.started', { start: when(attempt.started_at), deadline: when(attempt.deadline) })}</li>

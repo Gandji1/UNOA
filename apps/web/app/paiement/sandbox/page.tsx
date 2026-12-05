@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { money, paymentForCheckout, paymentStates } from '@/lib/finance/store';
-import { ActionForm, Notice } from '../../administration/forms';
+import { ActionForm } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Paiement fictif' };
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,7 @@ export const dynamic = 'force-dynamic';
 // Checkout of the fictitious sandbox provider: the choice made here reaches the
 // platform only as a signed provider event, exactly like a real provider's.
 export default async function Sandbox({ searchParams }: { searchParams: Promise<{ ref?: string; error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const payment = search.ref ? await paymentForCheckout(settings, actor, search.ref).catch(refusedAs(null)) : null;
@@ -17,7 +20,7 @@ export default async function Sandbox({ searchParams }: { searchParams: Promise<
       <section className="account-panel">
         <p className="eyebrow">Bac à sable — aucun argent réel</p>
         <h1>Paiement fictif</h1>
-        <Notice error={search.error} />
+        <Notice t={t} error={search.error} />
         {!payment ? <p role="alert">Paiement introuvable.</p> : <>
           <p>Facture {payment.number} · {money(payment.amount_minor, payment.currency)} · état : {paymentStates[payment.state]}</p>
           {payment.state === 'pending_provider' ? (

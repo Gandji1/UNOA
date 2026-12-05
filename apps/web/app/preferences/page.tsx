@@ -45,7 +45,7 @@ export default async function Preferences({ searchParams }: { searchParams: Prom
         <h1>{t('pref.title')}</h1>
         <p>{t('pref.lead')}</p>
       </section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
 
       <Panel title={t('pref.interface_language')} id="langue">
         <form method="post" action="/api/v1/me/preferences" className="studio-form">

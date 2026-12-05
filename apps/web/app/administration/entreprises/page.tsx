@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { companiesOverview, companyContexts, companyStates, documentKinds } from '@/lib/companies/store';
 import { jobsOverview, kindLabels } from '@/lib/careers/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Entreprises partenaires' };
 export const dynamic = 'force-dynamic';
@@ -22,9 +24,10 @@ const actions: Record<string, string> = { 'company.registered': 'Inscription', '
   'member.removed': 'Membre retiré', 'partnership.signed': 'Convention signée', 'company.closed': 'Compte clos' };
 
 export default async function EntreprisesAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await companiesOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Entreprises partenaires</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Entreprises partenaires</span>}</nav>;

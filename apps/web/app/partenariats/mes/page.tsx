@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { myPartnerships, projectStates } from '@/lib/b2b/store';
 import { money } from '@/lib/finance/store';
-import { ActionForm, Badge, Notice, Panel } from '../../administration/forms';
+import { ActionForm, Badge, Panel } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes partenariats' };
 export const dynamic = 'force-dynamic';
 
 export default async function Mes({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await myPartnerships(settings, actor);
@@ -16,7 +19,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
     <main id="contenu" className="studio">
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes partenariats</span></nav>
       <section className="studio-heading"><p className="eyebrow">Partenariats</p><h1>Mes partenariats</h1><p>Formations offertes par votre employeur, projets avec des entreprises, bourses et forums.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Formations offertes par mon employeur" id="formations">
         {data.participations.length === 0 ? <p>Aucune.</p> : data.participations.map(item => (
           <p key={item.id}><strong>{item.title}</strong> — {item.company}{item.session ? ' · ' + item.session : ''}{' '}

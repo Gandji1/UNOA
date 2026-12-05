@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { levelLabels, mySpace, projectStates } from '@/lib/theses/store';
-import { ActionForm, Badge, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Panel, Table } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes mémoires et thèses' };
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,7 @@ export const dynamic = 'force-dynamic';
 const relations: Record<string, string> = { author: 'Auteur', supervisor: 'Encadrant', jury: 'Membre du jury' };
 
 export default async function Mes({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await mySpace(settings, actor);
@@ -18,7 +21,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mémoires et thèses</span></nav>
       <section className="studio-heading"><p className="eyebrow">Recherche</p><h1>Mes mémoires et thèses</h1>
         <p>Sujet → validation du protocole → encadrement et versions successives → contrôle d’intégrité → jury et soutenance → dépôt définitif.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Mes travaux" id="travaux">
         {data.projects.length === 0 ? <p>Aucun travail.</p> : (
           <Table label="Travaux" head={['Titre', 'Niveau', 'Mon rôle', 'État']}>

@@ -5,10 +5,8 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { readableTerritories, scopeTypeCatalogue, territoryDetails } from '@/lib/territory/store';
 import { Problem } from '@/lib/shared/validation';
-import {
-  AttachmentClosure, AttachmentEditor, ChildEditor, formatTime, isEstablishment,
-  kindLabels, LabelEditor, natureLabels, TerritoryEditor, TypeEditor,
-} from './components';
+import { AttachmentClosure, AttachmentEditor, ChildEditor, isEstablishment, kindLabels, LabelEditor, natureLabels, TerritoryEditor, TypeEditor } from './components';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Pays et établissements' };
 export const dynamic = 'force-dynamic';
@@ -30,6 +28,7 @@ const isScope = (value: string) => scopeIdFormat.test(value);
 const studioUrl = (fields: Record<string, string>) => path + '?' + new URLSearchParams(fields).toString();
 
 export default async function Territoires({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const token = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -114,7 +113,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           <div><dt>Fuseau</dt><dd>{scope.time_zone ?? 'Non renseigné'}</dd></div>
           <div><dt>Monnaie</dt><dd>{scope.currency ?? 'Non renseignée'}</dd></div>
           <div><dt>Format régional</dt><dd>{scope.locale ?? 'Non renseigné'}</dd></div>
-          <div><dt>Présence</dt><dd>{formatTime(scope.present_from)} → {formatTime(scope.present_until)}</dd></div>
+          <div><dt>Présence</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
         </dl>
         {isEstablishment(scope) && (
           <dl className="studio-resolution">
@@ -132,7 +131,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
               <thead><tr><th>Langue</th><th>Désignation</th><th>Mise à jour</th></tr></thead>
               <tbody>{labels.map(item => (
                 <tr key={item.language}>
-                  <td>{item.language}</td><td>{item.label}</td><td>{formatTime(item.updated_at)}</td>
+                  <td>{item.language}</td><td>{item.label}</td><td>{moment(item.updated_at)}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -153,7 +152,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
                   <td>{natureLabels[child.nature]}</td>
                   <td>{child.time_zone ?? '—'}</td>
                   <td>{child.currency ?? '—'}</td>
-                  <td>{formatTime(child.present_from)} → {formatTime(child.present_until)}</td>
+                  <td>{moment(child.present_from)} → {moment(child.present_until)}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -175,7 +174,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
                 <tbody>{attachments.map(item => (
                   <tr key={item.id}>
                     <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>
-                    <td>{formatTime(item.effective_from)} → {formatTime(item.effective_until)}</td>
+                    <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                     <td>{item.reason}</td>
                     <td>{item.effective_until === null && scope.write
                       ? <AttachmentClosure scope={scope} attachment={item} /> : '—'}</td>
@@ -192,7 +191,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
                 <tbody>{hosted.map(item => (
                   <tr key={item.id}>
                     <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>
-                    <td>{formatTime(item.effective_from)} → {formatTime(item.effective_until)}</td>
+                    <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                     <td>{item.reason}</td>
                   </tr>
                 ))}</tbody>

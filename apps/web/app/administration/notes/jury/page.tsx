@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { juryDetails, outcomeLabels, sessionLabels } from '@/lib/grades/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../../forms';
 import { learner, refusedAs } from '../../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Jury' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ const api = '/api/v1/grd/';
 const states: Record<string, [string, 'ok' | 'warn' | 'info']> = { constituted: ['Constitué', 'warn'], deliberated: ['Délibéré — signatures', 'info'], published: ['Publié', 'ok'] };
 
 export default async function Jury({ searchParams }: { searchParams: Promise<{ id?: string; error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = search.id ? await juryDetails(settings, actor, search.id).catch(refusedAs(null)) : null;
@@ -33,8 +36,8 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
     <main id="contenu" className="studio">
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {sessionLabels[jury.session]}</p><h1>{jury.label}</h1>
-        <p><Badge tone={states[jury.state][1]}>{states[jury.state][0]}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {formatTime(jury.publish_at)}</p></section>
-      <Notice error={search.error} message={search.message} />
+        <p><Badge tone={states[jury.state][1]}>{states[jury.state][0]}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
+      <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title="Composition" id="membres">
         <Table label="Membres du jury" head={['Membre', 'Rôle', 'Présence', 'Signature du PV', '']}>
@@ -91,7 +94,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
       {(data.appeals.length > 0 || data.rectifications.length > 0) && (
         <Panel title="Contestations et avenants" id="avenants">
           <ul>{data.appeals.map(item => <li key={item.id}>{item.name} : {item.reason} — {item.state === 'filed' ? 'à instruire' : item.state === 'upheld' ? 'fondée' : 'rejetée'}{item.response ? ' · ' + item.response : ''}</li>)}</ul>
-          <ul>{data.rectifications.map(item => <li key={item.id}>Avenant du {formatTime(item.created_at)} — {item.name} : {item.reason}</li>)}</ul>
+          <ul>{data.rectifications.map(item => <li key={item.id}>Avenant du {moment(item.created_at)} — {item.name} : {item.reason}</li>)}</ul>
         </Panel>
       )}
 

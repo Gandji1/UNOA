@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { formatInZone } from '@unoa/domain/time';
 import { month } from '@/lib/students/dashboard';
-import { Badge, Notice, Panel } from '../administration/forms';
+import { Badge, Panel } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mon calendrier' };
 export const dynamic = 'force-dynamic';
@@ -15,6 +17,7 @@ const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dima
 const dayNumber = (date: Date) => date.getUTCDate();
 
 export default async function Calendrier({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const view = await month(settings, actor, search.mois ?? null);
@@ -24,7 +27,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mon calendrier</span></nav>
       <section className="studio-heading"><p className="eyebrow">Calendrier universitaire</p><h1>{view.label}</h1>
         <p>Séances en direct, leçons à terminer, épreuves, soutenances et fins de stage : tout ce qui vous concerne, à sa date.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <div className="studio-actions">
         <a className="secondary" href={`/calendrier?mois=${view.previous}`}>← Mois précédent</a>
         <a className="secondary" href="/calendrier">Ce mois-ci</a>

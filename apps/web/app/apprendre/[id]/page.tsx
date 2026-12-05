@@ -3,9 +3,11 @@ import { notFound } from 'next/navigation';
 import { formatInZone } from '@unoa/domain/time';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { canModerate, canTeach, offeringView } from '@/lib/lms/offerings';
-import { ActionForm, Badge, Editor, Notice, Panel, shortId, Table } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Panel, shortId, Table } from '../../administration/forms';
 import { learner, refusedAs, roleLabels } from '../session';
 import { liveProvider } from '@/lib/live/provider';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Cours' };
 export const dynamic = 'force-dynamic';
@@ -14,6 +16,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: 
 const kindLabels: Record<string, string> = { page: 'Lecture', video: 'Vidéo', audio: 'Audio', document: 'Document', link: 'Ressource', activity: 'Activité' };
 
 export default async function Offering({ params, searchParams }: Props) {
+  const { t } = await speak();
   const { id } = await params;
   if (!scopeIdFormat.test(id)) notFound();
   const { settings, actor } = await learner();
@@ -47,7 +50,7 @@ export default async function Offering({ params, searchParams }: Props) {
           </div>
         )}
       </section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title="Séances en visioconférence" id="seances">
         {upcoming.length === 0 ? <p>Aucune séance à venir.</p> : upcoming.map(item => (

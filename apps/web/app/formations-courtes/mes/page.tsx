@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { enrollmentStates, modalityLabels, mySpace, publicCatalogue, rplStates } from '@/lib/short/store';
-import { ActionForm, Badge, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Panel, Table } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes formations courtes' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ const api = '/api/v1/short/';
 const back = '/formations-courtes/mes';
 
 export default async function Mes({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const [data, catalogue] = await Promise.all([mySpace(settings, actor), publicCatalogue(settings, null)]);
@@ -18,7 +21,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes formations courtes</span></nav>
       <section className="studio-heading"><p className="eyebrow">Formation continue</p><h1>Mes formations courtes</h1>
         <p>Progression validée par le formateur, attestation à la réussite, avis sur la formation et demande de reconnaissance des acquis.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {data.enrollments.length === 0 ? <Panel title="Inscriptions" id="inscriptions"><p>Aucune inscription. <a href="/formations-courtes">Voir le catalogue</a></p></Panel> : data.enrollments.map(item => (
         <Panel key={item.id} title={item.title} id={'e' + item.id.slice(0, 8)}>
           <p>{item.session} · {modalityLabels[item.modality]} · du {item.starts_on} au {item.ends_on} <Badge tone={item.state === 'completed' ? 'ok' : item.state === 'enrolled' ? 'info' : 'muted'}>{enrollmentStates[item.state]}</Badge></p>

@@ -1,6 +1,7 @@
 import { majorityLabels } from '@unoa/domain/governance';
 import type { meetingDetails } from '@/lib/governance/store';
-import { ActionForm, Badge, Editor, formatTime, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
+import { speak } from '@/lib/i18n/locale';
 
 // One meeting, for the secretary (convocation, attendance, votes, minutes) and
 // for the members (agenda, conflicts, votes, appeals). The API checks every act.
@@ -12,7 +13,8 @@ export const meetingStates: Record<string, [string, 'ok' | 'warn' | 'muted' | 'i
 const outcomes: Record<string, string> = { adopted: 'Adoptée', rejected: 'Rejetée', noted: 'Prise d’acte' };
 const offices: Record<string, string> = { chair: 'Président', secretary: 'Secrétaire', member: 'Membre', guest: 'Invité' };
 
-export function MeetingView({ data, back }: { data: Data; back: string }) {
+export async function MeetingView({ data, back }: { data: Data; back: string }) {
+  const { moment } = await speak();
   const { meeting, council, rights, member } = data;
   const api = '/api/v1/gov/';
   const hidden = { meetingId: meeting.id };
@@ -22,7 +24,7 @@ export function MeetingView({ data, back }: { data: Data; back: string }) {
     <>
       <section className="studio-heading"><p className="eyebrow">{council.name} · {council.kind}</p><h1>{meeting.title}</h1>
         <p><Badge tone={meetingStates[meeting.state][1]}>{meetingStates[meeting.state][0]}</Badge>
-          <span className="muted"> {formatTime(meeting.scheduled_at)} · {meeting.place} · ordre du jour v{meeting.agenda_version}</span></p>
+          <span className="muted"> {moment(meeting.scheduled_at)} · {meeting.place} · ordre du jour v{meeting.agenda_version}</span></p>
         <p className="muted">Quorum : {data.quorum.present} présent(s) sur {data.quorum.in_office} membres votants, {data.quorum.required} requis ({council.quorum_percent} %) —{' '}
           {data.quorum.reached ? <Badge tone="ok">atteint</Badge> : <Badge tone="warn">non atteint</Badge>} · {majorityLabels[council.majority]}</p></section>
 
@@ -114,7 +116,7 @@ export function MeetingView({ data, back }: { data: Data; back: string }) {
       <Panel title="Procès-verbal" id="pv">
         {data.minutes ? <>
           <pre className="minutes">{data.minutes.body}</pre>
-          {data.minutes.signed_at ? <p><Badge tone="ok">Signé</Badge> par {data.minutes.signer} le {formatTime(data.minutes.signed_at)} · empreinte <code>{data.minutes.sha256?.slice(0, 16)}…</code></p>
+          {data.minutes.signed_at ? <p><Badge tone="ok">Signé</Badge> par {data.minutes.signer} le {moment(data.minutes.signed_at)} · empreinte <code>{data.minutes.sha256?.slice(0, 16)}…</code></p>
             : <p><Badge tone="warn">Non signé</Badge></p>}
           {!data.minutes.signed_at && data.canSign && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit="Signer le procès-verbal" />}
         </> : <p>{meeting.state === 'closed' ? 'À rédiger par le secrétaire.' : 'Rédigé après la clôture de la séance.'}</p>}
@@ -122,7 +124,7 @@ export function MeetingView({ data, back }: { data: Data; back: string }) {
           <Editor summary={data.minutes ? 'Modifier le procès-verbal' : 'Rédiger le procès-verbal'}>
             <ActionForm action={api + 'minutes'} back={back} hidden={hidden} submit="Enregistrer">
               <label className="studio-wide">Texte<textarea name="body" required rows={10} maxLength={60000} defaultValue={data.minutes?.body ?? [
-                `${council.name} — ${meeting.title}`, `Séance du ${formatTime(meeting.scheduled_at)}, ${meeting.place}.`,
+                `${council.name} — ${meeting.title}`, `Séance du ${moment(meeting.scheduled_at)}, ${meeting.place}.`,
                 `Présents : ${data.attendance.filter(row => row.present).map(row => row.name).join(', ')}.`, '',
                 ...data.items.filter(item => !item.withdrawn_in_version).map((item, index) => {
                   const decision = data.decisions.find(entry => entry.item_id === item.id);
@@ -144,7 +146,7 @@ export function MeetingView({ data, back }: { data: Data; back: string }) {
 
       {data.appeals.length > 0 && (
         <Panel title="Recours" id="recours">
-          <ul>{data.appeals.map(appeal => <li key={appeal.id}>{formatTime(appeal.filed_at)} — {appeal.reason} — <strong>{appeal.state === 'submitted' ? 'en attente' : appeal.state === 'granted' ? 'accueilli' : 'rejeté'}</strong>
+          <ul>{data.appeals.map(appeal => <li key={appeal.id}>{moment(appeal.filed_at)} — {appeal.reason} — <strong>{appeal.state === 'submitted' ? 'en attente' : appeal.state === 'granted' ? 'accueilli' : 'rejeté'}</strong>
             {appeal.ruling && ' : ' + appeal.ruling}
             {rights?.publish && appeal.state === 'submitted' && (
               <ActionForm inline action={api + 'rule-appeal'} back={back} hidden={{ ...hidden, appealId: appeal.id }} submit="Statuer">

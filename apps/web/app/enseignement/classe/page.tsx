@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { classList } from '@/lib/teachers/studio';
-import { Badge, Notice, Panel, Table } from '../../administration/forms';
+import { Badge, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes étudiants' };
 export const dynamic = 'force-dynamic';
@@ -12,6 +14,7 @@ type Search = { offering?: string; error?: string; message?: string };
 const when = (value: Date | null) => value ? new Date(value).toLocaleDateString('fr-FR') : '—';
 
 export default async function Classe({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   if (!scopeIdFormat.test(search.offering ?? '')) notFound();
@@ -24,7 +27,7 @@ export default async function Classe({ searchParams }: { searchParams: Promise<S
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/enseignement">Studio enseignant</a> › <span aria-current="page">{offering.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{offering.course}</p><h1>Mes étudiants — {offering.label}</h1>
         <p>{learners.length} étudiant(s) · {offering.lessons} leçon(s) au programme · {behind} en retard de plus de la moitié du cours.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Suivi individuel" id="suivi">
         {learners.length === 0 ? <p>Aucun étudiant inscrit.</p> : (
           <Table label="Étudiants" head={['Étudiant', 'Leçons terminées', 'Dernière activité', 'Copies rendues', 'Copies corrigées', '']}>

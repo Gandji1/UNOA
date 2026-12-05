@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { gradeSheet, sessionLabels } from '@/lib/grades/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../../forms';
 import { learner, refusedAs } from '../../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Saisie des notes' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ const api = '/api/v1/grd/';
 const absenceLabels: Record<string, string> = { justified: 'Absence justifiée', unjustified: 'Absence injustifiée' };
 
 export default async function Saisie({ searchParams }: { searchParams: Promise<{ cohorte?: string; periode?: string; error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = search.cohorte && search.periode ? await gradeSheet(settings, actor, search.cohorte, search.periode).catch(refusedAs(null)) : null;
@@ -32,7 +35,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
       <section className="studio-heading"><p className="eyebrow">{data.cohort.label}</p><h1>Notes — {data.period.label}</h1>
         <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : 'Aucune règle de notation publiée : la saisie est impossible.'}
           {' '}Une note saisie est provisoire jusqu’à sa validation par une autre personne ; toute modification garde l’historique et son motif.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {data.units.length === 0 ? <p>Aucune unité dans cette période.</p> : data.units.map(unit => {
         const registered = data.registrations.filter(item => item.units.includes(unit.id));
         return (

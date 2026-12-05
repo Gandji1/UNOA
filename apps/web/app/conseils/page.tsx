@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { meetingDetails, myCouncils } from '@/lib/governance/store';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { Problem } from '@/lib/shared/validation';
-import { Badge, formatTime, Notice } from '../administration/forms';
+import { Badge } from '../administration/forms';
 import { MeetingView } from '../administration/gouvernance/meeting';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes conseils' };
 export const dynamic = 'force-dynamic';
@@ -12,9 +14,10 @@ export const dynamic = 'force-dynamic';
 const offices: Record<string, string> = { chair: 'Président', secretary: 'Secrétaire', member: 'Membre', guest: 'Invité' };
 
 export default async function Conseils({ searchParams }: { searchParams: Promise<{ seance?: string; error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={search.error} message={search.message} />;
+  const notice = <Notice t={t} error={search.error} message={search.message} />;
   if (search.seance && scopeIdFormat.test(search.seance)) {
     const data = await meetingDetails(settings, actor, search.seance).catch(error => { if (error instanceof Problem) return null; throw error; });
     return (
@@ -36,7 +39,7 @@ export default async function Conseils({ searchParams }: { searchParams: Promise
         <ul className="program-grid">{councils.map(item => (
           <li key={item.council_id} className="program-card"><p className="eyebrow">{item.scope_label} · {offices[item.office]}{item.voting ? '' : ' (sans vote)'}</p>
             <h2>{item.name}</h2>
-            {item.next_meeting ? <p><a href={`/conseils?seance=${item.next_meeting}`}>{item.next_title}</a> — {formatTime(item.next_at)}</p> : <p className="muted">Aucune séance convoquée.</p>}
+            {item.next_meeting ? <p><a href={`/conseils?seance=${item.next_meeting}`}>{item.next_title}</a> — {moment(item.next_at)}</p> : <p className="muted">Aucune séance convoquée.</p>}
             {item.next_meeting && <Badge tone="info">Convocation</Badge>}
           </li>
         ))}</ul>

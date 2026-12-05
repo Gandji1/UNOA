@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { applicationStates, careerSpace, declaredLevels, kindLabels, levelLabels, portfolioKinds } from '@/lib/careers/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../administration/forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Ma carrière' };
 export const dynamic = 'force-dynamic';
@@ -14,6 +16,7 @@ const tones: Record<string, 'ok' | 'info' | 'muted' | 'warn'> = { certified: 'ok
 const when = (value: string | Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default async function Carriere({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await careerSpace(settings, actor);
@@ -23,7 +26,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Ma carrière</span></nav>
       <section className="studio-heading"><p className="eyebrow">Carrière</p><h1>Ma carrière</h1>
         <p>Vos compétences prouvées, votre parcours, vos CV et vos candidatures. Rien n’est partagé avec une entreprise sans votre accord.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
 
       {data.suggestions.length > 0 && (
         <Panel title="Offres suggérées" id="suggestions">

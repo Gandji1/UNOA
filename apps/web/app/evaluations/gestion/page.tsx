@@ -50,7 +50,7 @@ export default async function Gestion({ searchParams }: { searchParams: Promise<
         <p className="eyebrow">{t('manage.zone', { label: data.access.label, zone: data.access.timeZone })}</p>
         <h1>{t('manage.heading', { course: data.access.course })}</h1>
         <p>{t('manage.lead')}</p></section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
 
       <Panel title={t('manage.banks')} id="banques">
         {can.author && (

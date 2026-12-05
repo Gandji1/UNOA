@@ -6,7 +6,8 @@ import { sessionAccount } from '@/lib/iam/sessions';
 import { catalogue, configurationDetails, readableScopes, scopeTypes } from '@/lib/config/store';
 import { configKey } from '@/lib/config/validation';
 import { Problem, utcTime } from '@/lib/shared/validation';
-import { DefinitionEditor, DraftEditor, formatTime, formatValue, kindLabels, stateLabels, VersionAction } from './components';
+import { DefinitionEditor, DraftEditor, formatValue, kindLabels, stateLabels, VersionAction } from './components';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Réglages' };
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,7 @@ function effectiveDate(value: string) {
 }
 
 export default async function Configuration({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const userToken = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -151,7 +153,7 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
               <div><dt>Version</dt><dd>{data.result.source?.version ?? '—'}</dd></div>
               <div><dt>Type</dt><dd>{kindLabels[data.definition.kind]}</dd></div>
             </dl>
-            {data.result.source && <p>Depuis le {formatTime(data.result.source.effectiveFrom)} · {data.result.source.reason}</p>}
+            {data.result.source && <p>Depuis le {moment(data.result.source.effectiveFrom)} · {data.result.source.reason}</p>}
           </section>
 
           {data.preview && (() => {
@@ -160,7 +162,7 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
             return (
               <section className="studio-panel" aria-labelledby="preview-title">
                 <h2 id="preview-title">Prévisualiser la version {proposal.version}</h2>
-                <p>{scope.label} · {formatTime(proposal.effective_from)}</p>
+                <p>{scope.label} · {moment(proposal.effective_from)}</p>
                 <dl className="studio-resolution">
                   <div><dt>Valeur de référence</dt><dd>{formatValue(previous.value)}</dd></div>
                   <div><dt>Valeur proposée</dt><dd>{formatValue(proposal.value)}</dd></div>
@@ -192,7 +194,7 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
                     {data.versions.map(version => (
                       <tr key={version.id}>
                         <td>{version.version}</td><td>{formatValue(version.value)}</td>
-                        <td>{formatTime(version.effective_from)}</td>
+                        <td>{moment(version.effective_from)}</td>
                         <td>{version.state === 'published' && version.effective_from.getTime() > Date.now()
                           ? 'Programmée' : stateLabels[version.state]}</td>
                         <td>{version.state !== 'published'

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { eventLabels, internshipDetails, internshipSpace, internshipStates, partyLabels } from '@/lib/internships/store';
-import { ActionForm, Badge, Editor, Hidden, Notice, Panel, Table } from '../administration/forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../administration/forms';
 import { learner, refusedAs } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes stages' };
 export const dynamic = 'force-dynamic';
@@ -15,9 +17,10 @@ const logKinds: Record<string, string> = { log: 'Journal', milestone: 'Jalon', a
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default async function Stages({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const id = field(search.id);
   if (scopeIdFormat.test(id)) {
     const data = await internshipDetails(settings, actor, id).catch(refusedAs(null));

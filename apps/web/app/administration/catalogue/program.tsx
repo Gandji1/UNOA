@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import type { programDetails } from '@/lib/catalog/programs';
 import { regulatoryLabels } from '@/lib/catalog/public';
-import { ActionForm, Badge, Editor, formatTime, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { regulatoryBadge, stateBadge } from './labels';
+import { speak } from '@/lib/i18n/locale';
 
 type Data = Awaited<ReturnType<typeof programDetails>>;
 const path = '/administration/catalogue';
 const api = '/api/v1/catalog/';
 
-export function ProgramView({ data, actor, notice }: { data: Data; actor: string; notice: ReactNode }) {
+export async function ProgramView({ data, actor, notice }: { data: Data; actor: string; notice: ReactNode }) {
+  const { moment } = await speak();
   const { program, scope, labels, versions, authorizations, territories } = data;
   const back = `${path}?program=${program.id}`;
   return (
@@ -31,7 +33,7 @@ export function ProgramView({ data, actor, notice }: { data: Data; actor: string
             <tr key={version.id}>
               <td><a href={`${path}?version=${version.id}`}>v{version.number}</a></td>
               <td>{version.title}</td><td>{stateBadge(version.state)}</td>
-              <td>{version.published_at ? formatTime(version.published_at) : '—'}</td>
+              <td>{version.published_at ? moment(version.published_at) : '—'}</td>
               <td>{version.admission_open ? <Badge tone="ok">ouvertes</Badge> : <Badge tone="muted">fermées</Badge>}</td>
             </tr>
           ))}
@@ -48,8 +50,8 @@ export function ProgramView({ data, actor, notice }: { data: Data; actor: string
               <tr key={item.id}>
                 <td>{regulatoryBadge(item.status)}</td><td>{item.authority}</td><td>{item.evidence}</td>
                 <td>{item.territory_label ?? 'Toutes zones'}</td>
-                <td>{formatTime(item.valid_from)} → {formatTime(item.valid_until)}</td>
-                <td>{item.verified_at ? 'Vérifiée le ' + formatTime(item.verified_at)
+                <td>{moment(item.valid_from)} → {moment(item.valid_until)}</td>
+                <td>{item.verified_at ? 'Vérifiée le ' + moment(item.verified_at)
                   : scope?.authorize && item.recorded_by !== actor ? (
                     <ActionForm inline action={`${api}authorizations/${item.id}/verify`} back={back}
                       hidden={{ programId: program.id }} submit="Confirmer après contrôle de la pièce" />

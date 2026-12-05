@@ -1,10 +1,12 @@
 import { ethicsLabels, reviewLabels } from '@/lib/doctorate/store';
-import { ActionForm, Badge, Editor, formatTime, Table } from '../administration/forms';
+import { ActionForm, Badge, Editor, Table } from '../administration/forms';
+import { speak } from '@/lib/i18n/locale';
 
 type Dossier = Awaited<ReturnType<typeof import('@/lib/doctorate/store').doctoralSpace>>['theses'][number];
 
 // A doctoral file, shown to the doctoral candidate, the director, the committee and the school.
-export function DoctoralFile({ item, back, actor, manage, authorize, ethics }: { item: Dossier; back: string; actor: string; manage?: boolean; authorize?: boolean; ethics?: boolean }) {
+export async function DoctoralFile({ item, back, actor, manage, authorize, ethics }: { item: Dossier; back: string; actor: string; manage?: boolean; authorize?: boolean; ethics?: boolean }) {
+  const { moment } = await speak();
   const api = '/api/v1/phd/';
   const hidden = { projectId: item.project.id };
   const own = item.project.author_id === actor;
@@ -23,7 +25,7 @@ export function DoctoralFile({ item, back, actor, manage, authorize, ethics }: {
       <ul>{item.reviews.map(review => <li key={review.academic_year}>{review.academic_year} — {review.decision ? `${reviewLabels[review.decision]} : ${review.opinion}` : 'rapport en attente d’avis'}</li>)}</ul>
       <p>Formations : {item.trainings.map(training => `${training.title} (${training.hours} h${training.validated_at ? ', validée' : ', à valider'})`).join(' ; ') || 'aucune'}</p>
       <p>Publications : {item.publications.map(publication => `${publication.title} — ${publication.venue}, ${publication.year} (${publication.status})`).join(' ; ') || 'aucune'}</p>
-      <p>Éthique : {item.ethics.map(review => `${ethicsLabels[review.decision]} — ${review.committee}, réf. ${review.reference} (${formatTime(review.recorded_at)})`).join(' ; ') || 'aucun avis'}</p>
+      <p>Éthique : {item.ethics.map(review => `${ethicsLabels[review.decision]} — ${review.committee}, réf. ${review.reference} (${moment(review.recorded_at)})`).join(' ; ') || 'aucun avis'}</p>
       {own && <div className="studio-actions">
         <Editor summary="Déposer le rapport annuel">
           <ActionForm action={api + 'annual-report'} back={back} hidden={hidden} submit="Déposer">

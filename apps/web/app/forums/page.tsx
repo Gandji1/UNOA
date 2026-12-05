@@ -3,7 +3,9 @@ import { cookies } from 'next/headers';
 import { cookieName, iamSettings } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { publicEvents } from '@/lib/b2b/store';
-import { ActionForm, Badge, Notice } from '../administration/forms';
+import { ActionForm, Badge } from '../administration/forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Forums emplois' };
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const when = (value: Date) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 
 export default async function Forums({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const search = await searchParams;
   const settings = iamSettings();
   if (!settings) return <main id="contenu" className="page"><p>Service bientôt disponible.</p></main>;
@@ -21,7 +24,7 @@ export default async function Forums({ searchParams }: { searchParams: Promise<{
       <section className="panel">
         <h1>Forums emplois</h1>
         <p className="muted">Rencontrez les entreprises partenaires sur leurs stands virtuels.</p>
-        <Notice error={search.error} message={search.message} />
+        <Notice t={t} error={search.error} message={search.message} />
         {events.length === 0 ? <p>Aucun forum à venir.</p> : events.map(event => (
           <section key={event.id} className="studio-panel" aria-labelledby={'f-' + event.id}>
             <h2 id={'f-' + event.id}>{event.title}</h2>

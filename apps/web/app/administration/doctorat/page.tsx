@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { phdContexts, phdOverview } from '@/lib/doctorate/store';
-import { ActionForm, Badge, Editor, Notice, Panel } from '../forms';
+import { ActionForm, Badge, Editor, Panel } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
 import { DoctoralFile } from '../../doctorat/dossier';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'École doctorale' };
 export const dynamic = 'force-dynamic';
@@ -16,9 +18,10 @@ const states: Record<string, string> = { submitted: 'En instruction', accepted: 
 const funding: Record<string, string> = { none: 'sans', validated: 'validé', refused: 'refusé' };
 
 export default async function DoctoratAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await phdOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>École doctorale</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">École doctorale</span>}</nav>;

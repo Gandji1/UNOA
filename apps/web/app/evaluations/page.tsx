@@ -26,7 +26,7 @@ export default async function Evaluations({ searchParams }: { searchParams: Prom
       <Crumbs t={t} trail={[{ href: '/espace', label: t('nav.my_space') }]} current={t('assess.title')} />
       <section className="studio-heading"><p className="eyebrow">{t('assess.eyebrow')}</p><h1>{t('assess.title')}</h1>
         <p>{t('assess.lead')}</p></section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
       {data.teaching.length > 0 && (
         <Panel title={t('assess.teaching')} id="cours">
           <ul className="program-grid">{data.teaching.map(item => (

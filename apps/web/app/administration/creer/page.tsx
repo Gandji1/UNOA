@@ -5,10 +5,12 @@ import { redirect } from 'next/navigation';
 import { cookieName, iamSettings } from '@/lib/iam/settings';
 import { database, sessionAccount } from '@/lib/iam/sessions';
 import { wizardData, wizardKinds, type WizardKind } from '@/lib/iam/wizard';
-import { ActionForm, Hidden, Notice } from '../forms';
+import { ActionForm, Hidden } from '../forms';
 import { handoffs } from '@/lib/iam/handoff';
 import { allowedCreations } from '@/lib/iam/navigation';
 import { HandoffPanel } from '../handoff';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Créer' };
 export const dynamic = 'force-dynamic';
@@ -44,13 +46,14 @@ const nextSteps: Record<string, [string, string][]> = {
 };
 
 export default async function Creer({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
   const kind = wizardKinds.find(item => item.kind === field(search.quoi))?.kind as WizardKind | undefined;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const { rows: [root] } = await database(settings).query<{ id: string; define: boolean }>(
     "SELECT id, unoa.has_scope_permission($1, 'territory.define', id) AND unoa.has_scope_permission($1, 'catalog.define', id) AS define FROM unoa.scope WHERE parent_id IS NULL", [actor]);
 

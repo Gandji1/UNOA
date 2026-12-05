@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { accessOverview, accountDetails, adminContexts, auditTrail, roleCatalogue } from '@/lib/iam/admin';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Utilisateurs et rôles' };
 export const dynamic = 'force-dynamic';
@@ -26,12 +28,13 @@ function refused(error: unknown) {
 }
 
 export default async function Access({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Utilisateurs et rôles</h1>{notice}
     <p>Élément inaccessible avec vos habilitations.</p><p><a href={path}>Revenir</a></p></section></main>;
   const crumbs = (...parts: [string, string?][]) => (
@@ -106,7 +109,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
       <main id="contenu" className="studio">
         {crumbs([account.display_name ?? 'Compte'])}
         <section className="studio-heading"><p className="eyebrow">Compte · {origins[account.origin]}</p><h1>{account.display_name ?? 'Compte sans nom'}</h1>
-          <p>{account.email ?? 'Courriel non renseigné'} · créé le {formatTime(account.created_at)}{' '}
+          <p>{account.email ?? 'Courriel non renseigné'} · créé le {moment(account.created_at)}{' '}
             {account.disabled_at ? <Badge tone="danger">Désactivé : {account.disabled_reason}</Badge> : <Badge tone="ok">Actif</Badge>}</p></section>
         {notice}
         <Panel title="Rôles attribués" id="attributions">
@@ -116,7 +119,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
                 <tr key={item.grant_id}>
                   <td>{item.role_label ?? item.role_code}{item.delegated_from && <Badge tone="info">délégation</Badge>}</td>
                   <td>{item.scope_label}{item.include_descendants ? ' et sous-structures' : ''}</td>
-                  <td>{formatTime(item.effective_from)} → {item.effective_until ? formatTime(item.effective_until) : 'sans terme'}</td>
+                  <td>{moment(item.effective_from)} → {item.effective_until ? moment(item.effective_until) : 'sans terme'}</td>
                   <td>{item.reason ?? '—'}{item.granted_by_name && <p className="muted">par {item.granted_by_name}</p>}</td>
                   <td>{item.revoked_at ? <Badge tone="muted">Retiré : {item.revoke_reason}</Badge> : <Badge tone="ok">En vigueur</Badge>}</td>
                   <td>{!item.revoked_at && !data.self && (
@@ -146,7 +149,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
         <Panel title="Sessions" id="sessions">
           {data.sessions.length === 0 ? <p>Aucune session.</p> : (
             <Table label="Sessions" head={['Ouverture', 'Expiration', 'État']}>
-              {data.sessions.map((item, index) => <tr key={index}><td>{formatTime(item.started_at)}</td><td>{formatTime(item.expires_at)}</td>
+              {data.sessions.map((item, index) => <tr key={index}><td>{moment(item.started_at)}</td><td>{moment(item.expires_at)}</td>
                 <td>{item.revoked_at ? 'Révoquée' : new Date(item.expires_at) < new Date() ? 'Expirée' : 'Active'}</td></tr>)}
             </Table>
           )}
@@ -184,7 +187,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
           <button className="secondary" type="submit">Filtrer</button></form>
         <Table label="Événements" head={['Date', 'Action', 'Résultat', 'Auteur', 'Périmètre', 'Corrélation']}>
           {data.events.map(item => (
-            <tr key={item.id}><td>{formatTime(item.occurred_at)}</td><td><code>{item.action}</code></td>
+            <tr key={item.id}><td>{moment(item.occurred_at)}</td><td><code>{item.action}</code></td>
               <td>{item.outcome === 'allowed' ? <Badge tone="ok">autorisé</Badge> : <Badge tone="danger">{item.outcome === 'denied' ? 'refusé' : 'échec'}</Badge>}</td>
               <td>{item.actor_id ? <a href={`${path}?compte=${item.actor_id}`}>{item.actor_name ?? item.actor_id.slice(0, 8)}</a> : '—'}</td>
               <td>{item.scope_label ?? 'Plateforme'}</td><td><code>{item.correlation_id.slice(0, 8)}</code></td></tr>
@@ -249,7 +252,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
             <Table label="Invitations" head={['Personne', 'Rôle', 'Périmètre', 'Expiration', 'État', '']}>
               {data.invitations.map(item => (
                 <tr key={item.id}><td>{item.display_name}{item.email && <p className="muted">{item.email}</p>}</td><td>{item.role_code}</td>
-                  <td>{item.scope_label}</td><td>{formatTime(item.expires_at)}</td><td>{invitationState(item)}</td>
+                  <td>{item.scope_label}</td><td>{moment(item.expires_at)}</td><td>{invitationState(item)}</td>
                   <td>{data.rights.manage && !item.accepted_at && !item.revoked_at &&
                     <ActionForm inline action={api + 'revoke-invitation'} back={back} hidden={{ invitationId: item.id, scopeId }} submit="Retirer" />}</td></tr>
               ))}

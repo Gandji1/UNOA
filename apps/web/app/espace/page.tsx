@@ -15,12 +15,15 @@ import { accountDetails } from '@/lib/iam/admin';
 import { contactSettings } from '@/lib/notifications/admin';
 import { credentialState } from '@/lib/iam/local';
 import { navigation } from '@/lib/iam/navigation';
-import { ActionForm, Badge, formatTime, Notice } from '../administration/forms';
+import { ActionForm, Badge } from '../administration/forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mon espace' };
 export const dynamic = 'force-dynamic';
 
 export default async function Espace({ searchParams }: { searchParams: Promise<{ statut?: string; error?: string; message?: string; changer?: string }> }) {
+  const { moment, t } = await speak();
   const rule = await passwordRule();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
@@ -56,7 +59,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
         {statut === 'indisponible'
           ? <p role="status">La déconnexion a échoué. Réessayez.</p>
           : <p>Votre session institutionnelle est active.</p>}
-        <Notice error={error} message={message} />
+        <Notice t={t} error={error} message={message} />
         {administration && <p><a className="action" href="/administration">Console d’administration</a></p>}
         <p><a href="/apprendre">Mes cours{learning.length > 0 ? ` (${learning.length})` : ''}</a> · <a href="/candidature">Mes candidatures</a></p>
         {[configuration, territories, structures, catalogue, studio, sites].every(list => list.length === 0) && !administration &&
@@ -74,7 +77,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           <h2 id="roles">Mes rôles</h2>
           <ul>{me.grants.map(item => (
             <li key={item.grant_id}>{item.role_label ?? item.role_code} — {item.scope_label}
-              {item.effective_until && ' (jusqu’au ' + formatTime(item.effective_until) + ')'}{' '}
+              {item.effective_until && ' (jusqu’au ' + moment(item.effective_until) + ')'}{' '}
               {item.revoked_at ? <Badge tone="muted">retiré</Badge> : item.delegated_from ? <Badge tone="info">délégation reçue</Badge> : null}</li>
           ))}</ul>
           {own.length > 0 && (

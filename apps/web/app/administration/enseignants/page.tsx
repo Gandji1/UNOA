@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { functionLabels, functions, teaContexts, teacherApplicationDetails, teaOverview } from '@/lib/teachers/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Enseignants' };
 export const dynamic = 'force-dynamic';
@@ -25,12 +27,13 @@ function refused(error: unknown) {
 }
 
 export default async function Enseignants({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Enseignants</h1>{notice}<p>Élément inaccessible.</p></section></main>;
   const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={path}>Enseignants</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
@@ -73,7 +76,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
         </Panel>
         <Panel title="Expertises et entretien" id="expertises">
           {data.reviews.length === 0 ? <p>Aucun avis.</p> : <ul>{data.reviews.map((item, index) => <li key={index}><strong>{reviewLabels[item.kind]}</strong> — {item.recommendation} — {item.note}
-            <span className="muted"> · {item.reviewer}{item.scheduled_at ? ' · ' + formatTime(item.scheduled_at) : ''}</span></li>)}</ul>}
+            <span className="muted"> · {item.reviewer}{item.scheduled_at ? ' · ' + moment(item.scheduled_at) : ''}</span></li>)}</ul>}
           {rights?.review && open && (
             <Editor summary="Rendre un avis">
               <ActionForm action={api + 'review'} back={back} hidden={hidden} submit="Enregistrer l’avis" confirm="Les expertises scientifique et pédagogique sont rendues par deux personnes différentes.">
@@ -123,7 +126,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
         <Panel title="Appels à candidatures" id="appels">
           {data.openings.length === 0 ? <p>Aucun appel.</p> : (
             <Table label="Appels" head={['Appel', 'Discipline', 'Niveau', 'Clôture', 'Candidatures', '']}>
-              {data.openings.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.discipline}</td><td>{item.level}</td><td>{formatTime(item.closes_at)}</td><td>{item.applications}</td>
+              {data.openings.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.discipline}</td><td>{item.level}</td><td>{moment(item.closes_at)}</td><td>{item.applications}</td>
                 <td>{data.rights.manage && item.state === 'open' && <ActionForm inline action={api + 'close-opening'} back={back} hidden={{ openingId: item.id }} submit="Clore" />}</td></tr>)}
             </Table>
           )}

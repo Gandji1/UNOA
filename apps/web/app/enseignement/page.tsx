@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { requestStates, teacherDashboard } from '@/lib/teachers/studio';
 import { formatInZone } from '@unoa/domain/time';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../administration/forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Studio enseignant' };
 export const dynamic = 'force-dynamic';
@@ -13,6 +15,7 @@ const versionStates: Record<string, [string, 'warn' | 'info']> = { draft: ['Brou
 const kindLabels: Record<string, string> = { quiz: 'Test', assignment: 'Devoir', exam: 'Examen' };
 
 export default async function Enseignement({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await teacherDashboard(settings, actor);
@@ -23,7 +26,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Studio enseignant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Studio enseignant</h1>
         <p>Vos cours, vos étudiants, les copies à corriger, vos séances en direct et vos propositions de cours, réunis sur une seule page.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
 
       <ul className="admin-grid figures">
         <li><strong>{figures.offerings}</strong><span className="muted">promotion(s) en cours</span></li>

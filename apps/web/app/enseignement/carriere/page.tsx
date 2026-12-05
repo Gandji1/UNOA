@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { teacherSpace, functionLabels } from '@/lib/teachers/store';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Dossier d’enseignant' };
 export const dynamic = 'force-dynamic';
@@ -14,6 +16,7 @@ const states: Record<string, [string, 'ok' | 'warn' | 'muted' | 'info' | 'danger
 const contractStates: Record<string, string> = { draft: 'À signer', signed: 'Signé', suspended: 'Suspendu', ended: 'Terminé' };
 
 export default async function Carriere({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await teacherSpace(settings, actor);
@@ -24,7 +27,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Dossier d’enseignant</h1>
         <p>Profil, appels à candidatures, candidature (syllabus, proposition pédagogique, diplôme, CV), contrats, affectations et obligations.
           Vos cours et vos étudiants sont dans le <a href="/enseignement">studio enseignant</a>.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Mon profil enseignant" id="profil">
         <ActionForm action={api + 'profile'} back={back} submit="Enregistrer le profil">
           <label>Titre<input name="title" maxLength={120} defaultValue={profile?.title ?? ''} placeholder="ex. Docteur, Maître de conférences" /></label>
@@ -38,7 +41,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
         {data.openings.length === 0 ? <p>Aucun appel ouvert.</p> : (
           <ul className="program-grid">{data.openings.map(item => (
             <li key={item.id} className="program-card"><p className="eyebrow">{item.scope_label} · {item.level}{item.region ? ' · ' + item.region : ''}</p>
-              <h3>{item.title}</h3><p className="muted">{item.discipline} — clôture le {formatTime(item.closes_at)}</p><p>{item.description}</p>
+              <h3>{item.title}</h3><p className="muted">{item.discipline} — clôture le {moment(item.closes_at)}</p><p>{item.description}</p>
               <ActionForm action={api + 'apply'} back={back} hidden={{ openingId: item.id }} submit="Candidater">
                 <label className="studio-wide">Cours proposé<input name="courseTitle" required maxLength={200} /></label>
               </ActionForm></li>

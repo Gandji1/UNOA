@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { allowanceLabels, finContexts, finOverview, holdEffects, kindLabels, major, money, overdue, paymentStates, recurrenceLabels } from '@/lib/finance/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Finances' };
 export const dynamic = 'force-dynamic';
@@ -16,9 +18,10 @@ const refundStates: Record<string, string> = { requested: 'À approuver', reject
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export default async function FinancesAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await finOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Finances</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Finances</span>}</nav>;
@@ -121,7 +124,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
             {data.invoices.map(invoice => {
               const late = invoice.kind === 'invoice' ? overdue(invoice) : null;
               return (
-                <tr key={invoice.id}><td>{invoice.number}<br /><span className="muted">{invoice.kind === 'credit_note' ? 'Avoir' : 'Facture'} · {formatTime(invoice.issued_at)}</span></td>
+                <tr key={invoice.id}><td>{invoice.number}<br /><span className="muted">{invoice.kind === 'credit_note' ? 'Avoir' : 'Facture'} · {moment(invoice.issued_at)}</span></td>
                   <td>{invoice.payer}</td><td>{money(invoice.total_minor, invoice.currency)}</td><td>{invoice.kind === 'invoice' ? money(invoice.remaining, invoice.currency) : '—'}</td>
                   <td>{late?.amount ? `${money(late.amount, invoice.currency)} depuis ${late.days} j` : '—'}</td>
                   <td>{can.invoice && invoice.kind === 'invoice' && <>
@@ -162,7 +165,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       <Panel title="Paiements" id="paiements">
         {(data.payments as Row[]).length === 0 ? <p>Aucun paiement.</p> : (
           <Table label="Paiements" head={['Date', 'Payeur', 'Facture', 'Montant', 'État', 'Reçu', '']}>
-            {(data.payments as Row[]).map(item => <tr key={item.id}><td>{formatTime(item.created_at)}</td><td>{item.payer}</td><td>{item.number}</td><td>{money(item.amount_minor, item.currency)}</td>
+            {(data.payments as Row[]).map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{item.payer}</td><td>{item.number}</td><td>{money(item.amount_minor, item.currency)}</td>
               <td>{paymentStates[item.state]}{item.failure ? ` (${item.failure})` : ''}{item.reconciled && <> <Badge tone="ok">rapproché</Badge></>}<br /><span className="muted">{item.provider} · {item.provider_ref}</span></td>
               <td>{item.receipt_id ? <a href={`${api}receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td>
               <td>{can.invoice && item.state === 'confirmed' && Number(item.refund_engaged) < Number(item.amount_minor) && (
@@ -231,7 +234,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       {data.events.length > 0 && (
         <Panel title="Notifications du prestataire" id="evenements">
           <Table label="Événements prestataire" head={['Reçu le', 'Prestataire', 'Type', 'Signature', 'Traitement']}>
-            {(data.events as Row[]).map((item, index) => <tr key={index}><td>{formatTime(item.received_at)}</td><td>{item.provider}</td><td>{item.type ?? '—'}</td>
+            {(data.events as Row[]).map((item, index) => <tr key={index}><td>{moment(item.received_at)}</td><td>{item.provider}</td><td>{item.type ?? '—'}</td>
               <td>{item.signature_valid ? 'valide' : <Badge tone="danger">invalide</Badge>}</td><td>{item.outcome}</td></tr>)}
           </Table>
         </Panel>

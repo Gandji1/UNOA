@@ -6,8 +6,10 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { councilDetails, govContexts, govOverview, meetingDetails } from '@/lib/governance/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { MeetingView, meetingStates } from './meeting';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Conseils et décisions' };
 export const dynamic = 'force-dynamic';
@@ -24,12 +26,13 @@ function refused(error: unknown) {
 }
 
 export default async function Gouvernance({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Conseils et décisions</h1>{notice}<p>Élément inaccessible.</p></section></main>;
   const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={path}>Conseils et décisions</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
@@ -63,7 +66,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
         <Panel title="Séances" id="seances">
           {data.meetings.length === 0 ? <p>Aucune séance.</p> : (
             <Table label="Séances" head={['Séance', 'Date', 'Lieu', 'État']}>
-              {data.meetings.map(item => <tr key={item.id}><td><a href={`${path}?seance=${item.id}`}>{item.title}</a></td><td>{formatTime(item.scheduled_at)}</td>
+              {data.meetings.map(item => <tr key={item.id}><td><a href={`${path}?seance=${item.id}`}>{item.title}</a></td><td>{moment(item.scheduled_at)}</td>
                 <td>{item.place}</td><td><Badge tone={meetingStates[item.state][1]}>{meetingStates[item.state][0]}</Badge></td></tr>)}
             </Table>
           )}

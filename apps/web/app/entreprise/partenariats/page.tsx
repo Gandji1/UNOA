@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { companyPartnerships, contractStates, projectStates, requestKinds, requestStates, sponsorshipKinds } from '@/lib/b2b/store';
 import { money } from '@/lib/finance/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../../administration/forms';
 import { learner } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Partenariats de l’entreprise' };
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,7 @@ const api = '/api/v1/b2b/';
 const back = '/entreprise/partenariats';
 
 export default async function Partenariats({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const { companies } = await companyPartnerships(settings, actor);
@@ -19,7 +22,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprise">Mon entreprise</a> › <span aria-current="page">Partenariats</span></nav>
       <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Partenariats avec l’établissement</h1>
         <p>Demande → proposition et devis → convention signée → formation, projet ou recherche → évaluation.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {companies.length === 0 && <p className="card-note">Réservé aux responsables et recruteurs d’une entreprise partenaire.</p>}
       {companies.map(company => {
         const owner = company.role === 'owner';

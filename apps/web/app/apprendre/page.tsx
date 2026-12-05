@@ -36,7 +36,7 @@ export default async function Apprendre({ searchParams }: { searchParams: Promis
       <Crumbs t={t} trail={[{ href: '/espace', label: t('nav.my_space') }]} current={t('learn.title')} />
       <section className="studio-heading"><p className="eyebrow">{t('learn.eyebrow')}</p><h1>{t('learn.title')}</h1>
         <p>{t('learn.lead')}</p></section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
 
       {board.offerings.length > 0 && (
         <ul className="admin-grid figures">

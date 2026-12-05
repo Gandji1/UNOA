@@ -3,7 +3,9 @@ import { cookies } from 'next/headers';
 import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { documentKinds, kindLabels, opportunityDetail, publicOpportunities } from '@/lib/careers/store';
-import { ActionForm, Badge, Editor, Hidden, Notice } from '../administration/forms';
+import { ActionForm, Badge, Editor, Hidden } from '../administration/forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Offres de stage et d’emploi' };
 export const dynamic = 'force-dynamic';
@@ -14,11 +16,12 @@ const api = '/api/v1/car/';
 const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(value));
 
 export default async function Offres({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const search = await searchParams;
   const settings = iamSettings();
   if (!settings) return <main id="contenu" className="page"><p>Service bientôt disponible.</p></main>;
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const id = field(search.id);
   if (scopeIdFormat.test(id)) {
     const data = await opportunityDetail(settings, id, actor).catch(() => null);

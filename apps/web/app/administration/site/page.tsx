@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { siteContexts, siteDetails } from '@/lib/site/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Site public' };
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,7 @@ const api = '/api/v1/site/';
 const states: Record<string, [string, 'ok' | 'warn' | 'muted']> = { draft: ['Brouillon', 'warn'], published: ['En ligne', 'ok'], archived: ['Archivée', 'muted'] };
 
 export default async function SiteStudio({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
@@ -25,7 +28,7 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
   const contexts = await siteContexts(settings, actor);
   const requested = field(search.scope);
   const selected = scopeIdFormat.test(requested) ? requested : contexts[0]?.id;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   if (!selected) {
     return <main id="contenu" className="studio"><section className="studio-heading"><h1>Site public</h1>
       <p>Aucun périmètre ne vous est attribué pour la gestion d’un site public.</p></section></main>;
@@ -95,7 +98,7 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
                   <tr key={item.id}>
                     <td>{item.language}</td><td>{item.name}</td>
                     <td><Badge tone={states[item.state][1]}>{states[item.state][0]}</Badge></td>
-                    <td>{formatTime(item.created_at)}</td><td>{item.published_at ? formatTime(item.published_at) : '—'}</td>
+                    <td>{moment(item.created_at)}</td><td>{item.published_at ? moment(item.published_at) : '—'}</td>
                     <td>{item.state === 'draft' && rights.publish && item.author_id !== actor
                       ? <ActionForm inline action={`${api}sites/${site.id}/publish`} back={back} hidden={{ textId: item.id }} submit="Publier" />
                       : item.state === 'draft' ? <span className="muted">À publier par une autre personne</span> : '—'}</td>

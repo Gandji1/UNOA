@@ -2,14 +2,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { forumThread } from '@/lib/lms/forum';
-import { ActionForm, Badge, formatTime, Notice } from '../../../../administration/forms';
+import { ActionForm, Badge } from '../../../../administration/forms';
 import { learner, refusedAs } from '../../../session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Forum' };
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string; threadId: string }>; searchParams: Promise<{ error?: string; message?: string }> };
 
 export default async function Thread({ params, searchParams }: Props) {
+  const { moment, t } = await speak();
   const { id, threadId } = await params;
   if (!scopeIdFormat.test(id) || !scopeIdFormat.test(threadId)) notFound();
   const { settings, actor } = await learner();
@@ -23,11 +26,11 @@ export default async function Thread({ params, searchParams }: Props) {
     <main id="contenu" className="studio">
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">Mes cours</a> › <a href={`/apprendre/${offering.id}#forum`}>{offering.title}</a> › Forum</nav>
       <section className="studio-panel"><h1>{thread.title}</h1>{thread.locked_at && <Badge tone="muted">Discussion verrouillée</Badge>}</section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <ol className="posts">
         {posts.map(post => (
           <li key={post.id} className="studio-panel">
-            <p className="muted">{post.author ?? (post.mine ? 'Vous' : 'Participant')} · {formatTime(post.created_at)}</p>
+            <p className="muted">{post.author ?? (post.mine ? 'Vous' : 'Participant')} · {moment(post.created_at)}</p>
             {post.hidden && <p><Badge tone="warn">Message masqué par la modération{post.hidden_reason && moderator ? ' : ' + post.hidden_reason : ''}</Badge></p>}
             {post.body && <p className="post-body">{post.body}</p>}
             {moderator && !post.hidden && (

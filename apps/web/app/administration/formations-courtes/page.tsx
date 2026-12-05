@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { enrollmentStates, modalityLabels, rplStates, shortContexts, shortOverview } from '@/lib/short/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Formations courtes' };
 export const dynamic = 'force-dynamic';
@@ -14,9 +16,10 @@ const api = '/api/v1/short/';
 const courseStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['Brouillon', 'warn'], published: ['Publiée', 'ok'], archived: ['Archivée', 'muted'] };
 
 export default async function ShortAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await shortOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Formations courtes</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Formations courtes</span>}</nav>;

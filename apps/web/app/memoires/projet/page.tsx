@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { levelLabels, outcomeLabels, projectDetails, projectStates, roleLabels } from '@/lib/theses/store';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mémoire ou thèse' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ const api = '/api/v1/thesis/';
 const defenseStates: Record<string, string> = { planned: 'En préparation', convened: 'Jury convoqué', held: 'Tenue', cancelled: 'Annulée' };
 
 export default async function Projet({ searchParams }: { searchParams: Promise<{ id?: string; error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = search.id ? await projectDetails(settings, actor, search.id).catch(refusedAs(null)) : null;
@@ -29,7 +32,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/memoires/mes">Mémoires et thèses</a> › <span aria-current="page">{project.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{levelLabels[project.level]} · {data.author}{project.confidential ? ' · confidentiel' : ''}</p><h1>{project.title}</h1>
         <p><Badge tone={project.state === 'archived' ? 'ok' : project.state === 'rejected' ? 'danger' : 'info'}>{projectStates[project.state]}</Badge>{data.validation_note ? ` ${data.validation_note}` : ''}</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title="Protocole" id="protocole">
         {data.abstract && <p>{data.abstract}</p>}
@@ -80,10 +83,10 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
         {data.drafts.length === 0 ? <p>Aucune version.</p> : data.drafts.map(draft => (
           <section key={draft.id} className="studio-panel">
             <h3>Version {draft.version} — {draft.kind === 'draft' ? 'travail' : draft.kind === 'final' ? 'définitive' : 'corrigée'} <a href={`${api}drafts/${draft.id}`}>{draft.filename}</a></h3>
-            <p className="muted">{formatTime(draft.submitted_at)} · empreinte {draft.sha256.slice(0, 16)}…</p>
+            <p className="muted">{moment(draft.submitted_at)} · empreinte {draft.sha256.slice(0, 16)}…</p>
             {draft.checks.map((check, index) => <p key={index}><Badge tone={check.result === 'clear' ? 'ok' : 'danger'}>{check.result === 'clear' ? 'Intégrité vérifiée' : 'Suspicion de plagiat'}</Badge>
               {' '}{check.method === 'similarity_report' ? `similarité ${check.similarity} %` : 'examen humain'} — {check.note}</p>)}
-            <ul>{draft.comments.map((comment, index) => <li key={index}><strong>{comment.author}</strong> ({formatTime(comment.at)}) : {comment.body}</li>)}</ul>
+            <ul>{draft.comments.map((comment, index) => <li key={index}><strong>{comment.author}</strong> ({moment(comment.at)}) : {comment.body}</li>)}</ul>
             {(supervisor || data.defenses.some(item => item.members.some(member => member.account_id === actor))) && (
               <ActionForm action={api + 'comments'} back={back} hidden={{ draftId: draft.id }} submit="Commenter">
                 <label className="studio-wide">Commentaire et corrections<textarea name="body" required maxLength={8000} /></label>
@@ -118,7 +121,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
           const me = defense.members.find(member => member.account_id === actor);
           return (
             <section key={defense.id} className="studio-panel">
-              <h3>{formatTime(defense.starts_at)} — {defense.mode === 'online' ? 'en ligne' : defense.place} <Badge tone={defense.state === 'held' ? 'ok' : 'info'}>{defenseStates[defense.state]}</Badge></h3>
+              <h3>{moment(defense.starts_at)} — {defense.mode === 'online' ? 'en ligne' : defense.place} <Badge tone={defense.state === 'held' ? 'ok' : 'info'}>{defenseStates[defense.state]}</Badge></h3>
               {defense.meeting_url && defense.state !== 'held' && (me || data.own) && <p><a href={defense.meeting_url} rel="noopener noreferrer">Rejoindre la soutenance en ligne</a></p>}
               <Table label="Jury" head={['Membre', 'Rôle', 'Présence', 'PV']}>
                 {defense.members.map(member => <tr key={member.account_id}><td>{member.name}{member.external ? ' (extérieur)' : ''}</td><td>{roleLabels[member.role]}</td>
@@ -157,7 +160,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
       </Panel>
 
       <Panel title="Dépôt définitif" id="depot">
-        {data.deposit ? <p>Version définitive acceptée le {formatTime(data.deposit.deposited_at)}{data.deposit.embargo_until ? ` · embargo jusqu’au ${data.deposit.embargo_until} (${data.deposit.embargo_reason})` : ' · sans embargo'}.</p>
+        {data.deposit ? <p>Version définitive acceptée le {moment(data.deposit.deposited_at)}{data.deposit.embargo_until ? ` · embargo jusqu’au ${data.deposit.embargo_until} (${data.deposit.embargo_reason})` : ' · sans embargo'}.</p>
           : isDirector && project.state === 'defended' && held ? (
             <ActionForm action={api + 'accept-deposit'} back={back} hidden={hidden} submit="Accepter la version définitive">
               <label>Embargo jusqu’au (facultatif)<input type="date" name="embargoUntil" /></label>

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { categoryLabels, credContexts, credOverview, eligibilityLabels, placeholders, stateLabels } from '@/lib/credentials/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Documents et diplômes' };
 export const dynamic = 'force-dynamic';
@@ -14,9 +16,10 @@ const api = '/api/v1/cred/';
 const typeStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['À approuver', 'warn'], published: ['Approuvé', 'ok'], retired: ['Retiré', 'muted'], superseded: ['Remplacé', 'muted'] };
 
 export default async function DocumentsAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await credOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Documents et diplômes</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Documents et diplômes</span>}</nav>;
@@ -105,7 +108,7 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
           <Table label="Registre des documents" head={['Numéro', 'Type', 'Titulaire', 'Signatures', 'État', '']}>
             {data.credentials.map(item => <tr key={item.id}><td>{item.number}{item.replaces && <><br /><span className="muted">réémission</span></>}</td><td>{item.type}</td><td>{item.name}<br /><span className="muted">{item.matricule}</span></td>
               <td>{item.signatures.length} / {item.required}{item.signatures.length > 0 && <><br /><span className="muted">{item.signatures.map(sig => sig.signer).join(', ')}</span></>}</td>
-              <td><Badge tone={item.state === 'issued' ? 'ok' : item.state === 'revoked' ? 'danger' : 'warn'}>{stateLabels[item.state]}</Badge>{item.issued_at && <><br /><span className="muted">{formatTime(item.issued_at)}</span></>}{item.reason && <><br /><span className="muted">{item.reason}</span></>}</td>
+              <td><Badge tone={item.state === 'issued' ? 'ok' : item.state === 'revoked' ? 'danger' : 'warn'}>{stateLabels[item.state]}</Badge>{item.issued_at && <><br /><span className="muted">{moment(item.issued_at)}</span></>}{item.reason && <><br /><span className="muted">{item.reason}</span></>}</td>
               <td><a href={`/documents/voir?id=${item.id}`}>Voir</a>
                 {can.sign && item.state === 'pending_signature' && item.requested_by !== actor && !item.signatures.some(sig => sig.signer_id === actor) && <ActionForm inline action={api + 'sign'} back={back} hidden={{ credentialId: item.id }} submit="Signer" />}
                 {can.revoke && item.state !== 'revoked' && (

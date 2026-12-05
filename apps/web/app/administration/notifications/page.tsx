@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { notificationContexts, notificationOverview } from '@/lib/notifications/admin';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Notifications' };
 export const dynamic = 'force-dynamic';
@@ -24,12 +26,13 @@ function refused(error: unknown) {
 }
 
 export default async function Notifications({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> ›{' '}
     {label ? <><a href={path}>Notifications</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Notifications</span>}</nav>;
@@ -75,7 +78,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
           {data.attempts.length === 0 ? <p>Aucun envoi externe.</p> : (
             <Table label="Envois" head={['Date', 'Événement', 'Canal', 'Destinataire', 'Adaptateur', 'Statut', 'Référence ou motif']}>
               {data.attempts.map(item => (
-                <tr key={item.id}><td>{formatTime(item.attempted_at)}</td><td><code>{item.event}</code></td><td>{channelLabels[item.channel]}</td>
+                <tr key={item.id}><td>{moment(item.attempted_at)}</td><td><code>{item.event}</code></td><td>{channelLabels[item.channel]}</td>
                   <td>{item.recipient_masked}</td><td>{item.adapter}</td>
                   <td><Badge tone={statusTone[item.status as keyof typeof statusTone]}>{item.status === 'sent' ? 'envoyé' : item.status === 'failed' ? 'échec' : 'non envoyé'}</Badge></td>
                   <td>{item.provider_ref ?? item.error ?? '—'}</td></tr>
@@ -89,14 +92,14 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
             {data.dead.length > 0 && (
               <Table label="Échecs définitifs" head={['Créée', 'Événement', 'Essais', 'Dernière erreur', '']}>
                 {data.dead.map(item => (
-                  <tr key={item.id}><td>{formatTime(item.created_at)}</td><td><code>{item.event ?? item.kind}</code></td><td>{item.attempts}</td>
+                  <tr key={item.id}><td>{moment(item.created_at)}</td><td><code>{item.event ?? item.kind}</code></td><td>{item.attempts}</td>
                     <td>{item.last_error}</td><td><ActionForm inline action={api + 'replay'} back={back} hidden={{ jobId: item.id }} submit="Rejouer" /></td></tr>
                 ))}
               </Table>
             )}
             {data.sandbox.length > 0 && <>
               <h3>Boîte de recette (adaptateur sandbox : rien n’est réellement envoyé)</h3>
-              <ul>{data.sandbox.map(item => <li key={item.id}>{formatTime(item.created_at)} · {channelLabels[item.channel]} → {item.recipient}
+              <ul>{data.sandbox.map(item => <li key={item.id}>{moment(item.created_at)} · {channelLabels[item.channel]} → {item.recipient}
                 {item.subject && <> · <strong>{item.subject}</strong></>}<pre className="muted">{item.body}</pre></li>)}</ul>
             </>}
           </Panel>

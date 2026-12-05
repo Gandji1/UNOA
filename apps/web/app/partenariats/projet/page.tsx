@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { projectDetail, projectStates } from '@/lib/b2b/store';
-import { ActionForm, Badge, Notice, Panel } from '../../administration/forms';
+import { ActionForm, Badge, Panel } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Projet' };
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,7 @@ export const dynamic = 'force-dynamic';
 type Search = { id?: string; error?: string; message?: string };
 
 export default async function Projet({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   if (!scopeIdFormat.test(search.id ?? '')) notFound();
@@ -23,7 +26,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<S
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/partenariats/mes">Mes partenariats</a> › <span aria-current="page">{data.project.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Projet {data.project.confidential ? 'confidentiel' : ''}</p><h1>{data.project.title}</h1>
         <p><Badge tone="info">{projectStates[data.project.state]}</Badge> · Équipe : {data.members.map(item => item.name).join(', ') || 'à composer'}</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Cahier des charges" id="cahier"><p style={{ whiteSpace: 'pre-wrap' }}>{data.brief}</p>
         {data.supervisor && data.project.state === 'open' && <ActionForm inline action="/api/v1/b2b/project-start" back={back} hidden={{ projectId: data.project.id }} submit="Démarrer le projet" />}
         {data.supervisor && <ActionForm inline action="/api/v1/b2b/project-members" back={back} hidden={{ projectId: data.project.id }} submit="Ajouter à l’équipe"><input name="login" required placeholder="Identifiant de l’étudiant" aria-label="Identifiant de l’étudiant" /></ActionForm>}

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { grdContexts, grdOverview, invariants, roundingLabels, sessionLabels } from '@/lib/grades/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Notes et jurys' };
 export const dynamic = 'force-dynamic';
@@ -15,9 +17,10 @@ const policyStates: Record<string, [string, 'ok' | 'warn' | 'muted']> = { draft:
 const juryStates: Record<string, [string, 'ok' | 'warn' | 'info']> = { constituted: ['Constitué', 'warn'], deliberated: ['Délibéré', 'info'], published: ['Publié', 'ok'] };
 
 export default async function Notes({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {label ? <><a href={path}>Notes et jurys</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Notes et jurys</span>}</nav>;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await grdOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
@@ -102,7 +105,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
         {data.juries.length === 0 ? <p>Aucun jury.</p> : (
           <Table label="Jurys" head={['Jury', 'Cohorte', 'Session', 'Publication', 'Décisions', 'État']}>
             {data.juries.map(item => <tr key={item.id}><td><a href={`${path}/jury?id=${item.id}`}>{item.label}</a></td><td>{item.cohort}</td><td>{sessionLabels[item.session]}</td>
-              <td>{formatTime(item.publish_at)}</td><td>{item.decisions}</td><td><Badge tone={juryStates[item.state][1]}>{juryStates[item.state][0]}</Badge></td></tr>)}
+              <td>{moment(item.publish_at)}</td><td>{item.decisions}</td><td><Badge tone={juryStates[item.state][1]}>{juryStates[item.state][0]}</Badge></td></tr>)}
           </Table>
         )}
       </Panel>
@@ -110,7 +113,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
       <Panel title="Contestations" id="contestations">
         {data.appeals.length === 0 ? <p>Aucune contestation.</p> : data.appeals.map(item => (
           <section key={item.id} className="studio-panel">
-            <p><strong>{item.name}</strong> — {item.jury_label} · déposée le {formatTime(item.filed_at)} <Badge tone={item.state === 'filed' ? 'warn' : item.state === 'upheld' ? 'ok' : 'muted'}>
+            <p><strong>{item.name}</strong> — {item.jury_label} · déposée le {moment(item.filed_at)} <Badge tone={item.state === 'filed' ? 'warn' : item.state === 'upheld' ? 'ok' : 'muted'}>
               {item.state === 'filed' ? 'À instruire' : item.state === 'upheld' ? 'Fondée' : 'Rejetée'}</Badge></p>
             <p>{item.reason}</p>{item.response && <p className="muted">Réponse : {item.response}</p>}
             {item.state === 'upheld' && <p><a href={`${path}/jury?id=${item.jury_id}#rectifier`}>Rectifier par avenant</a></p>}

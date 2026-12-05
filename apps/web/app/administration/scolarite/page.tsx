@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { sisContexts, sisOverview, studentRecord } from '@/lib/students/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Scolarité' };
 export const dynamic = 'force-dynamic';
@@ -27,12 +29,13 @@ function refused(error: unknown) {
 }
 
 export default async function Scolarite({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const actor = await sessionAccount(settings, (await cookies()).get(cookieName(settings, 'session'))?.value).catch(() => null);
   if (!actor) redirect('/connexion');
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Scolarité</h1>{notice}<p>Élément inaccessible avec vos habilitations.</p></section></main>;
   const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › <a href={path}>Scolarité</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
@@ -49,7 +52,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
         {crumbs([student.institution, `${path}?etablissement=${student.institution_id}`], [student.matricule])}
         <section className="studio-heading"><p className="eyebrow">Dossier étudiant · {student.matricule}</p><h1>{student.name ?? 'Étudiant'}</h1>
           <p><Badge tone={student.status === 'active' ? 'ok' : 'muted'}>{data.statusLabels[student.status]}</Badge>
-            <span className="muted"> {student.email ?? ''} · ouvert le {formatTime(student.created_at)}</span></p></section>
+            <span className="muted"> {student.email ?? ''} · ouvert le {moment(student.created_at)}</span></p></section>
         {notice}
         <section className="facts" aria-label="Crédits">
           <div><span>Crédits acquis</span><strong>{data.credits.acquired}</strong></div>
@@ -108,7 +111,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
           </Panel>
         )}
         <Panel title="Historique" id="historique">
-          <ul>{data.events.map((item, index) => <li key={index}>{formatTime(item.occurred_at)} — <code>{item.kind}</code> {item.detail} {item.actor && <span className="muted">· {item.actor}</span>}</li>)}</ul>
+          <ul>{data.events.map((item, index) => <li key={index}>{moment(item.occurred_at)} — <code>{item.kind}</code> {item.detail} {item.actor && <span className="muted">· {item.actor}</span>}</li>)}</ul>
           <p><a href={`${api}students/${student.id}/export`}>Exporter le dossier (JSON)</a></p>
         </Panel>
       </main>
@@ -195,7 +198,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
             <button className="secondary" type="submit">Rechercher</button></form>}>
           {data.students.length === 0 ? <p>Aucun étudiant.</p> : (
             <Table label="Étudiants" head={['Matricule', 'Nom', 'Statut', 'Ouvert le']}>
-              {data.students.map(item => <tr key={item.id}><td><a href={`${path}?etudiant=${item.id}`}>{item.matricule}</a></td><td>{item.name ?? '—'}</td><td>{item.status}</td><td>{formatTime(item.created_at)}</td></tr>)}
+              {data.students.map(item => <tr key={item.id}><td><a href={`${path}?etudiant=${item.id}`}>{item.matricule}</a></td><td>{item.name ?? '—'}</td><td>{item.status}</td><td>{moment(item.created_at)}</td></tr>)}
             </Table>
           )}
         </Panel>

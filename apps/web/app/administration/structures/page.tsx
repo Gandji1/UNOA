@@ -5,7 +5,9 @@ import { cookieName, iamSettings, scopeIdFormat } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
 import { orgContexts, orgDetails } from '@/lib/org/store';
-import { ActionForm, Badge, Editor, formatTime, Notice, Panel, shortId, Table } from '../forms';
+import { ActionForm, Badge, Editor, Panel, shortId, Table } from '../forms';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Facultés et départements' };
 export const dynamic = 'force-dynamic';
@@ -29,6 +31,7 @@ function Status({ status }: { status: string | null }) {
 }
 
 export default async function Structures({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const token = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -39,7 +42,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
   const contexts = await orgContexts(settings, actor);
   const requested = field(search.scope);
   const selected = scopeIdFormat.test(requested) ? requested : contexts[0]?.id;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   if (!selected) {
     return (
       <main id="contenu" className="studio">
@@ -98,7 +101,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
           {unit && <div><dt>Code</dt><dd>{scope.code}</dd></div>}
           <div><dt>Rattachement</dt><dd>{scope.parent_label ?? 'Racine'}</dd></div>
           {unit && <div><dt>Établissement</dt><dd>{scope.institution_label}</dd></div>}
-          <div><dt>Présence</dt><dd>{formatTime(scope.present_from)} → {formatTime(scope.present_until)}</dd></div>
+          <div><dt>Présence</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
           {unit && <div><dt>Organigramme public</dt><dd>{scope.public ? 'Publié' : 'Non publié'}</dd></div>}
         </dl>
         {scope.mission && <p className="lead">{scope.mission}</p>}
@@ -168,7 +171,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
                     <tr key={item.id}>
                       <td>{item.public_name ?? 'Compte ' + shortId(item.account_id)}</td>
                       <td>{capacityLabels[item.capacity]} {item.current && <Badge tone="ok">en fonction</Badge>}</td>
-                      <td>{formatTime(item.effective_from)} → {formatTime(item.effective_until)}</td>
+                      <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                       <td>{item.reason}</td>
                       <td>{scope.write && (item.effective_until === null || new Date(item.effective_until) > new Date()) ? (
                         <ActionForm inline action={`${api}appointments/${item.id}/end`} back={back} submit="Mettre fin">
@@ -216,7 +219,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
               {capacity.map(item => (
                 <tr key={item.resource}>
                   <td>{item.resource}</td><td>{Number(item.quantity).toLocaleString('fr-FR')} {item.measure}</td>
-                  <td>{formatTime(item.effective_from)}</td><td>{item.reason}</td>
+                  <td>{moment(item.effective_from)}</td><td>{item.reason}</td>
                 </tr>
               ))}
             </Table>
@@ -250,7 +253,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
               {changes.map(change => (
                 <tr key={change.id}>
                   <td>{changeLabels[change.kind]}</td><td>{change.target_label ?? '—'}</td>
-                  <td>{formatTime(change.effective_at)}</td><td>{stateLabels[change.state]}</td><td>{change.reason}</td>
+                  <td>{moment(change.effective_at)}</td><td>{stateLabels[change.state]}</td><td>{change.reason}</td>
                   <td>{change.state === 'requested' && scope.approve && change.requested_by !== actor ? (
                     <div className="studio-actions">
                       <ActionForm inline action={`${api}changes/${change.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit="Approuver" />

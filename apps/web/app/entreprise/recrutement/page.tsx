@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { applicationDetail, applicationStates, documentKinds, kindLabels, levelLabels, recruitingSpace, sharedProfile } from '@/lib/careers/store';
-import { ActionForm, Badge, Editor, Notice, Panel, Table } from '../../administration/forms';
+import { ActionForm, Badge, Editor, Panel, Table } from '../../administration/forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Recrutement' };
 export const dynamic = 'force-dynamic';
@@ -18,9 +20,10 @@ type Snapshot = { name?: string | null; profile?: { headline?: string | null; su
   declared?: { label: string; level: string }[]; portfolio?: { title: string; kind: string; status: string }[]; retire?: boolean };
 
 export default async function Recrutement({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprise">Mon entreprise</a> › {label ? <><a href={path}>Recrutement</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Recrutement</span>}</nav>;
   const applicationId = field(search.application);
   if (scopeIdFormat.test(applicationId)) {

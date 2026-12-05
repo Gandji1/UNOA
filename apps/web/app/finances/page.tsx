@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { randomUUID } from 'node:crypto';
 import { allowanceLabels, holdEffects, major, money, myFinances, overdue, paymentStates } from '@/lib/finance/store';
-import { formatTime, Hidden, Notice, Panel, Table, Badge } from '../administration/forms';
+import { Hidden, Panel, Table, Badge } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mes finances' };
 export const dynamic = 'force-dynamic';
 
 export default async function Finances({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await myFinances(settings, actor);
@@ -17,7 +20,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mes finances</span></nav>
       <section className="studio-heading"><p className="eyebrow">Finances</p><h1>Mes finances</h1>
         <p>Factures, échéances, remises et bourses, paiements et reçus. Un paiement n’est enregistré qu’après confirmation par le prestataire.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       <section className="facts">{data.balances.length === 0 ? <div><span>Solde</span><strong>Aucune facture</strong></div> : data.balances.map(item => (
         <div key={item.institution_id + item.currency}><span>{item.institution}</span><strong>{Number(item.balance) >= 0 ? `Reste dû : ${money(item.balance, item.currency)}` : `Trop-perçu : ${money(-Number(item.balance), item.currency)}`}</strong></div>
       ))}</section>
@@ -30,7 +33,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
           return (
             <section key={invoice.id} className="studio-panel">
               <h3>{invoice.number} — {money(invoice.total_minor, invoice.currency)} {Number(invoice.remaining) <= 0 ? <Badge tone="ok">soldée</Badge> : late.amount > 0 ? <Badge tone="danger">en retard</Badge> : <Badge tone="warn">à régler</Badge>}</h3>
-              <p className="muted">{invoice.institution} · émise le {formatTime(invoice.issued_at)}{invoice.billing_period ? ` · période ${invoice.billing_period}` : ''} · reste dû {money(Math.max(0, Number(invoice.remaining)), invoice.currency)}</p>
+              <p className="muted">{invoice.institution} · émise le {moment(invoice.issued_at)}{invoice.billing_period ? ` · période ${invoice.billing_period}` : ''} · reste dû {money(Math.max(0, Number(invoice.remaining)), invoice.currency)}</p>
               <ul>{invoice.lines.map((line, index) => <li key={index}>{line.label} × {line.quantity} — {money(line.amount_minor, invoice.currency)}</li>)}</ul>
               {credits.map(item => <p key={item.id} className="muted">Avoir {item.number} : −{money(item.total_minor, item.currency)}</p>)}
               {allowances.map((item, index) => <p key={index} className="muted">{allowanceLabels[item.kind]} « {item.label} » : −{money(item.amount_minor, invoice.currency)}</p>)}
@@ -51,7 +54,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
       <Panel title="Paiements et reçus" id="paiements">
         {data.payments.length === 0 ? <p>Aucun paiement.</p> : (
           <Table label="Paiements" head={['Date', 'Montant', 'État', 'Reçu']}>
-            {data.payments.map(item => <tr key={item.id}><td>{formatTime(item.created_at)}</td><td>{money(item.amount_minor, item.currency)}</td>
+            {data.payments.map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{money(item.amount_minor, item.currency)}</td>
               <td>{paymentStates[item.state]}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/api/v1/fin/receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
           </Table>
         )}

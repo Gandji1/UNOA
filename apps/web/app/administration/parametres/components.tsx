@@ -10,9 +10,6 @@ export function formatValue(value: string | boolean | number | null) {
   return String(value);
 }
 
-export function formatTime(date: Date) {
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(date) + ' UTC';
-}
 
 export function DefinitionEditor({ scopeId, types }: { scopeId: string; types: { code: string; label: string }[] }) {
   return (

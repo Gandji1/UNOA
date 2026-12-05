@@ -9,11 +9,6 @@ export const kindLabels: Record<string, string> = {
   implantation: 'Implantation territoriale', regulatory: 'Cadre réglementaire',
 };
 
-export function formatTime(date: Date | null) {
-  if (!date) return 'Sans terme';
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
-    .format(date) + ' UTC';
-}
 
 export const isEstablishment = (scope: TerritoryScope) => scope.nature === 'institution' || scope.nature === 'centre';
 

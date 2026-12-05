@@ -6,7 +6,8 @@ import { publicSheet, sheetModel } from '@/lib/catalog/public';
 import { currentSite } from '@/lib/site/store';
 import { regulatoryLabels } from '@/lib/catalog/public';
 import { openRounds } from '@/lib/admissions/store';
-import { formatTime, Hidden } from '../../administration/forms';
+import { Hidden } from '../../administration/forms';
+import { speak } from '@/lib/i18n/locale';
 
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ choice?: string | string[]; simuler?: string }> };
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const kindLabels: Record<string, string> = { internship: 'Stage', thesis: 'Mémoire', defense: 'Soutenance', project: 'Projet', other: 'Autre' };
 
 export default async function Formation({ params, searchParams }: Params) {
+  const { moment } = await speak();
   const sheet = await load((await params).id);
   if (!sheet) notFound();
   const { program, version } = sheet;
@@ -72,7 +74,7 @@ export default async function Formation({ params, searchParams }: Params) {
         <ul className="program-grid">{sheet.rounds.map(round => (
           <li key={round.round_id} className="program-card">
             <h3>{round.label}</h3>
-            <p className="muted">Du {formatTime(round.opens_at)} au {formatTime(round.closes_at)}</p>
+            <p className="muted">Du {moment(round.opens_at)} au {moment(round.closes_at)}</p>
             {round.instructions && <p>{round.instructions}</p>}
             <form method="post" action={`/api/v1/admissions/rounds/${round.round_id}/apply`}>
               <Hidden values={{ return: '/candidature' }} />

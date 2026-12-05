@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { doctoralSpace } from '@/lib/doctorate/store';
-import { ActionForm, Badge, Notice, Panel } from '../administration/forms';
+import { ActionForm, Badge, Panel } from '../administration/forms';
 import { learner } from '../apprendre/session';
 import { DoctoralFile } from './dossier';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Doctorat' };
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ export const dynamic = 'force-dynamic';
 const states: Record<string, string> = { submitted: 'En instruction', accepted: 'Admis', rejected: 'Non retenu' };
 
 export default async function Doctorat({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const data = await doctoralSpace(settings, actor);
@@ -19,7 +22,7 @@ export default async function Doctorat({ searchParams }: { searchParams: Promise
       <section className="studio-heading"><p className="eyebrow">Recherche</p><h1>Doctorat</h1>
         <p>Candidature scientifique → admission → inscriptions annuelles → suivi (comité, rapports, formations, publications, éthique) → autorisation et soutenance → archive.
           Le diplôme de doctorat n’est délivré que sous habilitation vérifiée.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {data.theses.length > 0 && <Panel title="Mes thèses" id="theses">{data.theses.map(item => <DoctoralFile key={item.project.id} item={item} back="/doctorat" actor={actor} />)}</Panel>}
       <Panel title="Mes candidatures" id="candidatures">
         {data.applications.length === 0 ? <p>Aucune candidature.</p> : <ul>{data.applications.map(item => <li key={item.id}>{item.title} — {item.school} <Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'rejected' ? 'danger' : 'info'}>{states[item.state]}</Badge>{item.decision_note ? ` ${item.decision_note}` : ''}</li>)}</ul>}

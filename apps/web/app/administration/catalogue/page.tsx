@@ -8,10 +8,11 @@ import { catalogContexts } from '@/lib/catalog/access';
 import { versionDetails } from '@/lib/catalog/curriculum';
 import { programDetails } from '@/lib/catalog/programs';
 import { catalogOverview } from '@/lib/catalog/references';
-import { Notice } from '../forms';
 import { Overview } from './overview';
 import { ProgramView } from './program';
 import { VersionView } from './version';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Filières et formations' };
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ function refused(error: unknown) {
 }
 
 export default async function Catalogue({ searchParams }: { searchParams: Promise<Search> }) {
+  const { t } = await speak();
   const settings = iamSettings();
   if (!settings) redirect('/connexion');
   const token = (await cookies()).get(cookieName(settings, 'session'))?.value;
@@ -33,7 +35,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   if (!actor) redirect('/connexion');
 
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const inaccessible = (
     <main id="contenu" className="studio">
       <section className="studio-panel"><h1>Filières et formations</h1>{notice}

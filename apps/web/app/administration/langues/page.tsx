@@ -57,7 +57,7 @@ export default async function Langues({ searchParams }: {
       <Crumbs t={t} trail={[{ href: '/administration', label: t('admin.title') }]} current={t('i18n.title')} />
       <section className="studio-heading"><p className="eyebrow">{data.scope.label}</p><h1>{t('i18n.title')}</h1>
         <p>{t('i18n.lead')}</p></section>
-      <Notice error={search.error} message={search.message} t={t} />
+      <Notice t={t} error={search.error} message={search.message}  />
 
       {scopes.length > 1 && (
         <form method="get" action="/administration/langues" className="studio-inline">

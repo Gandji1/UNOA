@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { evidenceStates, exnContexts, exnOverview, kindLabels, methodLabels } from '@/lib/external/store';
-import { ActionForm, Badge, Editor, formatTime, Hidden, Notice, Panel, Table } from '../forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../forms';
 import { learner, refusedAs } from '../../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Examens nationaux' };
 export const dynamic = 'force-dynamic';
@@ -14,9 +16,10 @@ const api = '/api/v1/exn/';
 const examStates: Record<string, [string, 'warn' | 'ok' | 'muted']> = { draft: ['Brouillon', 'warn'], published: ['Publiée', 'ok'], archived: ['Archivée', 'muted'] };
 
 export default async function ExamensAdmin({ searchParams }: { searchParams: Promise<Search> }) {
+  const { moment, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
-  const notice = <Notice error={field(search.error)} message={field(search.message)} />;
+  const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await exnOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">Administration</a> › {data ? <><a href={path}>Examens nationaux</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Examens nationaux</span>}</nav>;
@@ -63,8 +66,8 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
             <h3>{item.name} — {item.exam} <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{evidenceStates[item.state]}</Badge></h3>
             <p>{kindLabels[item.kind]} délivré par <strong>{item.issuing_authority}</strong>{item.document_reference ? ` · réf. ${item.document_reference}` : ''}
               {item.stated_outcome ? ` · mention : « ${item.stated_outcome} »` : ''}{item.candidate_number ? ` · candidat n° ${item.candidate_number}` : ''}</p>
-            <p className="muted">Déposée le {formatTime(item.deposited_at)} · <a href={`${api}evidence/${item.id}`}>{item.filename}</a> · empreinte {item.sha256.slice(0, 16)}…</p>
-            {item.checks.length > 0 && <ul>{item.checks.map(check => <li key={check.id}>{formatTime(check.at)} — {evidenceStates[check.step]} par {check.verifier} ({methodLabels[check.method]}) : {check.note}
+            <p className="muted">Déposée le {moment(item.deposited_at)} · <a href={`${api}evidence/${item.id}`}>{item.filename}</a> · empreinte {item.sha256.slice(0, 16)}…</p>
+            {item.checks.length > 0 && <ul>{item.checks.map(check => <li key={check.id}>{moment(check.at)} — {evidenceStates[check.step]} par {check.verifier} ({methodLabels[check.method]}) : {check.note}
               {check.proof && data.rights.verify && <> · <a href={`${api}proofs/${check.id}`}>preuve</a></>}</li>)}</ul>}
             {data.rights.verify && !['verified', 'rejected'].includes(item.state) && (
               <form method="post" action={api + 'verify'} encType="multipart/form-data" className="studio-form">

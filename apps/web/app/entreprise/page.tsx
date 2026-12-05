@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { companySpace, companyStates, documentKinds, memberRoles } from '@/lib/companies/store';
 import { internshipStates } from '@/lib/internships/store';
-import { ActionForm, Badge, Editor, Hidden, Notice, Panel, Table } from '../administration/forms';
+import { ActionForm, Badge, Editor, Hidden, Panel, Table } from '../administration/forms';
 import { learner } from '../apprendre/session';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Mon entreprise' };
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,7 @@ const api = '/api/v1/ent/';
 const tone = (state: string) => state === 'approved' ? 'ok' : state === 'pending' ? 'info' : state === 'suspended' ? 'warn' : 'muted';
 
 export default async function Entreprise({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const { t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const { companies } = await companySpace(settings, actor);
@@ -20,7 +23,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
       <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">Mon espace</a> › <span aria-current="page">Mon entreprise</span></nav>
       <section className="studio-heading"><p className="eyebrow">Entreprise</p><h1>Mon entreprise</h1>
         <p>Profil, pièces justificatives, équipe, conventions avec l’établissement et stagiaires accueillis.</p></section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
       {companies.length === 0 && <p className="card-note">Vous ne faites partie d’aucune entreprise. <a href="/entreprises/inscription">Inscrire mon entreprise</a></p>}
       {companies.map(company => {
         const owner = company.role === 'owner';

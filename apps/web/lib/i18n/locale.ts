@@ -125,7 +125,13 @@ export const resolveLanguage = cache(async (): Promise<Resolved> => {
 
 // The words of the chosen language, with the establishment's overrides layered
 // on top. One lookup per rendered page.
-export const speak = cache(async (): Promise<Translator & { resolved: Resolved }> => {
+export interface Voice extends Translator {
+  resolved: Resolved;
+  /** A timestamp written in the reader's language and zone; null reads as "no end date". */
+  moment(instant: Date | string | null | undefined): string;
+}
+
+export const speak = cache(async (): Promise<Voice> => {
   const resolved = await resolveLanguage();
   const settings = iamSettings();
   let overrides: Record<string, string> = {};
@@ -138,5 +144,7 @@ export const speak = cache(async (): Promise<Translator & { resolved: Resolved }
   const voice = translator({
     language: resolved.language, direction: resolved.direction, dateStyle: resolved.dateStyle, overrides,
   });
-  return { ...voice, resolved };
+  const moment = (instant: Date | string | null | undefined) =>
+    instant ? voice.format.date(instant, resolved.timeZone, 'short') : voice.t('common.no_term');
+  return { ...voice, resolved, moment };
 });

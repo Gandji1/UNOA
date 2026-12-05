@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { passwordRule } from '../../password-rule';
 import { iamSettings } from '@/lib/iam/settings';
 import { invitationPreview } from '@/lib/iam/admin';
-import { formatTime } from '../../administration/forms';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Invitation', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,7 @@ const errors: Record<string, string> = {
 };
 
 export default async function Invitation({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ erreur?: string }> }) {
+  const { moment } = await speak();
   const rule = await passwordRule();
   const { token } = await params;
   const { erreur } = await searchParams;
@@ -30,7 +31,7 @@ export default async function Invitation({ params, searchParams }: { params: Pro
           <>
             <p>Bonjour {preview.display_name}, vous êtes invité(e) à rejoindre <strong>{preview.scope_label}</strong> avec le rôle
               {' '}<strong>{preview.role_label}</strong>.</p>
-            <p className="muted">Invitation valable jusqu’au {formatTime(preview.expires_at)}.</p>
+            <p className="muted">Invitation valable jusqu’au {moment(preview.expires_at)}.</p>
             {erreur && errors[erreur] && <p className="studio-notice" role="alert">{errors[erreur]}</p>}
             <h2>Créer votre accès</h2>
             <form action="/api/v1/auth/invitation" method="post" className="studio-form">

@@ -3,9 +3,11 @@ import { notFound } from 'next/navigation';
 import { formatInZone } from '@unoa/domain/time';
 import { scopeIdFormat } from '@/lib/iam/settings';
 import { roomView } from '@/lib/live/room';
-import { ActionForm, Badge, Editor, Notice, Panel } from '../../../../administration/forms';
+import { ActionForm, Badge, Editor, Panel } from '../../../../administration/forms';
 import { learner, refusedAs } from '../../../session';
 import { RoomLive } from './live';
+import { Notice } from '@/lib/i18n/ui';
+import { speak } from '@/lib/i18n/locale';
 
 export const metadata: Metadata = { title: 'Salle de conférence' };
 export const dynamic = 'force-dynamic';
@@ -13,6 +15,7 @@ export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string; sessionId: string }>; searchParams: Promise<{ error?: string; message?: string }> };
 
 export default async function Salle({ params, searchParams }: Props) {
+  const { t } = await speak();
   const { id, sessionId } = await params;
   if (!scopeIdFormat.test(id) || !scopeIdFormat.test(sessionId)) notFound();
   const { settings, actor } = await learner();
@@ -38,7 +41,7 @@ export default async function Salle({ params, searchParams }: Props) {
           {session.lobby && <Badge tone="info">salle d’attente</Badge>}</p>
         {session.agenda && <p className="muted">{session.agenda}</p>}
       </section>
-      <Notice error={search.error} message={search.message} />
+      <Notice t={t} error={search.error} message={search.message} />
 
       {moderator && (
         <section className="studio-panel">
