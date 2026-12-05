@@ -6,14 +6,15 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, ensure, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { rights } from './studio';
+import type { Key } from '@unoa/domain/i18n';
 
 // Media library of a scope: a teacher imports documents, images, audio and
 // video into the platform itself. The original file is kept untouched and
 // stays downloadable; a Word or PowerPoint file also gains a readable version
 // in the platform's markup, and a PDF is displayed by the browser's own viewer.
 
-export const assetKinds: Record<string, string> = {
-  document: 'Document', image: 'Image', audio: 'Audio', video: 'Vidéo', slides: 'Présentation', captions: 'Sous-titres',
+export const assetKinds: Record<string, Key> = {
+  document: 'lms.asset_kinds.document', image: 'lms.asset_kinds.image', audio: 'lms.asset_kinds.audio', video: 'lms.asset_kinds.video', slides: 'lms.asset_kinds.slides', captions: 'lms.asset_kinds.captions',
 };
 // Format → nature, media type and the first bytes that identify the file.
 const formats: Record<string, { kind: keyof typeof assetKinds; mime: string; magic: number[][]; limit: number }> = {

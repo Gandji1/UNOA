@@ -32,19 +32,19 @@ export default async function Resultats({ searchParams }: { searchParams: Promis
       {data.decisions.length === 0 ? <Panel title={t('res.eyebrow')} id="resultats"><p>{t('res.none')}</p></Panel> : data.decisions.map(item => {
         const open = new Date(item.appeal_until).getTime() > Date.now() && (!item.appeal || item.appeal.state !== 'filed');
         return (
-          <Panel key={item.id} title={`${item.period} — ${sessionLabels[item.session]}`} id={'d' + item.id.slice(0, 8)}>
-            <p>{item.program} · {item.institution} · publié le {moment(item.published_at)}{item.rectified && <> <Badge tone="info">{t('res.corrected')}</Badge></>}</p>
-            <p><strong>{outcomeLabels[item.outcome as keyof typeof outcomeLabels]}</strong> · moyenne {item.average ?? '—'} / {Number(item.scale_max)} · {Number(item.credits)} crédit(s)</p>
+          <Panel key={item.id} title={`${item.period} — ${t(sessionLabels[item.session])}`} id={'d' + item.id.slice(0, 8)}>
+            <p>{t('res.published_line', { program: item.program, institution: item.institution, at: moment(item.published_at) })}{item.rectified && <> <Badge tone="info">{t('res.corrected')}</Badge></>}</p>
+            <p><strong>{t(outcomeLabels[item.outcome as keyof typeof outcomeLabels])}</strong>{t('res.average_line', { average: item.average ?? '—', scale: Number(item.scale_max), credits: Number(item.credits) })}</p>
             <Table label={t('res.units_prefix') + item.period} head={[t('res.unit'), t('res.mark'), t('res.credits'), t('common.state')]}>
               {item.units.map(row => <tr key={row.unitId}><td>{unit(row.unitId)?.code} — {unit(row.unitId)?.title}</td><td>{row.mark ?? '—'}</td><td>{row.credits}</td>
                 <td>{row.passed ? t('state.validated_f') : row.compensated ? t('res.compensated') : t('res.not_passed')}</td></tr>)}
             </Table>
-            {item.appeal && <p>Contestation {t(appealStates[item.appeal.state])}{item.appeal.response ? ' — ' + item.appeal.response : ''}</p>}
+            {item.appeal && <p>{t('res.appeal_line', { state: t(appealStates[item.appeal.state]), response: item.appeal.response ? ' — ' + item.appeal.response : '' })}</p>}
             {open ? (
               <ActionForm action={api + 'appeal'} back={back} hidden={{ decisionId: item.id }} submit={t('res.appeal')}>
-                <label className="studio-wide">Motif (jusqu’au {moment(item.appeal_until)})<textarea name="reason" required maxLength={4000} /></label>
+                <label className="studio-wide">{t('res.appeal_reason', { until: moment(item.appeal_until) })}<textarea name="reason" required maxLength={4000} /></label>
               </ActionForm>
-            ) : <p className="muted">Délai de contestation : jusqu’au {moment(item.appeal_until)}.</p>}
+            ) : <p className="muted">{t('res.appeal_window', { until: moment(item.appeal_until) })}</p>}
           </Panel>
         );
       })}

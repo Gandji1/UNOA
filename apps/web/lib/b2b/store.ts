@@ -7,17 +7,18 @@ import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { memberRole } from '@/lib/companies/store';
 import { issueLinesInvoice, money } from '@/lib/finance/store';
+import type { Key } from '@unoa/domain/i18n';
 
 // Services to companies (module B2B): request → proposal and quote → agreement
 // signed on the accepted proposal → missions (training of sponsored employees,
 // student innovation projects, applied research) → evaluation; invoices tied to
 // the agreement; patronage and scholarships; career fairs with virtual stands.
 
-export const requestKinds: Record<string, string> = { training: 'Formation sur mesure', innovation: 'Mission d’innovation', research: 'Recherche appliquée' };
-export const requestStates: Record<string, string> = { submitted: 'Reçue', proposed: 'Proposition envoyée', accepted: 'Proposition acceptée', declined: 'Proposition refusée', cancelled: 'Annulée' };
-export const contractStates: Record<string, string> = { draft: 'À signer', active: 'En cours', completed: 'Terminée', terminated: 'Résiliée' };
-export const projectStates: Record<string, string> = { open: 'Ouvert', in_progress: 'En cours', delivered: 'Livré', evaluated: 'Évalué' };
-export const sponsorshipKinds: Record<string, string> = { patronage: 'Mécénat', sponsorship: 'Parrainage', scholarship: 'Bourse' };
+export const requestKinds: Record<string, Key> = { training: 'par.request_kinds.training', innovation: 'par.request_kinds.innovation', research: 'par.request_kinds.research' };
+export const requestStates: Record<string, Key> = { submitted: 'par.request_states.submitted', proposed: 'par.request_states.proposed', accepted: 'par.request_states.accepted', declined: 'par.request_states.declined', cancelled: 'par.request_states.cancelled' };
+export const contractStates: Record<string, Key> = { draft: 'par.contract_states.draft', active: 'par.project_states.in_progress', completed: 'par.contract_states.completed', terminated: 'par.contract_states.terminated' };
+export const projectStates: Record<string, Key> = { open: 'par.project_states.open', in_progress: 'par.project_states.in_progress', delivered: 'par.project_states.delivered', evaluated: 'par.project_states.evaluated' };
+export const sponsorshipKinds: Record<string, Key> = { patronage: 'par.sponsorship_kinds.patronage', sponsorship: 'par.sponsorship_kinds.sponsorship', scholarship: 'par.sponsorship_kinds.scholarship' };
 export const contactStatement = 'J’accepte de transmettre mon nom et mon message à cette entreprise pour qu’elle me recontacte.';
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
 

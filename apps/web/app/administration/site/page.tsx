@@ -68,13 +68,13 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <Panel title={t('site.publication')} id="statut">
-            <p>{site.online ? <Badge tone="ok">{t('state.online')}</Badge> : <Badge tone="muted">{t('site.offline')}</Badge>} · langue par défaut : {site.default_language}</p>
+            <p>{site.online ? <Badge tone="ok">{t('state.online')}</Badge> : <Badge tone="muted">{t('site.offline')}</Badge>} {t('site.default_language_line', { language: site.default_language })}</p>
             {rights.publish && (
               <ActionForm inline action={`${api}sites/${site.id}/online`} back={back} hidden={{ online: site.online ? 'false' : 'true' }}
                 submit={site.online ? t('site.take_offline') : t('site.put_online')} />
             )}
             <p className="studio-help">{t('site.online_needs_texts')}</p>
-            <p>Création de compte en libre accès (candidats, apprenants) : {site.open_registration ? <Badge tone="ok">ouverte</Badge> : <Badge tone="muted">{t('site.signup_closed_lc')}</Badge>}</p>
+            <p>{t('site.open_registration_label')} {site.open_registration ? <Badge tone="ok">{t('site.signup_open_lc')}</Badge> : <Badge tone="muted">{t('site.signup_closed_lc')}</Badge>}</p>
             {rights.publish && (
               <ActionForm inline action={`${api}sites/${site.id}/registration`} back={back} hidden={{ open: site.open_registration ? 'false' : 'true' }}
                 submit={site.open_registration ? t('site.close_signup') : t('site.open_signup')} />

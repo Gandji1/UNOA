@@ -33,7 +33,7 @@ export default async function Forums({ searchParams }: { searchParams: Promise<{
             <p className="muted">{moment(event.starts_at)} → {moment(event.ends_at)} · {event.online ? t('mode.online') : event.place}</p>
             <p>{event.description}</p>
             {actor && (event.registered ? <Badge tone="ok">{t('credit.enrolled')}</Badge> : <ActionForm inline action="/api/v1/b2b/register-event" back="/forums" hidden={{ eventId: event.id }} submit={t('fair.register')} />)}
-            {!actor && <p><a href="/connexion">{t('job.sign_in')}</a> pour vous inscrire et laisser un message aux entreprises.</p>}
+            {!actor && <p><a href="/connexion">{t('job.sign_in')}</a> {t('fair.sign_in_suffix')}</p>}
             {event.stands.length === 0 ? <p>{t('fair.stands_soon')}</p> : (
               <ul className="program-grid">{event.stands.map(stand => (
                 <li key={stand.id} className="program-card">

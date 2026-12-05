@@ -16,16 +16,16 @@ export async function DoctoralFile({ item, back, actor, manage, authorize, ethic
     <section className="studio-panel">
       <h3><a href={`/memoires/projet?id=${item.project.id}`}>{item.project.title}</a> {item.active ? <Badge tone="ok">inscrit {item.active.academic_year}</Badge> : <Badge tone="danger">{t('pfile.enrolment_lapsed')}</Badge>}
         {item.authorization && <> <Badge tone="ok">{t('pfile.defence_allowed')}</Badge></>}</h3>
-      <p className="muted">{item.school} · {item.lab} · depuis le {item.meta.started_on}</p>
+      <p className="muted">{t('pfile.since_line', { school: item.school, lab: item.lab, from: item.meta.started_on })}</p>
       <Table label={t('pfile.defence_conditions')} head={[t('common.condition'), t('common.state')]}>
-        {item.conditions.map(condition => <tr key={condition.label}><td>{condition.label}</td><td>{condition.met ? <Badge tone="ok">remplie</Badge> : <Badge tone="warn">{t('pfile.to_fill')}</Badge>}</td></tr>)}
+        {item.conditions.map(condition => <tr key={condition.label}><td>{t(condition.label, condition.values)}</td><td>{condition.met ? <Badge tone="ok">{t('pfile.condition_met')}</Badge> : <Badge tone="warn">{t('pfile.to_fill')}</Badge>}</td></tr>)}
       </Table>
-      <p>Inscriptions : {item.enrollments.map(row => `${row.academic_year} (jusqu’au ${row.valid_until})`).join(', ')}</p>
-      <p>Comité de suivi : {item.committee.map(member => member.name).join(', ') || t('thes.to_appoint')}</p>
-      <ul>{item.reviews.map(review => <li key={review.academic_year}>{review.academic_year} — {review.decision ? `${reviewLabels[review.decision]} : ${review.opinion}` : t('pfile.report_waiting')}</li>)}</ul>
-      <p>Formations : {item.trainings.map(training => `${training.title} (${training.hours} h${training.validated_at ? t('pfile.validated_suffix') : t('pfile.to_validate_suffix')})`).join(' ; ') || 'aucune'}</p>
-      <p>Publications : {item.publications.map(publication => `${publication.title} — ${publication.venue}, ${publication.year} (${publication.status})`).join(' ; ') || 'aucune'}</p>
-      <p>Éthique : {item.ethics.map(review => `${ethicsLabels[review.decision]} — ${review.committee}, réf. ${review.reference} (${moment(review.recorded_at)})`).join(' ; ') || 'aucun avis'}</p>
+      <p>{t('pfile.enrollments_prefix')} {item.enrollments.map(row => t('pfile.enrollment_line', { year: row.academic_year, until: row.valid_until })).join(', ')}</p>
+      <p>{t('pfile.committee_prefix')} {item.committee.map(member => member.name).join(', ') || t('thes.to_appoint')}</p>
+      <ul>{item.reviews.map(review => <li key={review.academic_year}>{review.academic_year} — {review.decision ? t('pfile.review_line', { decision: t(reviewLabels[review.decision]), opinion: review.opinion ?? '' }) : t('pfile.report_waiting')}</li>)}</ul>
+      <p>{t('pfile.trainings_prefix')} {item.trainings.map(training => t('pfile.training_line', { title: training.title, hours: training.hours, state: training.validated_at ? t('pfile.validated_suffix') : t('pfile.to_validate_suffix') })).join(' ; ') || t('pfile.none_f')}</p>
+      <p>{t('pfile.publications_prefix')} {item.publications.map(publication => t('pfile.publication_line', { title: publication.title, venue: publication.venue, year: publication.year, status: publication.status })).join(' ; ') || t('pfile.none_f')}</p>
+      <p>{t('pfile.ethics_prefix')} {item.ethics.map(review => t('pfile.ethics_line', { decision: t(ethicsLabels[review.decision]), committee: review.committee, reference: review.reference ?? '', at: moment(review.recorded_at) })).join(' ; ') || t('pfile.no_opinion')}</p>
       {own && <div className="studio-actions">
         <Editor summary={t('pfile.file_yearly_report')}>
           <ActionForm action={api + 'annual-report'} back={back} hidden={hidden} submit={t('act.deposit')}>
@@ -53,7 +53,7 @@ export async function DoctoralFile({ item, back, actor, manage, authorize, ethic
       {committee && pending && (
         <ActionForm action={api + 'review'} back={back} hidden={{ ...hidden, academicYear: pending.academic_year }} submit={t('pfile.committee_opinion')}>
           <p className="studio-wide">{pending.report}</p>
-          <label>{t('pfile.decision')}<select name="decision">{Object.entries(reviewLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>{t('pfile.decision')}<select name="decision">{Object.entries(reviewLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
           <label className="studio-wide">{t('pfile.reasoned_opinion')}<textarea name="opinion" required maxLength={8000} /></label>
         </ActionForm>
       )}
@@ -69,7 +69,7 @@ export async function DoctoralFile({ item, back, actor, manage, authorize, ethic
         <Editor summary={t('pfile.record_ethics')}>
           <ActionForm action={api + 'ethics'} back={back} hidden={hidden} submit={t('common.save')}>
             <label>{t('pfile.committee')}<input name="committee" required maxLength={200} /></label><label>{t('common.reference')}<input name="reference" required maxLength={120} /></label>
-            <label>{t('pfile.opinion')}<select name="decision">{Object.entries(ethicsLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label>{t('pfile.opinion')}<select name="decision">{Object.entries(ethicsLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
             <label className="studio-wide">{t('pfile.observations')}<textarea name="note" required maxLength={4000} /></label>
           </ActionForm>
         </Editor>

@@ -55,7 +55,7 @@ export default async function Roster({ params, searchParams }: Props) {
             </tr>
           ))}
         </Table>
-        {session.recording_planned && <p>Consentements : {consents.map(item => `${item.decision === 'granted' ? t('att.accepted_m') : t('att.refused_m')} ${item.total}`).join(' · ') || 'aucun'}</p>}
+        {session.recording_planned && <p>{t('att.consents_prefix')} {consents.map(item => `${item.decision === 'granted' ? t('att.accepted_m') : t('att.refused_m')} ${item.total}`).join(' · ') || t('att.no_consent')}</p>}
       </section>
       <section className="studio-panel"><h2>{t('common.history')}</h2>
         <ul>{events.map((item, index) => <li key={index}>{t(eventLabels[item.kind])} · {moment(item.occurred_at)}{item.detail ? ' · ' + item.detail : ''}</li>)}</ul>

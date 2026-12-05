@@ -41,7 +41,7 @@ export default async function Stages({ searchParams }: { searchParams: Promise<S
         {space.internships.length === 0 ? <p>{t('empty.no_internship')}</p> : (
           <Table label={t('plc.title')} head={[t('common.internship'), t('common.company'), t('role.intern'), t('common.period'), t('myplc.you_are'), t('common.state')]}>
             {space.internships.map(item => <tr key={item.id}><td><a href={'/stages?id=' + item.id}>{item.title}</a></td><td>{item.company}</td><td>{item.student}</td>
-              <td>{item.starts_on} → {item.ends_on}</td><td>{t(relations[item.relation])}</td><td>{internshipStates[item.state]}</td></tr>)}
+              <td>{item.starts_on} → {item.ends_on}</td><td>{t(relations[item.relation])}</td><td>{t(internshipStates[item.state])}</td></tr>)}
           </Table>
         )}
       </Panel>
@@ -83,7 +83,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/stages">{t('myplc.title')}</a> › <span aria-current="page">{item.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t(relations[party])} · {data.scope}</p><h1>{item.title}</h1>
-        <p>{data.student} chez {data.company} · {item.starts_on} → {item.ends_on} · {item.weekly_hours} h par semaine · <Badge tone={item.state === 'validated' ? 'ok' : item.state === 'broken' ? 'danger' : 'info'}>{internshipStates[item.state]}</Badge></p></section>
+        <p>{t('myplc.summary', { student: data.student, company: data.company, from: item.starts_on, to: item.ends_on, hours: item.weekly_hours })} · <Badge tone={item.state === 'validated' ? 'ok' : item.state === 'broken' ? 'danger' : 'info'}>{t(internshipStates[item.state])}</Badge></p></section>
       {notice}
       <Panel title={t('myplc.mission')} id="mission">
         <p>{item.missions}</p>
@@ -122,9 +122,9 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
         {item.agreement ? (
           <>
             <pre className="agreement">{item.agreement}</pre>
-            <p className="muted">Empreinte : {item.agreement_sha256?.slice(0, 16)}… · Signatures : {(['student', 'company', 'institution'] as const).map(key => `${partyLabels[key]} ${signed.has(key) ? '✓' : '—'}`).join(' · ')}</p>
+            <p className="muted">Empreinte : {item.agreement_sha256?.slice(0, 16)}… · Signatures : {(['student', 'company', 'institution'] as const).map(key => `${t(partyLabels[key])} ${signed.has(key) ? '✓' : '—'}`).join(' · ')}</p>
             {item.state === 'signing' && mySide && !signed.has(mySide) && (
-              <ActionForm inline action={api + 'sign'} back={back} hidden={{ internshipId: item.id, sha256: item.agreement_sha256 ?? '' }} submit={t('myplc.sign_for') + partyLabels[mySide].toLowerCase()} />
+              <ActionForm inline action={api + 'sign'} back={back} hidden={{ internshipId: item.id, sha256: item.agreement_sha256 ?? '' }} submit={t('myplc.sign_for') + t(partyLabels[mySide]).toLowerCase()} />
             )}
           </>
         ) : <p>{t('myplc.agreement_help')}</p>}
@@ -154,7 +154,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
 
       {['active', 'report', 'evaluated', 'validated'].includes(item.state) && (
         <Panel title={t('myplc.report')} id="rapport">
-          {data.reports.length === 0 ? <p>{t('myplc.no_report')}</p> : <ul>{data.reports.map(row => <li key={row.id}>Version {row.version}{row.confidential ? ' (confidentiel)' : ''} — <a href={api + 'reports/' + row.id}>{row.filename}</a></li>)}</ul>}
+          {data.reports.length === 0 ? <p>{t('myplc.no_report')}</p> : <ul>{data.reports.map(row => <li key={row.id}>{t('myplc.report_version', { version: row.version, confidential: row.confidential ? t('myplc.confidential_suffix') : '' })} — <a href={api + 'reports/' + row.id}>{row.filename}</a></li>)}</ul>}
           {party === 'student' && running && (
             <form method="post" action={api + 'reports'} encType="multipart/form-data" className="studio-inline">
               <Hidden values={{ return: back, internshipId: item.id }} />
@@ -172,7 +172,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
           {party === 'student' && item.state !== 'validated' && <p>{t('myplc.assessments_later')}</p>}
           {item.state === 'report' && data.grid && ['tutor', 'academic'].includes(party) && !data.reviews.some(row => row.role === (party === 'tutor' ? 'company' : 'academic')) && (
             <ActionForm action={api + 'review'} back={back} hidden={{ internshipId: item.id }} submit={t('myplc.save_assessment')}>
-              {data.grid.criteria.map((criterion, index) => <label key={index}>{criterion.label} (poids {criterion.weight}, sur {data.grid!.scale})<input name={'score' + index} required inputMode="decimal" /></label>)}
+              {data.grid.criteria.map((criterion, index) => <label key={index}>{t('myplc.criterion_label', { label: criterion.label, weight: criterion.weight, scale: data.grid!.scale })}<input name={'score' + index} required inputMode="decimal" /></label>)}
               <label className="studio-wide">{t('myplc.appraisal')}<textarea name="comment" rows={2} maxLength={4000} /></label>
             </ActionForm>
           )}
@@ -186,7 +186,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
       )}
 
       <Panel title={t('common.events')} id="evenements">
-        {data.events.length === 0 ? <p>{t('myplc.no_event')}</p> : <ul>{data.events.map((row, index) => <li key={index}>{eventLabels[row.kind]} — {row.reason}{row.new_end ? ` (nouvelle fin : ${row.new_end})` : ''} <span className="muted">({row.actor})</span></li>)}</ul>}
+        {data.events.length === 0 ? <p>{t('myplc.no_event')}</p> : <ul>{data.events.map((row, index) => <li key={index}>{t(eventLabels[row.kind])} — {row.reason}{row.new_end ? ` (nouvelle fin : ${row.new_end})` : ''} <span className="muted">({row.actor})</span></li>)}</ul>}
         {!['rejected', 'cancelled', 'validated', 'broken'].includes(item.state) && (
           <Editor summary={t('myplc.report_event')}>
             <ActionForm action={api + 'event'} back={back} hidden={{ internshipId: item.id }} submit={t('common.save')}>

@@ -26,16 +26,16 @@ export default async function Documents({ searchParams }: { searchParams: Promis
       <Panel title={t('doc.issued_by_institution')} id="delivres">
         {data.credentials.length === 0 ? <p>{t('empty.no_document')}</p> : (
           <Table label={t('doc.title')} head={[t('common.document'), t('common.number'), t('scope.level.institution'), t('doc.issued_on'), t('common.state'), '']}>
-            {data.credentials.map(item => <tr key={item.id}><td>{item.type}<br /><span className="muted">{categoryLabels[item.category]}</span></td><td>{item.number}</td><td>{item.institution}</td>
-              <td>{moment(item.issued_at)}</td><td><Badge tone={item.state === 'issued' ? 'ok' : 'danger'}>{stateLabels[item.state]}</Badge></td>
+            {data.credentials.map(item => <tr key={item.id}><td>{item.type}<br /><span className="muted">{t(categoryLabels[item.category])}</span></td><td>{item.number}</td><td>{item.institution}</td>
+              <td>{moment(item.issued_at)}</td><td><Badge tone={item.state === 'issued' ? 'ok' : 'danger'}>{t(stateLabels[item.state])}</Badge></td>
               <td>{item.state === 'issued' && <><a href={`/documents/voir?id=${item.id}`}>{t('doc.show_print')}</a>{item.category === 'badge' && <> · <a href={`/api/v1/cred/badges/${item.id}`}>{t('doc.export_badge')}</a></>}</>}</td></tr>)}
           </Table>
         )}
       </Panel>
       <Panel title={t('doc.external')} id="externes">
         <p className="studio-help">{t('doc.external_help')}</p>
-        {data.external.length === 0 ? <p>{t('doc.no_external')}</p> : <ul>{data.external.map(item => <li key={item.id}>{kindLabels[item.kind]} — {item.exam}, délivré par {item.issuing_authority}{' '}
-          <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{evidenceStates[item.state]}</Badge></li>)}</ul>}
+        {data.external.length === 0 ? <p>{t('doc.no_external')}</p> : <ul>{data.external.map(item => <li key={item.id}>{t('doc.external_line', { kind: t(kindLabels[item.kind]), exam: item.exam, authority: item.issuing_authority })}{' '}
+          <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{t(evidenceStates[item.state])}</Badge></li>)}</ul>}
       </Panel>
     </main>
   );

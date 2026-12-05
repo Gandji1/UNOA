@@ -6,14 +6,16 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, flag, https, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
+import { documentVoice } from '@/lib/i18n/document';
 
 // Partner companies (module ENT). Staff of an establishment verify and decide;
 // the company's members act only on their company. Public profile and private
 // information are separate; an approved company never sees student records.
 
-export const companyStates: Record<string, string> = { pending: 'En vérification', approved: 'Approuvée', suspended: 'Suspendue', rejected: 'Refusée', closed: 'Close' };
-export const memberRoles: Record<string, string> = { owner: 'Responsable', recruiter: 'Recruteur', tutor: 'Maître de stage' };
-export const documentKinds: Record<string, string> = { registration: 'Immatriculation (registre du commerce)', mandate: 'Mandat du représentant', identity: 'Pièce d’identité du représentant', other: 'Autre justificatif' };
+export const companyStates: Record<string, Key> = { pending: 'firm.company_states.pending', approved: 'firm.company_states.approved', suspended: 'firm.company_states.suspended', rejected: 'firm.company_states.rejected', closed: 'firm.company_states.closed' };
+export const memberRoles: Record<string, Key> = { owner: 'firm.member_roles.owner', recruiter: 'firm.member_roles.recruiter', tutor: 'firm.member_roles.tutor' };
+export const documentKinds: Record<string, Key> = { registration: 'firm.document_kinds.registration', mandate: 'firm.document_kinds.mandate', identity: 'firm.document_kinds.identity', other: 'firm.document_kinds.other' };
 
 type Right = 'read' | 'verify' | 'manage';
 export async function companyRights(store: Queryable, actor: string, scopeId: string) {
@@ -112,7 +114,7 @@ export async function uploadCompanyDocument(settings: IamSettings, actor: string
     ensure(['pending', 'approved', 'suspended'].includes(company.state), 409, 'Entreprise close ou refusée');
     await store.query(`INSERT INTO unoa.company_document(company_id, kind, filename, format, size_bytes, sha256, content, uploaded_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [company.id, kind, file.name.slice(0, 200), format, bytes.byteLength, sha(bytes), Buffer.from(bytes), actor]);
-    await trace(store, company.id, actor, 'company.document_added', documentKinds[kind]);
+    await trace(store, company.id, actor, 'company.document_added', (await documentVoice(store, company.scope_id)).t(documentKinds[kind]));
     await audit(store, actor, company.scope_id, 'ent.document_added', correlation, company.id);
     return { companyId: company.id };
   });
@@ -239,7 +241,7 @@ export async function companyAction(settings: IamSettings, actor: string, action
         if (error?.code === '23505') throw new Problem(409, 'Cette personne fait déjà partie de l’équipe');
         throw error;
       });
-      await trace(store, company.id, actor, 'member.added', memberRoles[role] + ' · ' + login);
+      await trace(store, company.id, actor, 'member.added', (await documentVoice(store, company.scope_id)).t('ent.trace_member_added', { role: (await documentVoice(store, company.scope_id)).t(memberRoles[role]), login }));
       return { companyId: company.id };
     }
     if (action === 'remove-member') {

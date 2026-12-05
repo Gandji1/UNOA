@@ -36,13 +36,13 @@ export default async function Candidature({ params, searchParams }: {
       <section className="studio-heading">
         <p className="eyebrow">{round.label} · {round.owner_label}</p>
         <h1>{round.program_title}</h1>
-        <p><Badge tone={applicationStates[application.state][1]}>{applicationStates[application.state][0]}</Badge>
-          {application.receipt && <Badge tone="muted">Accusé {application.receipt}</Badge>}
-          <span className="muted"> Clôture : {moment(round.closes_at)}</span></p>
+        <p><Badge tone={applicationStates[application.state][1]}>{t(applicationStates[application.state][0])}</Badge>
+          {application.receipt && <Badge tone="muted">{t('cand.receipt_badge', { receipt: application.receipt })}</Badge>}
+          <span className="muted">{t('cand.closes_line', { at: moment(round.closes_at) })}</span></p>
       </section>
       <Notice t={t} error={search.error} message={search.message} />
       {round.instructions && <p className="card-note">{round.instructions}</p>}
-      {openRequests.map(item => <p key={item.id} className="studio-notice" role="alert">Complément demandé le {moment(item.requested_at)} : {item.message}</p>)}
+      {openRequests.map(item => <p key={item.id} className="studio-notice" role="alert">{t('cand.supplement_asked', { at: moment(item.requested_at), message: item.message })}</p>)}
 
       <Panel title={t('cand.form')} id="formulaire">
         {editable ? (
@@ -79,7 +79,7 @@ export default async function Candidature({ params, searchParams }: {
                   <td>{rule.label}{rule.required ? ' *' : ''}</td>
                   <td>{rule.formats.join(', ')} · {rule.maxKb} Ko max.</td>
                   <td>{doc ? <a href={`/api/v1/admissions-documents/${doc.id}`}>{doc.filename}</a> : '—'}</td>
-                  <td>{doc ? <><Badge tone={documentStates[doc.state][1]}>{documentStates[doc.state][0]}</Badge>{doc.note && <span className="muted"> {doc.note}</span>}</> : '—'}</td>
+                  <td>{doc ? <><Badge tone={documentStates[doc.state][1]}>{t(documentStates[doc.state][0])}</Badge>{doc.note && <span className="muted"> {doc.note}</span>}</> : '—'}</td>
                   <td>{editable && (
                     <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                       <Hidden values={{ return: back, key: rule.key }} />
@@ -98,7 +98,7 @@ export default async function Candidature({ params, searchParams }: {
       {editable && (
         <Panel title={t('cand.file_filing')} id="depot">
           {view.completeness.complete ? <p>{t('cand.complete')}</p> : (
-            <p className="studio-notice">Éléments manquants : {[...view.completeness.missingFields, ...view.completeness.missingDocuments].join(', ')}</p>
+            <p className="studio-notice">{t('cand.missing_items', { items: [...view.completeness.missingFields, ...view.completeness.missingDocuments].join(', ') })}</p>
           )}
           <ActionForm inline action={api + 'submit'} back={back} submit={application.state === 'incomplete' ? t('cand.refile') : t('cand.file_it')} />
         </Panel>
@@ -113,7 +113,7 @@ export default async function Candidature({ params, searchParams }: {
       {view.decisions.length > 0 && (
         <Panel title={t('cand.decisions')} id="decisions">
           <ul>{view.decisions.map(item => (
-            <li key={item.id}><strong>{decisionLabels[item.decision]}</strong> le {moment(item.decided_at)} — {item.reason}
+            <li key={item.id}><strong>{t(decisionLabels[item.decision])}</strong> le {moment(item.decided_at)} — {item.reason}
               {item.conditions && <p>Conditions : {item.conditions}</p>}</li>
           ))}</ul>
           {application.state === 'decided' && last && ['admitted', 'conditional'].includes(last.decision) && (
@@ -133,7 +133,7 @@ export default async function Candidature({ params, searchParams }: {
       {view.appeals.length > 0 && (
         <Panel title={t('cand.appeals')} id="recours">
           <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — <strong>{
-            item.state === 'submitted' ? 'en attente' : item.state === 'granted' ? 'accueilli' : t('cand.dismissed')}</strong>{item.ruling && ' : ' + item.ruling}</li>)}</ul>
+            item.state === 'submitted' ? t('cand.appeal_pending') : item.state === 'granted' ? t('cand.appeal_granted') : t('cand.dismissed')}</strong>{item.ruling && ' : ' + item.ruling}</li>)}</ul>
         </Panel>
       )}
 

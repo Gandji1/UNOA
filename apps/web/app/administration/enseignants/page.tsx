@@ -103,7 +103,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
         {rights?.manage && application.decision === 'accepted' && (
           <Panel title={t('staff.contract')} id="contrat">
             <ActionForm action={api + 'contracts'} back={`${path}?scope=${application.scope_id}`} hidden={hidden} submit={t('staff.prepare_contract')}>
-              <label>{t('common.office')}<select name="function">{functions.map(item => <option key={item} value={item}>{functionLabels[item]}</option>)}</select></label>
+              <label>{t('common.office')}<select name="function">{functions.map(item => <option key={item} value={item}>{t(functionLabels[item])}</option>)}</select></label>
               <label>{t('common.start')}<input name="startsOn" type="date" required /></label><label>{t('common.end')}<input name="endsOn" type="date" required /></label>
               <label>{t('staff.volume_hours')}<input name="hours" type="number" min={1} step="0.5" required /></label>
               <label>{t('staff.hourly_rate')}<input name="hourlyRate" type="number" min={0} step="0.01" required /></label>
@@ -151,7 +151,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
           {data.applications.length === 0 ? <p>{t('staff.no_application')}</p> : (
             <Table label={t('staff.applications')} head={[t('role.candidate'), t('staff.proposed_course'), t('staff.call'), t('common.state')]}>
               {data.applications.map(item => <tr key={item.id}><td><a href={`${path}?candidature=${item.id}`}>{item.name ?? '—'}</a></td><td>{item.course_title}</td>
-                <td>{item.opening_title ?? t('staff.unsolicited_short')}</td><td>{t(states[item.state]) ?? item.state}{item.decision && ` · ${item.decision === 'accepted' ? 'retenu' : 'non retenu'}`}</td></tr>)}
+                <td>{item.opening_title ?? t('staff.unsolicited_short')}</td><td>{t(states[item.state]) ?? item.state}{item.decision && ` · ${item.decision === 'accepted' ? t('staff.shortlisted_m') : t('staff.not_shortlisted_m')}`}</td></tr>)}
             </Table>
           )}
         </Panel>
@@ -161,16 +161,16 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
               {data.contracts.map(item => {
                 const hidden = { contractId: item.id };
                 return (
-                  <tr key={item.id}><td>{item.name ?? '—'}</td><td>{functionLabels[item.function]}</td><td>{item.starts_on} → {item.ends_on}</td>
+                  <tr key={item.id}><td>{item.name ?? '—'}</td><td>{t(functionLabels[item.function])}</td><td>{item.starts_on} → {item.ends_on}</td>
                     <td>{Number(item.hours)} ({Number(item.assigned_hours)})</td><td>{(Number(item.hours) * Number(item.hourly_rate)).toFixed(2)} {item.currency}</td>
                     <td><Badge tone={contractStates[item.state][1]}>{t(contractStates[item.state][0])}</Badge>
-                      {item.state === 'draft' && <p className="muted">Enseignant : {item.teacher_signed_at ? t('staff.signed_lc') : 'en attente'} · établissement : {item.institution_signed_at ? t('staff.signed_lc') : 'en attente'}</p>}</td>
+                      {item.state === 'draft' && <p className="muted">{t('staff.signature_state', { teacher: item.teacher_signed_at ? t('staff.signed_lc') : t('common.awaiting'), institution: item.institution_signed_at ? t('staff.signed_lc') : t('common.awaiting') })}</p>}</td>
                     <td><div className="studio-actions">
                       {data.rights.decide && item.state === 'draft' && !item.institution_signed_at && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit={t('staff.sign_for_institution')} />}
                       {data.rights.manage && item.state === 'signed' && data.offerings.length > 0 && (
                         <ActionForm inline action={api + 'assign'} back={back} hidden={hidden} submit={t('staff.assign')}>
                           <select name="offeringId" aria-label={t('staff.course_offering')}>{data.offerings.map(offering => <option key={offering.id} value={offering.id}>{offering.title} · {offering.label}</option>)}</select>
-                          <select name="function" defaultValue={item.function} aria-label={t('common.office')}>{functions.map(fn => <option key={fn} value={fn}>{functionLabels[fn]}</option>)}</select>
+                          <select name="function" defaultValue={item.function} aria-label={t('common.office')}>{functions.map(fn => <option key={fn} value={fn}>{t(functionLabels[fn])}</option>)}</select>
                           <input name="hours" type="number" min={1} step="0.5" required placeholder={t('staff.hours')} aria-label={t('staff.hours')} />
                         </ActionForm>
                       )}

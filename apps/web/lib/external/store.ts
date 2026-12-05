@@ -6,6 +6,8 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, ensure, https, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
+import { documentVoice } from '@/lib/i18n/document';
 
 // External national examinations (module EXN): information, voluntary
 // declaration, deposit of an official copy and its verification. Nothing here
@@ -13,11 +15,11 @@ import { dispatch } from '@/lib/notifications/store';
 // verification status of a document issued by the named authority.
 
 type Right = 'read' | 'manage' | 'verify';
-export const evidenceStates: Record<string, string> = { deposited: 'Déposée', in_review: 'Vérification en cours', verified: 'Vérifiée', rejected: 'Rejetée' };
-export const methodLabels: Record<string, string> = {
-  authority_register: 'Registre officiel de l’autorité', authority_contact: 'Confirmation écrite de l’autorité', original_seen: 'Original présenté', other: 'Autre (préciser)',
+export const evidenceStates: Record<string, Key> = { deposited: 'exn.evidence_states.deposited', in_review: 'exn.evidence_states.in_review', verified: 'exn.evidence_states.verified', rejected: 'exn.evidence_states.rejected' };
+export const methodLabels: Record<string, Key> = {
+  authority_register: 'exn.method_labels.authority_register', authority_contact: 'exn.method_labels.authority_contact', original_seen: 'exn.method_labels.original_seen', other: 'exn.method_labels.other',
 };
-export const kindLabels: Record<string, string> = { result: 'Relevé ou attestation de résultat', diploma: 'Diplôme' };
+export const kindLabels: Record<string, Key> = { result: 'exn.kind_labels.result', diploma: 'exn.kind_labels.diploma' };
 export const notCommunicated = 'Non communiqué : aucune pièce officielle vérifiée';
 
 async function rights(store: Queryable, actor: string, scopeId: string) {
@@ -104,7 +106,7 @@ export async function verify(settings: IamSettings, actor: string, input: Input,
     await audit(store, actor, evidence.scope_id, 'exn.evidence_' + step, correlation, evidence.id);
     if (step !== 'in_review') {
       await dispatch(store, { event: 'exn.verified', scopeId: evidence.scope_id, recipients: [evidence.account_id], correlation,
-        values: { exam: evidence.title, state: evidenceStates[step].toLowerCase() }, link: '/examens-nationaux/suivi' });
+        values: { exam: evidence.title, state: { key: evidenceStates[step] } }, link: '/examens-nationaux/suivi' });
     }
     return { scopeId: evidence.scope_id, evidenceId: evidence.id };
   });
@@ -147,19 +149,21 @@ export async function exnOverview(settings: IamSettings, actor: string, scope: s
 
 export async function mySpace(settings: IamSettings, actor: string) {
   const store = database(settings);
-  const { rows } = await store.query<{ id: string; exam_id: string; title: string; authority: string; session_label: string; candidate_number: string | null; declared_at: Date;
+  const { rows } = await store.query<{ id: string; exam_id: string; scope_id: string; title: string; authority: string; session_label: string; candidate_number: string | null; declared_at: Date;
     withdrawn_at: Date | null; evidence: { id: string; kind: string; issuing_authority: string; stated_outcome: string | null; state: string; deposited_at: string; filename: string }[];
     history: { kind: string; detail: string | null; at: string }[] }>(`
-    SELECT participation.id, participation.exam_id, exam.title, exam.authority, exam.session_label, participation.candidate_number, participation.declared_at, participation.withdrawn_at,
+    SELECT participation.id, participation.exam_id, exam.scope_id, exam.title, exam.authority, exam.session_label, participation.candidate_number, participation.declared_at, participation.withdrawn_at,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'issuing_authority', issuing_authority, 'stated_outcome', stated_outcome, 'state', state,
         'deposited_at', deposited_at, 'filename', filename) ORDER BY deposited_at) FROM unoa.external_evidence WHERE participation_id = participation.id), '[]') AS evidence,
       coalesce((SELECT jsonb_agg(jsonb_build_object('kind', kind, 'detail', detail, 'at', occurred_at) ORDER BY occurred_at) FROM unoa.external_event WHERE participation_id = participation.id), '[]') AS history
     FROM unoa.external_participation AS participation JOIN unoa.external_exam AS exam ON exam.id = participation.exam_id
     WHERE participation.account_id = $1 ORDER BY participation.declared_at DESC`, [actor]);
   // The only status ever shown: the verification of an official document, never a presumed success (EXN-010).
+  // The wording of that verification belongs to the institution that performed it.
+  const sealed = await documentVoice(store, rows[0]?.scope_id ?? null);
   return rows.map(row => {
     const verified = row.evidence.filter(item => item.state === 'verified');
-    return { ...row, status: verified.length ? `Pièce vérifiée — ${verified.map(item => `${kindLabels[item.kind]} délivré par ${item.issuing_authority}`).join(' ; ')}` : notCommunicated };
+    return { ...row, status: verified.length ? sealed.t('exn.verified_piece', { pieces: verified.map(item => sealed.t('exn.verified_piece_item', { kind: sealed.t(kindLabels[item.kind]), authority: item.issuing_authority })).join(' ; ') }) : notCommunicated };
   });
 }
 

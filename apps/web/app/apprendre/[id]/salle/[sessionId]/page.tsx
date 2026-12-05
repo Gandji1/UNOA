@@ -36,10 +36,10 @@ export default async function Salle({ params, searchParams }: Props) {
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{session.title}</span></nav>
       <section className="studio-heading">
-        <p className="eyebrow">Conférence · {offering.title}</p>
+        <p className="eyebrow">{t('hall.conference_line', { title: offering.title })}</p>
         <h1>{session.title}</h1>
         <p>{formatInZone(session.starts_at, offering.time_zone)}
-          {session.started_at && !ended && <Badge tone="ok">en direct</Badge>}
+          {session.started_at && !ended && <Badge tone="ok">{t('hall.live_lc')}</Badge>}
           {ended && <Badge tone="muted">{t('learn.done_f')}</Badge>}
           {session.recording_planned && <Badge tone="warn">{t('learn.recording_announced')}</Badge>}
           {session.lobby && <Badge tone="info">{t('hall.lobby_lc')}</Badge>}</p>

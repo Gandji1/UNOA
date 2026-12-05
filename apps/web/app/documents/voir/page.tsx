@@ -20,10 +20,10 @@ export default async function Voir({ searchParams }: { searchParams: Promise<{ i
   return (
     <main id="contenu" className="page">
       <article className="account-panel credential">
-        <p className="eyebrow">{view.institution} · {stateLabels[view.state]}</p>
-        <h1>{view.type} — n° {view.number}</h1>
+        <p className="eyebrow">{view.institution} · {t(stateLabels[view.state])}</p>
+        <h1>{t('dview.number', { type: view.type, number: view.number })}</h1>
         <pre className="minutes">{view.rendered}</pre>
-        <p>Signé par : {view.signatures.map(item => `${item.signer ?? ''} (${moment(item.at)})`).join(' ; ') || '—'}</p>
+        <p>{t('dview.signed_by', { signers: view.signatures.map(item => t('dview.signature_line', { signer: item.signer ?? '', at: moment(item.at) })).join(' ; ') || '—' })}</p>
         <div className="qr" role="img" aria-label={t('dview.qr')} dangerouslySetInnerHTML={{ __html: view.qr }} />
         <p>{t('dview.verification')} <a href={view.url}>{view.url}</a></p>
         <p className="muted">{t('dview.fingerprint')} <code>{view.sha256}</code></p>

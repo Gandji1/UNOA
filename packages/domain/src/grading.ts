@@ -1,3 +1,4 @@
+import type { Key } from './i18n.ts';
 // Grades, credits and juries (module GRD): a deterministic engine fed by a
 // versioned, published grading policy. Nothing here is country-specific: the
 // scale, pass marks, rounding, compensation and resit rules come from the policy.
@@ -98,8 +99,9 @@ export function deliberate(policy: GradingPolicy, units: UnitInput[], session: '
   return { average, outcome, credits, units: results };
 }
 
-export const outcomeLabels: Record<Outcome, string> = {
-  admitted: 'Admis', compensated: 'Admis par compensation', resit: 'Seconde session', failed: 'Ajourné', incomplete: 'Incomplet',
+export const outcomeLabels: Record<Outcome, Key> = {
+  admitted: 'marks.outcome.admitted', compensated: 'marks.outcome.compensated',
+  resit: 'marks.outcome.resit', failed: 'marks.outcome.failed', incomplete: 'marks.outcome.incomplete',
 };
 
 // Quorum of a jury: a number of members present (GRD-008).

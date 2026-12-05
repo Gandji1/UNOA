@@ -5,16 +5,18 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, flag, https, integer, list, numeric, optional, Problem, text, utcTime, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
+import { documentVoice } from '@/lib/i18n/document';
 
 // Theses and defences (module MEM; the doctorate builds on it). Staff act on the
 // project's scope; the author works on their project; supervisors comment and
 // accept the final version; jury members report, sit and sign.
 
 type Right = 'read' | 'manage' | 'validate' | 'integrity';
-export const levelLabels: Record<string, string> = { licence: 'Licence', master: 'Master', doctorat: 'Doctorat' };
-export const projectStates: Record<string, string> = { draft: 'Brouillon', submitted: 'Soumis', validated: 'Validé', rejected: 'Refusé', defended: 'Soutenu', archived: 'Déposé et archivé' };
-export const outcomeLabels: Record<string, string> = { admitted: 'Admis', admitted_with_corrections: 'Admis avec corrections', adjourned: 'Ajourné', rejected: 'Refusé' };
-export const roleLabels: Record<string, string> = { president: 'Président', rapporteur: 'Rapporteur', examiner: 'Examinateur', supervisor: 'Directeur ou codirecteur' };
+export const levelLabels: Record<string, Key> = { licence: 'thes.level_labels.licence', master: 'thes.level_labels.master', doctorat: 'thes.level_labels.doctorat' };
+export const projectStates: Record<string, Key> = { draft: 'thes.project_states.draft', submitted: 'thes.project_states.submitted', validated: 'thes.project_states.validated', rejected: 'thes.outcome_labels.rejected', defended: 'thes.project_states.defended', archived: 'thes.project_states.archived' };
+export const outcomeLabels: Record<string, Key> = { admitted: 'thes.outcome_labels.admitted', admitted_with_corrections: 'thes.outcome_labels.admitted_with_corrections', adjourned: 'thes.outcome_labels.adjourned', rejected: 'thes.outcome_labels.rejected' };
+export const roleLabels: Record<string, Key> = { president: 'thes.role_labels.president', rapporteur: 'thes.role_labels.rapporteur', examiner: 'thes.role_labels.examiner', supervisor: 'thes.role_labels.supervisor' };
 
 async function rights(store: Queryable, actor: string, scopeId: string) {
   const { rows } = await store.query<Record<Right, boolean>>(`SELECT unoa.has_scope_permission($1, 'thesis.read', $2) AS read, unoa.has_scope_permission($1, 'thesis.manage', $2) AS manage,
@@ -323,9 +325,17 @@ async function defenseAction(store: Queryable, actor: string, action: string, in
     const mark = optional(input.mark, numeric);
     ensure(mark === null || mark >= 0, 400, 'Note invalide');
     const names = (await store.query<{ id: string; name: string | null }>('SELECT id, display_name AS name FROM unoa.account WHERE id = ANY($1::uuid[])', [members.map(item => item.account_id)])).rows;
-    const minutes = [`Procès-verbal de soutenance — ${project.title}`, `Niveau : ${levelLabels[project.level]} · ${defense.mode === 'online' ? 'en ligne' : defense.place}`,
-      `Jury : ${members.map(item => `${names.find(row => row.id === item.account_id)?.name ?? item.account_id} (${roleLabels[item.role]}${present.has(item.account_id) ? ', présent' : ', absent'})`).join(' ; ')}`,
-      `Décision : ${outcomeLabels[outcome]}${mark !== null ? ` · note ${mark}` : ''}`, '', optional(input.minutes, text(8000, 'Délibération')) ?? 'Sans observation.'].join('\n');
+    // The minutes are sealed in the establishment's own language (REQ-I18N-010).
+    const voice = await documentVoice(store, project.scope_id);
+    const minutes = [voice.t('minutes.defense_title', { title: project.title }),
+      voice.t('minutes.level', { level: voice.t(levelLabels[project.level]), place: defense.mode === 'online' ? voice.t('mode.online') : defense.place ?? '' }),
+      voice.t('minutes.jury', { members: members.map(item => voice.t('minutes.member', {
+        name: names.find(row => row.id === item.account_id)?.name ?? item.account_id,
+        role: voice.t(roleLabels[item.role]),
+        presence: voice.t(present.has(item.account_id) ? 'minutes.present' : 'minutes.absent'),
+      })).join(' ; ') }),
+      voice.t('minutes.decision', { outcome: voice.t(outcomeLabels[outcome]), mark: mark !== null ? voice.t('minutes.mark', { mark: String(mark) }) : '' }),
+      '', optional(input.minutes, text(8000, 'Délibération')) ?? voice.t('minutes.no_observation')].join('\n');
     await store.query('UPDATE unoa.defense_member SET present = (account_id = ANY($2::uuid[])) WHERE defense_id = $1', [defense.id, [...present]]);
     await store.query("UPDATE unoa.defense SET state = 'held', outcome = $2, mark = $3, minutes = $4, minutes_sha256 = $5, held_at = now() WHERE id = $1", [defense.id, outcome, mark, minutes, sha(minutes)]);
     if (['admitted', 'admitted_with_corrections'].includes(outcome)) {

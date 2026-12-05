@@ -55,9 +55,9 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
     return (
       <main id="contenu" className="studio">
         {crumbs([student.institution, `${path}?etablissement=${student.institution_id}`], [student.matricule])}
-        <section className="studio-heading"><p className="eyebrow">Dossier étudiant · {student.matricule}</p><h1>{student.name ?? t('role.student')}</h1>
-          <p><Badge tone={student.status === 'active' ? 'ok' : 'muted'}>{data.statusLabels[student.status]}</Badge>
-            <span className="muted"> {student.email ?? ''} · ouvert le {moment(student.created_at)}</span></p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('scol.record_of', { matricule: student.matricule })}</p><h1>{student.name ?? t('role.student')}</h1>
+          <p><Badge tone={student.status === 'active' ? 'ok' : 'muted'}>{t(data.statusLabels[student.status])}</Badge>
+            <span className="muted">{t('scol.opened_on', { email: student.email ?? '', at: moment(student.created_at) })}</span></p></section>
         {notice}
         <section className="facts" aria-label={t('scol.credits')}>
           <div><span>{t('scol.credits_earned')}</span><strong>{data.credits.acquired}</strong></div>
@@ -137,7 +137,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
           <p>{t('scol.lead')}</p></section>
         {notice}
         <Panel title={t('scol.matricule')} id="matricule">
-          <p>{data.rule ? <>{t('scol.pattern_in_force_prefix')} <code>{data.rule.pattern}</code> · prochain numéro : {data.rule.next_value}</> : t('scol.no_pattern')}</p>
+          <p>{data.rule ? <>{t('scol.pattern_in_force_prefix')} <code>{data.rule.pattern}</code>{t('scol.next_number', { value: data.rule.next_value })}</> : t('scol.no_pattern')}</p>
           {data.rights.manage && (
             <ActionForm inline action={api + 'rule'} back={back} hidden={{ institutionId }} submit={t('scol.save_pattern')}>
               <input name="pattern" required maxLength={60} defaultValue={data.rule?.pattern ?? ''} placeholder="ex. {AAAA}-{SEQ:5}" aria-label="Motif de matricule ({AAAA}, {AA}, {SEQ:n})" />

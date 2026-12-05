@@ -60,7 +60,7 @@ export async function ChildEditor({ scope, types }: { scope: TerritoryScope; typ
     return (
       <section className="studio-panel">
         <h2>{t('terr.create_child')}</h2>
-        <p>Aucun type n’est déclaré sous « {scope.type_label} ». Déclarez d’abord la hiérarchie à la racine.</p>
+        <p>{t('terr.no_child_type', { type: scope.type_label })}</p>
       </section>
     );
   }
@@ -154,7 +154,7 @@ export async function TypeEditor({ scope, types }: { scope: TerritoryScope; type
             </label>
           ))}
         </fieldset>
-        <p className="studio-wide">La nature plateforme ne prend aucun parent ; toute autre nature en exige au moins un.</p>
+        <p className="studio-wide">{t('terr.platform_no_parent')}</p>
         <div className="studio-wide"><button className="action" type="submit">{t('terr.declare_type_submit')}</button></div>
       </form>
     </details>

@@ -6,6 +6,7 @@ import { boundedText, choice, day, ensure, flag, integer, numeric, optional, Pro
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { memberRole } from '@/lib/companies/store';
+import type { Key } from '@unoa/domain/i18n';
 
 // Academic internships (module STG). The student requests; staff of the
 // academic scope decide, appoint the academic supervisor and issue the
@@ -13,11 +14,11 @@ import { memberRole } from '@/lib/companies/store';
 // parties sign the same sealed text; logs, messages, report and two reviews
 // follow; credits and mark only after the academic validation.
 
-export const internshipStates: Record<string, string> = { requested: 'Demandé', approved: 'Accepté', rejected: 'Refusé', signing: 'Convention à signer', active: 'En cours',
-  report: 'Rapport déposé', evaluated: 'Évalué', validated: 'Validé', broken: 'Rompu', cancelled: 'Annulé' };
-export const eventLabels: Record<string, string> = { break: 'Rupture', extend: 'Prolongation', postpone: 'Report', dispute: 'Litige', resolve: 'Litige résolu',
-  tutor_absent: 'Maître de stage absent', student_absent: 'Absence du stagiaire' };
-export const partyLabels: Record<string, string> = { student: 'Stagiaire', company: 'Entreprise', institution: 'Établissement' };
+export const internshipStates: Record<string, Key> = { requested: 'plc.internship_states.requested', approved: 'plc.internship_states.approved', rejected: 'plc.internship_states.rejected', signing: 'plc.internship_states.signing', active: 'plc.internship_states.active',
+  report: 'plc.internship_states.report', evaluated: 'plc.internship_states.evaluated', validated: 'plc.internship_states.validated', broken: 'plc.internship_states.broken', cancelled: 'plc.internship_states.cancelled' };
+export const eventLabels: Record<string, Key> = { break: 'plc.event_labels.break', extend: 'plc.event_labels.extend', postpone: 'plc.event_labels.postpone', dispute: 'plc.event_labels.dispute', resolve: 'plc.event_labels.resolve',
+  tutor_absent: 'plc.event_labels.tutor_absent', student_absent: 'plc.event_labels.student_absent' };
+export const partyLabels: Record<string, Key> = { student: 'plc.party_labels.student', company: 'plc.party_labels.company', institution: 'plc.party_labels.institution' };
 
 type Right = 'read' | 'manage' | 'sign' | 'validate';
 async function rights(store: Queryable, actor: string, scopeId: string) {

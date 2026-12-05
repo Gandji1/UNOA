@@ -59,10 +59,10 @@ export async function Player({ kind, src, captions, captionsLanguage, chapters, 
         </label>
         {resume !== null && (
           <button type="button" className="secondary" onClick={() => { seek(resume); setResume(null); }}>
-            Reprendre à {offset(resume)}
+            {t('player.resume_at', { at: offset(resume) })}
           </button>
         )}
-        {watched > 0 && <span className="muted" role="status">{watched} % visionné</span>}
+        {watched > 0 && <span className="muted" role="status">{t('player.watched', { percent: watched })}</span>}
       </div>
       {chapters.length > 0 && (
         <nav aria-label={t('player.chapters')}><ol className="chapters">

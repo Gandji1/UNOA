@@ -24,7 +24,7 @@ const field = (value: Search[string]) => typeof value === 'string' ? value : '';
 const path = '/administration/creer';
 const code = async (label: string) => {
   const { t } = await speak();
-  return <label>{t('creer.short_code')}<input name="code" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,31}" placeholder="ex. FST" />
+  return <label>{t('creer.short_code')}<input name="code" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,31}" placeholder={t('wiz.code_example')} />
   <span className="studio-help">{label}</span></label>;
 };
 
@@ -81,8 +81,8 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
           </section>
         )}
         <ul className="admin-grid">
-          {wizardKinds.filter(item => allowed.has(item.kind)).map(item => <li key={item.kind}><a href={`${path}?quoi=${item.kind}`}><strong>{item.title}</strong>
-            <span className="muted">{item.help}</span><span className="muted"> · {item.who}</span></a></li>)}
+          {wizardKinds.filter(item => allowed.has(item.kind)).map(item => <li key={item.kind}><a href={`${path}?quoi=${item.kind}`}><strong>{t(item.title)}</strong>
+            <span className="muted">{t(item.help)}</span><span className="muted"> · {t(item.who)}</span></a></li>)}
         </ul>
       </main>
     );
@@ -100,7 +100,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       <ParentPicker kind={kind} items={data.parents} chosen={data.chosen?.id} label={labels[kind]} />
       {data.chosen && (data.types.length === 0 ? empty(t('creer.no_kind_here')) : (
         ['pays', 'etablissement', 'campus'].includes(kind) ? (
-          <ActionForm action="/api/v1/territories/scopes" back={back} hidden={{ scopeId: data.chosen.id, parentId: data.chosen.id }} submit={meta.title}>
+          <ActionForm action="/api/v1/territories/scopes" back={back} hidden={{ scopeId: data.chosen.id, parentId: data.chosen.id }} submit={t(meta.title)}>
             <label>{t('common.type')}<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
             <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} /></label>
             <label>{t('common.time_zone')}<input name="timeZone" maxLength={60} placeholder={t('creer.hint_time_zone')} /></label>
@@ -108,7 +108,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
             <label>{t('creer.language_format')}<input name="locale" maxLength={20} placeholder={t('creer.hint_locale')} /></label>
           </ActionForm>
         ) : (
-          <ActionForm action="/api/v1/org/units" back={back} hidden={{ parentId: data.chosen.id, public: 'true' }} submit={meta.title}
+          <ActionForm action="/api/v1/org/units" back={back} hidden={{ parentId: data.chosen.id, public: 'true' }} submit={t(meta.title)}
             >
             <label>{t('common.type')}<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
             <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder={kind === 'faculte' ? t('creer.example_faculty') : t('creer.example_department')} /></label>
@@ -119,7 +119,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       {data.mine.length > 0 && <p className="muted">{t('creer.awaiting_validation')} {data.mine.map(item => item.label).join(', ')}.</p>}
       {data.pending.length > 0 && (
         <section className="studio-panel" aria-labelledby="valider"><h2 id="valider">{t('creer.you_validate')}</h2>
-          <ul>{data.pending.map(item => <li key={item.id}>{item.type_label} « {item.label} » dans {item.parent_label}{' '}
+          <ul>{data.pending.map(item => <li key={item.id}>{t('wiz.pending_item', { type: item.type_label, label: item.label, parent: item.parent_label })}{' '}
             <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit={t('act.validate')} />
             <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit={t('act.refuse')}>
               <input name="note" required maxLength={500} placeholder={t('common.reason')} aria-label={t('creer.refusal_reason')} /></ActionForm></li>)}</ul>
@@ -131,9 +131,9 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       <ParentPicker kind={kind} items={data.owners} chosen={data.chosen?.id} label={t('creer.attached_to')} />
       {data.chosen && kind === 'filiere' && (data.fieldTypes.length === 0 ? empty(t('creer.no_stream_kind')) : (
         <ActionForm action="/api/v1/catalog/fields" back={back} hidden={{ scopeId: data.chosen.id }} submit={t('common.create')}>
-          <label>{t('common.type')}<select name="typeCode">{data.fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}{type.root_allowed ? '' : ' (dans ' + type.parents.join(', ') + ')'}</option>)}</select></label>
+          <label>{t('common.type')}<select name="typeCode">{data.fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}{type.root_allowed ? '' : t('wiz.in_parents', { parents: type.parents.join(', ') })}</option>)}</select></label>
           <label>{t('creer.within')}<select name="parentId"><option value="">—</option>{data.fields.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder="ex. Informatique" /></label>
+          <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder={t('wiz.name_example')} /></label>
           {code(t('creer.unique_in_institution'))}
         </ActionForm>
       ))}
@@ -177,8 +177,8 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
 
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('common.create')}</a> › <span aria-current="page">{meta.title}</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Assistant · {meta.who}</p><h1>{meta.title}</h1><p>{meta.help}</p></section>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('common.create')}</a> › <span aria-current="page">{t(meta.title)}</span></nav>
+      <section className="studio-heading"><p className="eyebrow">{t('wiz.assistant')} · {t(meta.who)}</p><h1>{t(meta.title)}</h1><p>{t(meta.help)}</p></section>
       {notice}
       {field(search.message) === 'saved' && nextSteps[kind].length > 0 && (
         <section className="studio-panel" aria-labelledby="suite"><h2 id="suite">{t('creer.done_next')}</h2>

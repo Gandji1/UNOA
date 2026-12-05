@@ -34,7 +34,7 @@ export default async function Etudiant({ searchParams }: { searchParams: Promise
             <h2 id={'dossier-' + record.student.id}>{record.student.institution}</h2>
             <section className="facts" aria-label={t('stu.summary')}>
               <div><span>{t('scol.matricule')}</span><strong>{record.student.matricule}</strong></div>
-              <div><span>{t('common.status')}</span><strong>{record.statusLabels[record.student.status]}</strong></div>
+              <div><span>{t('common.status')}</span><strong>{t(record.statusLabels[record.student.status])}</strong></div>
               <div><span>{t('stu.program')}</span><strong>{current?.program_title ?? '—'}</strong></div>
               <div><span>{t('stu.cohort')}</span><strong>{current ? `${current.cohort} · ${current.academic_year}` : '—'}</strong></div>
               <div><span>{t('scol.credits_earned')}</span><strong>{record.credits.acquired} / {record.credits.required}</strong></div>

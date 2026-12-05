@@ -55,7 +55,7 @@ export default async function Guide() {
       </section>
       <section className="studio-panel" aria-labelledby="ordre">
         <h2 id="ordre">{t('guide.setup_order')}</h2>
-        <ol>{setupSteps.map(step => <li key={step.key}><a href={step.href}>{step.title}</a> — {step.detail}</li>)}</ol>
+        <ol>{setupSteps.map(step => <li key={step.key}><a href={step.href}>{t(step.title)}</a> — {t(step.detail)}</li>)}</ol>
       </section>
       <section className="studio-panel" aria-labelledby="roles">
         <h2 id="roles">{t('guide.roles')}</h2>

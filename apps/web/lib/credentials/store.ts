@@ -7,6 +7,7 @@ import { boundedText, choice, ensure, integer, language, optional, Problem, text
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { activeHolds } from '@/lib/finance/store';
+import type { Key } from '@unoa/domain/i18n';
 
 // Documents and diplomas (module CRED). A type names its issuing authority;
 // an establishment diploma is issued only under a verified programme
@@ -15,12 +16,12 @@ import { activeHolds } from '@/lib/finance/store';
 // with a trace. National (State) titles cannot be modelled.
 
 type Right = 'read' | 'design' | 'approve' | 'issue' | 'sign' | 'revoke';
-export const categoryLabels: Record<string, string> = {
-  internal_attestation: 'Attestation interne', institutional_diploma: 'Diplôme d’établissement (sous habilitation)', badge: 'Badge numérique / microcertification',
+export const categoryLabels: Record<string, Key> = {
+  internal_attestation: 'cred.category_labels.internal_attestation', institutional_diploma: 'cred.category_labels.institutional_diploma', badge: 'cred.category_labels.badge',
 };
-export const eligibilityLabels: Record<string, string> = { enrolled: 'Inscription validée', result_published: 'Résultat publié favorable', graduated: 'Statut « diplômé » au dossier',
-  short_completion: 'Formation courte réussie', stack_completion: 'Parcours de microcertifications complet' };
-export const stateLabels: Record<string, string> = { pending_signature: 'En attente de signature', issued: 'Délivré', revoked: 'Révoqué' };
+export const eligibilityLabels: Record<string, Key> = { enrolled: 'cred.eligibility_labels.enrolled', result_published: 'cred.eligibility_labels.result_published', graduated: 'cred.eligibility_labels.graduated',
+  short_completion: 'cred.eligibility_labels.short_completion', stack_completion: 'cred.eligibility_labels.stack_completion' };
+export const stateLabels: Record<string, Key> = { pending_signature: 'cred.state_labels.pending_signature', issued: 'cred.state_labels.issued', revoked: 'cred.state_labels.revoked' };
 // Fields a template may use; any other placeholder is refused at publication.
 export const placeholders = ['nom', 'matricule', 'formation', 'etablissement', 'autorite', 'date', 'numero', 'annee', 'credits', 'type'] as const;
 

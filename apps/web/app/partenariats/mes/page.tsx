@@ -35,7 +35,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
         ))}
       </Panel>
       <Panel title={t('mpar.projects')} id="projets">
-        {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <ul>{data.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {item.company} · {item.role} · {projectStates[item.state]}</li>)}</ul>}
+        {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <ul>{data.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {item.company} · {item.role} · {t(projectStates[item.state])}</li>)}</ul>}
       </Panel>
       <Panel title={t('mpar.scholarships')} id="bourses">
         {data.awards.length === 0 ? <p>{t('mpar.no_award')}</p> : <ul>{data.awards.map((item, index) => <li key={index}>{item.title} ({item.company}) : {money(item.amount_minor, item.currency)}{item.state === 'interrupted' ? ' — financement interrompu' : ''}</li>)}</ul>}

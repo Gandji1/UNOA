@@ -44,13 +44,13 @@ export default async function Offering({ params, searchParams }: Props) {
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <span aria-current="page">{offering.title}</span></nav>
       <section className="studio-heading">
-        <p className="eyebrow">{offering.course_code} · {offering.label} · {offering.role ? roleLabels[offering.role] : t('learn.manage')}</p>
+        <p className="eyebrow">{offering.course_code} · {offering.label} · {offering.role ? t(roleLabels[offering.role]) : t('learn.manage')}</p>
         <h1>{offering.title}</h1>
-        <p>Du {offering.starts_on} au {offering.ends_on} · horaires affichés en {zone}</p>
+        <p>{t('learn.dates_line', { from: offering.starts_on, to: offering.ends_on, zone })}</p>
         {offering.role === 'learner' && lessons.length > 0 && (
           <div className="progress on-dark" aria-label={t('learn.progress')}>
             <span className="track"><i style={{ width: `${Math.round(100 * done.size / lessons.length)}%` }} /></span>
-            {done.size}/{lessons.length} leçons terminées · indicatif, distinct des notes officielles
+            {t('learn.progress_line', { done: done.size, total: lessons.length })}
           </div>
         )}
       </section>
@@ -84,7 +84,7 @@ export default async function Offering({ params, searchParams }: Props) {
               <div className="editor-grid">
                 <Editor summary={t('learn.postpone')}>
                   <ActionForm action={`/api/v1/live/sessions/${item.id}/reschedule`} back={back} submit={t('learn.postpone_notify')}>
-                    <label>Nouveau début ({zone})<input type="datetime-local" name="startsAt" required /></label>
+                    <label>{t('learn.new_start_in', { zone })}<input type="datetime-local" name="startsAt" required /></label>
                     <label>{t('common.duration_minutes')}<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
                     <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
                   </ActionForm>
@@ -118,7 +118,7 @@ export default async function Offering({ params, searchParams }: Props) {
             <ActionForm action={`/api/v1/live/offerings/${offering.id}/sessions`} back={back} submit={t('learn.plan_summon')}
               confirm={t('learn.plan_help')}>
               <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} /></label>
-              <label>Début ({zone})<input type="datetime-local" name="startsAt" required /></label>
+              <label>{t('learn.start_in', { zone })}<input type="datetime-local" name="startsAt" required /></label>
               <label>{t('common.duration_minutes')}<input type="number" name="durationMinutes" required min={5} max={720} defaultValue={90} /></label>
               <label className="studio-wide">{t('learn.agenda')}<textarea name="agenda" maxLength={4000} /></label>
               <label className="studio-checkbox"><input type="checkbox" name="recordingPlanned" /> {t('learn.announce_recording_check')}</label>
@@ -126,7 +126,7 @@ export default async function Offering({ params, searchParams }: Props) {
           </Editor>
         )}
         {past.length > 0 && (
-          <details className="studio-editor"><summary>Séances passées et replays ({past.length})</summary>
+          <details className="studio-editor"><summary>{t('learn.past_sessions', { count: past.length })}</summary>
             <ul>{past.map(item => (
               <li key={item.id}>{item.title} · {formatInZone(item.starts_at, zone)}
                 {item.state === 'cancelled' && <Badge tone="danger">{t('learn.cancelled_lc')}</Badge>}
@@ -163,7 +163,7 @@ export default async function Offering({ params, searchParams }: Props) {
                       : <span aria-disabled="true">🔒 {lesson.title}</span>}
                     {' '}<Badge tone="muted">{t(kindLabels[lesson.kind])}</Badge>
                     {done.has(lesson.id) && <Badge tone="ok">{t('learn.done_f')}</Badge>}
-                    {due.has(lesson.id) && <Badge tone="warn">échéance {formatInZone(due.get(lesson.id)!, zone)}</Badge>}
+                    {due.has(lesson.id) && <Badge tone="warn">{t('learn.due_on', { at: formatInZone(due.get(lesson.id)!, zone) })}</Badge>}
                     {!state?.open && <span className="muted"> {state && 'reason' in state && state.reason === 'condition' ? t('learn.after_required_lesson') : t('learn.after_earlier_lessons')}</span>}
                   </li>
                 );
@@ -175,7 +175,7 @@ export default async function Offering({ params, searchParams }: Props) {
           <Editor summary={t('learn.set_deadline')}>
             <ActionForm action={`/api/v1/lms/offerings/${offering.id}/dues`} back={back} submit={t('common.save')}>
               <label>{t('learn.lesson_or_activity')}<select name="lessonId">{lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>
-              <label>Échéance ({zone})<input type="datetime-local" name="dueAt" required /></label>
+              <label>{t('learn.deadline_in', { zone })}<input type="datetime-local" name="dueAt" required /></label>
             </ActionForm>
           </Editor>
         )}
@@ -203,7 +203,7 @@ export default async function Offering({ params, searchParams }: Props) {
           <Table label={t('learn.participants')} head={[t('common.person'), t('common.role'), t('common.action')]}>
             {members.map(member => (
               <tr key={member.account_id + member.role}>
-                <td>{member.display_name ?? (t('acces.account') + ' ') + shortId(member.account_id)}</td><td>{roleLabels[member.role]}</td>
+                <td>{member.display_name ?? (t('acces.account') + ' ') + shortId(member.account_id)}</td><td>{t(roleLabels[member.role])}</td>
                 <td>{offering.manage && <ActionForm inline action={`/api/v1/lms/offerings/${offering.id}/members`} back={back}
                   hidden={{ accountId: member.account_id, role: member.role, remove: 'true' }} submit={t('common.remove')} />}</td>
               </tr>
@@ -213,7 +213,7 @@ export default async function Offering({ params, searchParams }: Props) {
             <Editor summary={t('learn.add_participant')}>
               <ActionForm action={`/api/v1/lms/offerings/${offering.id}/members`} back={back} submit={t('act.enrol')}>
                 <label>{t('learn.account_id')}<input name="accountId" required pattern="[0-9a-fA-F\-]{36}" /></label>
-                <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                 <label className="studio-wide">{t('learn.shown_name')}<input name="displayName" maxLength={160} /></label>
               </ActionForm>
             </Editor>

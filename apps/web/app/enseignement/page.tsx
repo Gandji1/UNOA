@@ -33,9 +33,9 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
       <Notice t={t} error={search.error} message={search.message} />
 
       <ul className="admin-grid figures">
-        <li><strong>{figures.offerings}</strong><span className="muted">promotion(s) en cours</span></li>
+        <li><strong>{figures.offerings}</strong><span className="muted">{t('teach.offerings_running')}</span></li>
         <li><strong>{figures.learners}</strong><span className="muted">{t('teach.students_followed')}</span></li>
-        <li><strong>{figures.progress === null ? '—' : figures.progress + ' %'}</strong><span className="muted">progression moyenne</span></li>
+        <li><strong>{figures.progress === null ? '—' : figures.progress + ' %'}</strong><span className="muted">{t('teach.average_progress')}</span></li>
         <li><strong>{figures.waiting}</strong><span className="muted">{t('teach.papers_to_mark')}</span></li>
         <li><strong>{figures.sessions}</strong><span className="muted">{t('teach.sessions_to_come')}</span></li>
         <li><strong>{figures.drafts}</strong><span className="muted">{t('teach.courses_in_writing')}</span></li>
@@ -87,14 +87,14 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
         {data.sessions.length === 0 ? <p>{t('teach.no_session')}</p> : (
           <ul>{data.sessions.map(item => (
             <li key={item.id}><strong>{item.title}</strong> — {item.offering} · {formatInZone(item.starts_at, item.time_zone)}
-              {item.state === 'live' && <Badge tone="ok">en cours</Badge>} · <a href={`/apprendre/${item.offering_id}/seances/${item.id}`}>{t('teach.open_session')}</a></li>
+              {item.state === 'live' && <Badge tone="ok">{t('teach.live_lc')}</Badge>} · <a href={`/apprendre/${item.offering_id}/seances/${item.id}`}>{t('teach.open_session')}</a></li>
           ))}</ul>
         )}
       </Panel>
 
       {data.obligations.length > 0 && (
         <Panel title={t('teach.my_duties')} id="obligations">
-          <ul>{data.obligations.map(item => <li key={item.id}>{item.label}{item.course ? ' — ' + item.course : ''} · échéance {item.due_on}</li>)}</ul>
+          <ul>{data.obligations.map(item => <li key={item.id}>{t('teach.obligation_line', { label: item.label, course: item.course ? ' — ' + item.course : '', due: item.due_on })}</li>)}</ul>
           <p className="studio-help">{t('teach.mark_done_from')} <a href="/enseignement/carriere">{t('teach.your_file')}</a>.</p>
         </Panel>
       )}
@@ -105,7 +105,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
           <Table label={t('teach.my_proposals')} head={[t('common.code'), t('common.name_of'), t('teach.unit'), t('common.state'), '']}>
             {data.requests.map(item => (
               <tr key={item.id}><td>{item.code}</td><td>{item.title}</td><td>{item.scope}</td>
-                <td><Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'submitted' ? 'info' : 'muted'}>{requestStates[item.state]}</Badge>
+                <td><Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'submitted' ? 'info' : 'muted'}>{t(requestStates[item.state])}</Badge>
                   {item.decision_note && <span className="muted"> — {item.decision_note}</span>}</td>
                 <td>{item.state === 'submitted' && <ActionForm inline action={api + 'withdraw-request'} back={back} hidden={{ requestId: item.id }} submit={t('common.remove')} />}
                   {item.state === 'accepted' && item.course_id && <a className="secondary" href={`/administration/cours?course=${item.course_id}`}>{t('teach.write')}</a>}</td></tr>
@@ -133,7 +133,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
         <p className="studio-help">{t('teach.publications_in')} <a href="/enseignement/carriere">{t('teach.your_file')}</a>.</p>
       </Panel>
 
-      <p className="studio-help">Candidatures, contrats, affectations et profil : <a href="/enseignement/carriere">{t('teach.teacher_file')}</a>.
+      <p className="studio-help">{t('teach.file_link_prefix')} <a href="/enseignement/carriere">{t('teach.teacher_file')}</a>.
         {t('teach.library_writing')}<a href="/administration/cours">{t('teach.course_studio')}</a>. {t('teach.assessments_link')}<a href="/evaluations/gestion">{t('teach.assessments_management')}</a>.</p>
     </main>
   );

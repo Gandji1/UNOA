@@ -29,12 +29,12 @@ export default async function FormationsCourtes({ searchParams }: { searchParams
             <p className="eyebrow">{course.scope_label} · {Number(course.duration_hours)} h</p>
             <h2>{course.title}</h2>
             <p>{course.description}</p>
-            {course.audience && <p className="muted">Public : {course.audience}</p>}
-            {course.competencies.length > 0 && <p>Compétences : {course.competencies.join(', ')}</p>}
-            <ul>{course.modules.map((module, index) => <li key={index}>{module.title} ({module.hours} h)</li>)}</ul>
+            {course.audience && <p className="muted">{t('pcpd.audience', { audience: course.audience })}</p>}
+            {course.competencies.length > 0 && <p>{t('pcpd.skills', { skills: course.competencies.join(', ') })}</p>}
+            <ul>{course.modules.map((module, index) => <li key={index}>{t('pcpd.module_line', { title: module.title, hours: module.hours })}</li>)}</ul>
             {course.sessions.length === 0 ? <p className="muted">{t('pcpd.no_session')}</p> : <ul>{course.sessions.map(session => (
-              <li key={session.id}>{session.label} — {modalityLabels[session.modality]}, du {session.starts_on} au {session.ends_on} · {session.priceText}
-                {session.seats !== null ? ` · ${Math.max(0, session.seats)} place(s)` : ''}
+              <li key={session.id}>{t('pcpd.session_line', { label: session.label, modality: t(modalityLabels[session.modality]), from: session.starts_on, to: session.ends_on, price: session.priceText })}
+                {session.seats !== null ? t('pcpd.seats', { count: Math.max(0, session.seats) }) : ''}
                 <ActionForm inline action="/api/v1/short/enrol" back="/formations-courtes" hidden={{ sessionId: session.id }} submit={t('pcpd.enrol')} /></li>
             ))}</ul>}
           </article>

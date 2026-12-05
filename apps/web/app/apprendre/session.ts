@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { cookieName, iamSettings } from '@/lib/iam/settings';
 import { sessionAccount } from '@/lib/iam/sessions';
 import { Problem } from '@/lib/shared/validation';
+import type { Key } from '@unoa/domain/i18n';
 
 export async function learner() {
   const settings = iamSettings();
@@ -20,4 +21,4 @@ export function refusedAs<T>(fallback: T) {
   };
 }
 
-export const roleLabels: Record<string, string> = { learner: 'Apprenant', teacher: 'Enseignant', tutor: 'Tuteur' };
+export const roleLabels: Record<string, Key> = { learner: 'cpd.learner', teacher: 'staff.teacher', tutor: 'role.tutor' };

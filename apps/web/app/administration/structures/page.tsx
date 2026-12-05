@@ -135,8 +135,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
 
       {scope.creates && living && (unitTypes.length === 0 ? (
         <section className="studio-panel"><h2>{t('struct.create_unit')}</h2>
-          <p>Aucun type d’unité académique n’est déclaré sous « {scope.type_label} ». Déclarez-le dans
-            le studio des territoires avec la nature « Unité académique ».</p></section>
+          <p>{t('struct.no_unit_type', { type: scope.type_label })}</p></section>
       ) : (
         <Editor summary={t('struct.propose_unit')}>
           <ActionForm action={`${api}units`} back={back} hidden={{ parentId: scope.id }} submit={t('act.propose')}
@@ -165,17 +164,17 @@ export default async function Structures({ searchParams }: { searchParams: Promi
 
       {unit && (
         <Panel title={t('struct.offices')} id="postes">
-          {vacancies.length > 0 && <p className="studio-notice" role="status">Poste(s) vacant(s) : {vacancies.join(', ')}.</p>}
+          {vacancies.length > 0 && <p className="studio-notice" role="status">{t('struct.vacant_posts', { posts: vacancies.join(', ') })}</p>}
           {positions.length === 0 ? <p>{t('struct.no_post')}</p> : positions.map(position => (
             <article key={position.id} className="position">
               <h3>{position.title} {position.is_head && <Badge tone="info">{t('struct.unit_lead')}</Badge>}
-                {' '}<span className="muted">{position.seats} siège(s){position.public ? ' · public' : ''}</span></h3>
+                {' '}<span className="muted">{t('struct.seats', { count: position.seats, public: position.public ? t('struct.public_suffix') : '' })}</span></h3>
               {position.appointments.length === 0 ? <p className="muted">{t('struct.no_appointment')}</p> : (
                 <Table label={(t('struct.appointments') + ' ') + position.title} head={[t('common.person'), t('struct.capacity'), t('common.period'), t('common.reason'), t('common.action')]}>
                   {position.appointments.map(item => (
                     <tr key={item.id}>
                       <td>{item.public_name ?? (t('acces.account') + ' ') + shortId(item.account_id)}</td>
-                      <td>{t(capacityLabels[item.capacity])} {item.current && <Badge tone="ok">en fonction</Badge>}</td>
+                      <td>{t(capacityLabels[item.capacity])} {item.current && <Badge tone="ok">{t('struct.in_office')}</Badge>}</td>
                       <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                       <td>{item.reason}</td>
                       <td>{scope.write && (item.effective_until === null || new Date(item.effective_until) > new Date()) ? (
@@ -277,7 +276,7 @@ export default async function Structures({ searchParams }: { searchParams: Promi
                   {Object.entries(changeLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                 </select></label>
                 <label>{t('struct.target_help')}<select name="targetId" defaultValue="">
-                  <option value="">— aucune (fermeture) —</option>
+                  <option value="">{t('struct.none_closure')}</option>
                   {others.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select></label>
                 <label>{t('struct.effective_utc')}<input type="datetime-local" name="effectiveAt" required /></label>

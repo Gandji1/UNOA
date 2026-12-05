@@ -41,7 +41,7 @@ export default async function Conseils({ searchParams }: { searchParams: Promise
       {notice}
       {councils.length === 0 ? <p className="card-note">{t('cou.no_council')}</p> : (
         <ul className="program-grid">{councils.map(item => (
-          <li key={item.council_id} className="program-card"><p className="eyebrow">{item.scope_label} · {t(offices[item.office])}{item.voting ? '' : ' (sans vote)'}</p>
+          <li key={item.council_id} className="program-card"><p className="eyebrow">{item.scope_label} · {t(offices[item.office])}{item.voting ? '' : t('cou.without_vote')}</p>
             <h2>{item.name}</h2>
             {item.next_meeting ? <p><a href={`/conseils?seance=${item.next_meeting}`}>{item.next_title}</a> — {moment(item.next_at)}</p> : <p className="muted">{t('cou.no_meeting')}</p>}
             {item.next_meeting && <Badge tone="info">{t('cou.summons')}</Badge>}

@@ -1,13 +1,14 @@
+import type { Key } from './i18n.ts';
 // Councils (module GOV): quorum and majority rules, configured per council.
 // Pure functions, shared by the API and the tests.
 
 export type Majority = 'simple' | 'absolute' | 'two_thirds';
 export interface Tally { for: number; against: number; abstain: number }
 
-export const majorityLabels: Record<Majority, string> = {
-  simple: 'Majorité simple (plus de pour que de contre)',
-  absolute: 'Majorité absolue (plus de la moitié des votants présents)',
-  two_thirds: 'Majorité des deux tiers des suffrages exprimés',
+export const majorityLabels: Record<Majority, Key> = {
+  simple: 'gov.majority.simple',
+  absolute: 'gov.majority.absolute',
+  two_thirds: 'gov.majority.two_thirds',
 };
 
 // Quorum: present voting members over voting members in office, in percent.

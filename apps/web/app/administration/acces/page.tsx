@@ -122,9 +122,9 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
     return (
       <main id="contenu" className="studio">
         {crumbs([account.display_name ?? t('acces.account')])}
-        <section className="studio-heading"><p className="eyebrow">Compte · {t(origins[account.origin])}</p><h1>{account.display_name ?? t('acces.account_unnamed')}</h1>
-          <p>{account.email ?? t('acces.no_email')} · créé le {moment(account.created_at)}{' '}
-            {account.disabled_at ? <Badge tone="danger">Désactivé : {account.disabled_reason}</Badge> : <Badge tone="ok">{t('state.active_m')}</Badge>}</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('acces.account_line', { origin: t(origins[account.origin]) })}</p><h1>{account.display_name ?? t('acces.account_unnamed')}</h1>
+          <p>{account.email ?? t('acces.no_email')}{t('acces.created_on', { at: moment(account.created_at) })}{' '}
+            {account.disabled_at ? <Badge tone="danger">{t('acces.disabled_with_reason', { reason: account.disabled_reason ?? '' })}</Badge> : <Badge tone="ok">{t('state.active_m')}</Badge>}</p></section>
         {notice}
         <Panel title={t('acces.granted_roles')} id="attributions">
           {data.grants.length === 0 ? <p>{t('acces.no_role')}</p> : (
@@ -132,10 +132,10 @@ export default async function Access({ searchParams }: { searchParams: Promise<S
               {data.grants.map(item => (
                 <tr key={item.grant_id}>
                   <td>{item.role_label ?? item.role_code}{item.delegated_from && <Badge tone="info">{t('acces.delegation')}</Badge>}</td>
-                  <td>{item.scope_label}{item.include_descendants ? ' et sous-structures' : ''}</td>
-                  <td>{moment(item.effective_from)} → {item.effective_until ? moment(item.effective_until) : 'sans terme'}</td>
-                  <td>{item.reason ?? '—'}{item.granted_by_name && <p className="muted">par {item.granted_by_name}</p>}</td>
-                  <td>{item.revoked_at ? <Badge tone="muted">Retiré : {item.revoke_reason}</Badge> : <Badge tone="ok">{t('common.in_force')}</Badge>}</td>
+                  <td>{item.scope_label}{item.include_descendants ? t('acces.and_descendants') : ''}</td>
+                  <td>{moment(item.effective_from)} → {item.effective_until ? moment(item.effective_until) : t('acces.no_term')}</td>
+                  <td>{item.reason ?? '—'}{item.granted_by_name && <p className="muted">{t('acces.granted_by', { name: item.granted_by_name })}</p>}</td>
+                  <td>{item.revoked_at ? <Badge tone="muted">{t('acces.revoked_with_reason', { reason: item.revoke_reason ?? '' })}</Badge> : <Badge tone="ok">{t('common.in_force')}</Badge>}</td>
                   <td>{!item.revoked_at && !data.self && (
                     <ActionForm inline action={api + 'revoke'} back={back} hidden={{ grantId: item.grant_id, accountId: account.id }} submit={t('common.remove')}>
                       <input name="reason" required maxLength={500} aria-label={t('acces.removal_reason')} placeholder={t('common.justification')} />

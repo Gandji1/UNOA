@@ -39,14 +39,14 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   return (
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>{t('marks.title')}</a> › <span aria-current="page">{jury.label}</span></nav>
-      <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {sessionLabels[jury.session]}</p><h1>{jury.label}</h1>
-        <p><Badge tone={states[jury.state][1]}>{t(states[jury.state][0])}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
+      <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {t(sessionLabels[jury.session])}</p><h1>{jury.label}</h1>
+        <p><Badge tone={states[jury.state][1]}>{t(states[jury.state][0])}</Badge> {t('jury.rule_line', { policy: data.policy.label, quorum: jury.quorum, at: moment(jury.publish_at) })}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title={t('jury.composition')} id="membres">
         <Table label={t('jury.members')} head={[t('common.member'), t('common.role'), t('attendance.one'), t('jury.minutes_signature'), '']}>
           {data.members.map(item => <tr key={item.account_id}><td>{item.name}</td><td>{item.role === 'president' ? t('office.chair') : t('common.member')}</td>
-            <td>{item.present === null ? '—' : item.present ? t('attendance.present') : t('attendance.absent')}</td><td>{item.present ? (signed(item.account_id) ? <Badge tone="ok">{t('jury.signed_lc')}</Badge> : <Badge tone="warn">en attente</Badge>) : '—'}</td>
+            <td>{item.present === null ? '—' : item.present ? t('attendance.present') : t('attendance.absent')}</td><td>{item.present ? (signed(item.account_id) ? <Badge tone="ok">{t('jury.signed_lc')}</Badge> : <Badge tone="warn">{t('jury.signature_awaited')}</Badge>) : '—'}</td>
             <td>{data.rights?.jury && jury.state === 'constituted' && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit={t('common.remove')} />}</td></tr>)}
         </Table>
         {data.rights?.jury && jury.state === 'constituted' && (
@@ -88,7 +88,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
         <Panel title={t('marks.decisions')} id="decisions">
           <Table label={t('jury.decisions')} head={[t('role.student'), t('jury.average'), t('common.outcome'), t('scol.credits'), t('scol.units'), '']}>
             {data.decisions.map(item => <tr key={item.id}><td>{item.name}<br /><span className="muted">{item.matricule}</span></td><td>{item.average ?? '—'}</td>
-              <td>{outcomeLabels[item.outcome as keyof typeof outcomeLabels]}</td><td>{Number(item.credits)}</td>
+              <td>{t(outcomeLabels[item.outcome as keyof typeof outcomeLabels])}</td><td>{Number(item.credits)}</td>
               <td>{item.units.map(row => `${unit(row.unitId)?.code ?? '?'} ${row.mark ?? '—'}${row.compensated ? (' ' + t('jury.compensated')) : row.passed ? '' : (' ' + t('jury.not_passed'))}`).join(' · ')}</td>
               <td>{item.superseded ? <Badge tone="muted">{t('jury.superseded_by_amendment')}</Badge> : item.amends ? <Badge tone="info">avenant</Badge> : null}</td></tr>)}
           </Table>
@@ -98,7 +98,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
       {(data.appeals.length > 0 || data.rectifications.length > 0) && (
         <Panel title={t('jury.appeals')} id="avenants">
           <ul>{data.appeals.map(item => <li key={item.id}>{item.name} : {item.reason} — {item.state === 'filed' ? t('jury.to_examine_lc') : item.state === 'upheld' ? t('appeal.upheld') : t('appeal.dismissed')}{item.response ? ' · ' + item.response : ''}</li>)}</ul>
-          <ul>{data.rectifications.map(item => <li key={item.id}>Avenant du {moment(item.created_at)} — {item.name} : {item.reason}</li>)}</ul>
+          <ul>{data.rectifications.map(item => <li key={item.id}>{t('jury.rectification_line', { at: moment(item.created_at), name: item.name ?? '', reason: item.reason ?? '' })}</li>)}</ul>
         </Panel>
       )}
 

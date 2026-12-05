@@ -48,12 +48,12 @@ export default async function StagesAdmin({ searchParams }: { searchParams: Prom
         {data.internships.length === 0 ? <p>{t('empty.no_internship')}</p> : (
           <Table label={t('plc.title')} head={[t('common.internship'), t('role.intern'), t('common.company'), t('common.period'), t('common.state')]}>
             {data.internships.map(item => <tr key={item.id}><td><a href={'/stages?id=' + item.id}>{item.title}</a></td><td>{item.student}</td><td>{item.company}</td>
-              <td>{item.starts_on} → {item.ends_on}</td><td><Badge tone={item.state === 'requested' ? 'info' : item.state === 'validated' ? 'ok' : 'muted'}>{internshipStates[item.state]}</Badge></td></tr>)}
+              <td>{item.starts_on} → {item.ends_on}</td><td><Badge tone={item.state === 'requested' ? 'info' : item.state === 'validated' ? 'ok' : 'muted'}>{t(internshipStates[item.state])}</Badge></td></tr>)}
           </Table>
         )}
       </Panel>
       <Panel title={t('plc.templates')} id="modeles">
-        <p className="muted">Un modèle n’est utilisable qu’après approbation par une autre personne que son auteur. Repères disponibles : {'{{etudiant}} {{entreprise}} {{representant}} {{titre}} {{missions}} {{lieu}} {{debut}} {{fin}} {{heures}} {{maitre_de_stage}} {{encadreur}} {{etablissement}} {{formation}}'}.</p>
+        <p className="muted">{t('plc.templates_help', { fields: '{{etudiant}} {{entreprise}} {{representant}} {{titre}} {{missions}} {{lieu}} {{debut}} {{fin}} {{heures}} {{maitre_de_stage}} {{encadreur}} {{etablissement}} {{formation}}' })}</p>
         {data.templates.length === 0 ? <p>{t('empty.no_template')}</p> : (
           <ul>{data.templates.map(row => <li key={row.id}>{row.title} — {row.legal_reference} <span className="muted">({row.author})</span>{' '}
             {row.retired_at ? <Badge tone="muted">{t('state.withdrawn_m')}</Badge> : row.approved_at ? <Badge tone="ok">{t('state.approved_m')}</Badge> : <Badge tone="warn">{t('state.to_approve')}</Badge>}
@@ -71,7 +71,7 @@ export default async function StagesAdmin({ searchParams }: { searchParams: Prom
         )}
       </Panel>
       <Panel title={t('plc.grids')} id="grilles">
-        {data.grids.length === 0 ? <p>{t('plc.no_grid')}</p> : <ul>{data.grids.map(row => <li key={row.id}>{row.title} (sur {row.scale}) — {row.criteria.map(item => `${item.label} ×${item.weight}`).join(', ')}</li>)}</ul>}
+        {data.grids.length === 0 ? <p>{t('plc.no_grid')}</p> : <ul>{data.grids.map(row => <li key={row.id}>{t('plc.grid_line', { title: row.title, scale: row.scale, criteria: row.criteria.map(item => `${item.label} ×${item.weight}`).join(', ') })}</li>)}</ul>}
         {can.manage && (
           <Editor summary={t('plc.new_grid')}>
             <ActionForm action={api + 'grids'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('plc.save_grid')}>

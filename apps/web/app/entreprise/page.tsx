@@ -34,20 +34,20 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
         const counts = { stages: company.internships.length, actifs: company.internships.filter(item => item.state === 'active').length, conventions: company.partnerships.filter(item => item.state === 'active').length };
         return (
           <section key={company.id} className="studio-panel" aria-labelledby={'c-' + company.id}>
-            <div className="panel-head"><h2 id={'c-' + company.id}>{company.name} <Badge tone={tone(company.state)}>{companyStates[company.state]}</Badge></h2>
-              <span className="muted">{company.scope}{company.role ? ' · ' + memberRoles[company.role] : ''}</span></div>
-            {company.decision_reason && <p className="muted">Motif : {company.decision_reason}</p>}
-            <p>{counts.stages} stagiaire(s), dont {counts.actifs} en cours · {counts.conventions} convention(s) active(s) avec l’établissement</p>
+            <div className="panel-head"><h2 id={'c-' + company.id}>{company.name} <Badge tone={tone(company.state)}>{t(companyStates[company.state])}</Badge></h2>
+              <span className="muted">{company.scope}{company.role ? ' · ' + t(memberRoles[company.role]) : ''}</span></div>
+            {company.decision_reason && <p className="muted">{t('firmme.reason_line', { reason: company.decision_reason })}</p>}
+            <p>{t('firmme.counts', { interns: counts.stages, active: counts.actifs, agreements: counts.conventions })}</p>
 
             {owner && (
               <Panel title={t('firmme.documents')} id={'p-' + company.id}>
                 {company.documents.length === 0 ? <p>{t('firmme.no_document')}</p> : (
-                  <ul>{company.documents.map(item => <li key={item.id}>{documentKinds[item.kind]} — {item.purged_at ? t('firmme.purged_f') : <a href={api + 'documents/' + item.id}>{item.filename}</a>}</li>)}</ul>
+                  <ul>{company.documents.map(item => <li key={item.id}>{t(documentKinds[item.kind])} — {item.purged_at ? t('firmme.purged_f') : <a href={api + 'documents/' + item.id}>{item.filename}</a>}</li>)}</ul>
                 )}
                 {open && (
                   <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                     <Hidden values={{ return: back, companyId: company.id }} />
-                    <label>{t('common.nature')}<select name="kind">{Object.entries(documentKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>{t('common.nature')}<select name="kind">{Object.entries(documentKinds).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                     <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label={t('firmme.document')} />
                     <button className="secondary" type="submit">{t('act.deposit')}</button>
                   </form>
@@ -56,13 +56,13 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
             )}
 
             <Panel title={t('firmme.team')} id={'e-' + company.id}>
-              <ul>{company.members.map(member => <li key={member.id}>{member.name} — {memberRoles[member.role]}{member.job_title ? ` (${member.job_title})` : ''}
+              <ul>{company.members.map(member => <li key={member.id}>{member.name} — {t(memberRoles[member.role])}{member.job_title ? ` (${member.job_title})` : ''}
                 {owner && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ companyId: company.id, memberId: member.id }} submit={t('common.remove')} confirm={t('firmme.remove_warning')} />}</li>)}</ul>
               {owner && company.state === 'approved' && (
                 <Editor summary={t('firmme.add_member')}>
                   <ActionForm action={api + 'members'} back={back} hidden={{ companyId: company.id }} submit={t('common.add')}>
                     <label>{t('firmme.account_id')}<input name="login" required maxLength={120} /></label>
-                    <label>{t('common.role')}<select name="role">{Object.entries(memberRoles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>{t('common.role')}<select name="role">{Object.entries(memberRoles).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                     <label>{t('common.office')}<input name="jobTitle" maxLength={200} /></label>
                   </ActionForm>
                 </Editor>
@@ -84,7 +84,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
               {company.internships.length === 0 ? <p>{t('firmme.no_student')}</p> : (
                 <Table label={t('firmme.students')} head={[t('role.intern'), t('common.internship'), t('common.period'), t('common.state')]}>
                   {company.internships.map(item => <tr key={item.id}><td>{item.student}</td><td><a href={'/stages?id=' + item.id}>{item.title}</a></td>
-                    <td>{item.starts_on} → {item.ends_on}</td><td>{internshipStates[item.state]}</td></tr>)}
+                    <td>{item.starts_on} → {item.ends_on}</td><td>{t(internshipStates[item.state])}</td></tr>)}
                 </Table>
               )}
             </Panel>

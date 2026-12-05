@@ -19,7 +19,7 @@ export default async function Memoires() {
         <h1>{t('thes.title')}</h1>
         <p>{t('arch.lead')}</p>
         {items.length === 0 ? <p>{t('arch.none')}</p> : (
-          <ul>{items.map(item => <li key={item.id}><strong>{item.title}</strong> — {item.author} · {levelLabels[item.level]} · {item.institution} · {t('arch.deposited_on')} {moment(item.deposited_at)}
+          <ul>{items.map(item => <li key={item.id}><strong>{item.title}</strong> — {item.author} · {t(levelLabels[item.level])} · {item.institution} · {t('arch.deposited_on')} {moment(item.deposited_at)}
             {item.open ? <> · <a href={`/api/v1/thesis/drafts/${item.draft_id}`}>{t('arch.download')}</a></> : <> · {t('arch.embargo_until')} {item.embargo_until}</>}</li>)}</ul>
         )}
         <p><a href="/memoires/mes">{t('arch.mine')}</a></p>

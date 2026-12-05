@@ -67,17 +67,17 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
       <Panel title={t('exn.documents')} id="pieces">
         {data.evidence.length === 0 ? <p>{t('exn.no_document')}</p> : data.evidence.map(item => (
           <section key={item.id} className="studio-panel">
-            <h3>{item.name} — {item.exam} <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{evidenceStates[item.state]}</Badge></h3>
-            <p>{kindLabels[item.kind]} délivré par <strong>{item.issuing_authority}</strong>{item.document_reference ? ` · réf. ${item.document_reference}` : ''}
-              {item.stated_outcome ? ` · mention : « ${item.stated_outcome} »` : ''}{item.candidate_number ? ` · candidat n° ${item.candidate_number}` : ''}</p>
-            <p className="muted">Déposée le {moment(item.deposited_at)} · <a href={`${api}evidence/${item.id}`}>{item.filename}</a> · empreinte {item.sha256.slice(0, 16)}…</p>
-            {item.checks.length > 0 && <ul>{item.checks.map(check => <li key={check.id}>{moment(check.at)} — {evidenceStates[check.step]} par {check.verifier} ({methodLabels[check.method]}) : {check.note}
-              {check.proof && data.rights.verify && <> · <a href={`${api}proofs/${check.id}`}>preuve</a></>}</li>)}</ul>}
+            <h3>{item.name} — {item.exam} <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{t(evidenceStates[item.state])}</Badge></h3>
+            <p>{t('exn.issued_by', { kind: t(kindLabels[item.kind]) })} <strong>{item.issuing_authority}</strong>{item.document_reference ? t('exn.reference_suffix', { reference: item.document_reference }) : ''}
+              {item.stated_outcome ? t('exn.outcome_suffix', { outcome: item.stated_outcome }) : ''}{item.candidate_number ? t('exn.candidate_suffix', { number: item.candidate_number }) : ''}</p>
+            <p className="muted">{t('exn.deposited_line', { at: moment(item.deposited_at) })} · <a href={`${api}evidence/${item.id}`}>{item.filename}</a>{t('exn.fingerprint_suffix', { hash: item.sha256.slice(0, 16) })}</p>
+            {item.checks.length > 0 && <ul>{item.checks.map(check => <li key={check.id}>{t('exn.check_line', { at: moment(check.at), step: t(evidenceStates[check.step]), verifier: check.verifier, method: t(methodLabels[check.method]), note: check.note ?? '' })}
+              {check.proof && data.rights.verify && <> · <a href={`${api}proofs/${check.id}`}>{t('exn.proof')}</a></>}</li>)}</ul>}
             {data.rights.verify && !['verified', 'rejected'].includes(item.state) && (
               <form method="post" action={api + 'verify'} encType="multipart/form-data" className="studio-form">
                 <Hidden values={{ return: back, evidenceId: item.id }} />
                 <label>{t('exn.step')}<select name="step">{item.state === 'deposited' && <option value="in_review">{t('exn.start_verification')}</option>}<option value="verified">{t('exn.authentic')}</option><option value="rejected">{t('exn.reject')}</option></select></label>
-                <label>{t('common.method')}<select name="method">{Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>{t('common.method')}<select name="method">{Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                 <label className="studio-wide">{t('exn.finding')}<textarea name="note" required maxLength={2000} /></label>
                 <label className="studio-wide">{t('exn.proof_optional')}<input type="file" name="proof" accept=".pdf,.png,.jpg,.jpeg" /></label>
                 <div className="studio-wide"><button className="action" type="submit">{t('common.save')}</button></div>

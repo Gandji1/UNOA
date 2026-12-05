@@ -4,13 +4,15 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, businessCode, choice, day, ensure, integer, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
+import { diagnostic } from '@/lib/i18n/document';
 
 // Student records (module SIS). Rights are checked on the institution of the
 // cohort or of the student; a student reaches only their own record.
 
 type Right = 'read' | 'manage' | 'enrol' | 'validate' | 'status';
-const statusLabels: Record<string, string> = {
-  active: 'Actif', suspended: 'Suspendu', interrupted: 'Interrompu', graduated: 'Diplômé', withdrawn: 'Sorti',
+const statusLabels: Record<string, Key> = {
+  active: 'stu.status_labels.active', suspended: 'stu.status_labels.suspended', interrupted: 'stu.status_labels.interrupted', graduated: 'stu.status_labels.graduated', withdrawn: 'stu.status_labels.withdrawn',
 };
 const transitions: Record<string, { from: string[]; to: string }> = {
   suspend: { from: ['active'], to: 'suspended' }, resume: { from: ['suspended', 'interrupted'], to: 'active' },
@@ -237,7 +239,7 @@ export async function sisAction(settings: IamSettings, actor: string, action: st
       const student = await studentOf(store, uuid(input.studentId));
       await require(store, actor, student.institution_id, 'status');
       const rule = transitions[action];
-      ensure(rule.from.includes(student.status), 409, 'Changement de statut impossible depuis « ' + statusLabels[student.status] + ' »');
+      ensure(rule.from.includes(student.status), 409, diagnostic.t('stu.status_change_refused', { status: diagnostic.t(statusLabels[student.status]) }));
       const reason = boundedText(input.reason, 1000, 'Motif');
       if (action === 'graduate') {
         const { rows } = await store.query('SELECT 1 FROM unoa.registration WHERE student_id = $1 AND state = \'validated\' LIMIT 1', [student.id]);
@@ -246,7 +248,7 @@ export async function sisAction(settings: IamSettings, actor: string, action: st
       await store.query('UPDATE unoa.student SET status = $2 WHERE id = $1', [student.id, rule.to]);
       await event(store, student.id, 'status_' + rule.to, reason, actor);
       await dispatch(store, { event: 'sis.status_changed', scopeId: student.institution_id, recipients: [student.account_id],
-        values: { status: statusLabels[rule.to], reason }, link: '/etudiant', correlation });
+        values: { status: { key: statusLabels[rule.to] }, reason }, link: '/etudiant', correlation });
       await audit(store, actor, student.institution_id, 'sis.status_' + rule.to, correlation, student.id);
       return { id: student.id, institutionId: student.institution_id };
     }

@@ -21,7 +21,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>{t('cat.title')}</a> › <span aria-current="page">{scope.label}</span>
       </nav>
       <section className="studio-heading">
-        <p className="eyebrow">Catalogue académique · {scope.type_label}</p>
+        <p className="eyebrow">{t('cat.academic_catalogue', { type: scope.type_label })}</p>
         <h1>{scope.label}</h1>
         <p>{t('cat.lead')}</p>
       </section>
@@ -60,7 +60,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
                 {kinds.map(kind => <option key={kind.code} value={kind.code}>{kind.label}{kind.degree_awarding ? t('cat.awarding_suffix') : ''}</option>)}
               </select></label>
               <label>{t('cat.taxonomy_entry')}<select name="fieldId" defaultValue="">
-                <option value="">— aucun —</option>
+                <option value="">{t('cat.none_m')}</option>
                 {activeFields.map(item => <option key={item.id} value={item.id}>{item.type_label} · {item.label}</option>)}
               </select></label>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
@@ -70,7 +70,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
               <label>{t('common.modality')}<input name="deliveryMode" required maxLength={120} placeholder={t('cat.modality_hint')} /></label>
               <label>{t('cat.credit_unit')}<input name="creditUnit" required maxLength={60} /></label>
               <label>{t('cat.total_credits')}<input type="number" name="expectedCredits" min={0} step="0.01" /></label>
-              <label>{t('cat.languages')}<input name="languages" maxLength={120} placeholder="fr en" /></label>
+              <label>{t('cat.languages')}<input name="languages" maxLength={120} placeholder={t('cat.languages_hint')} /></label>
             </ActionForm>
           </Editor>
         ))}
@@ -99,7 +99,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
                 {fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}
               </select></label>
               <label>{t('cat.attach_to')}<select name="parentId" defaultValue="">
-                <option value="">— racine de la taxonomie —</option>
+                <option value="">{t('cat.taxonomy_root')}</option>
                 {activeFields.map(item => <option key={item.id} value={item.id}>{item.type_label} · {item.label}</option>)}
               </select></label>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
@@ -154,7 +154,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
             ))}</ul>}</div>
           <div><h3>{t('cat.taxonomy_types')}</h3>
             {fieldTypes.length === 0 ? <p>{t('cat.no_taxonomy_type')}</p> : <ul>{fieldTypes.map(type => (
-              <li key={type.code}>{type.label}<span className="muted"> · {type.root_allowed ? 'racine' : ''}{type.parents.length ? ' sous ' + type.parents.join(', ') : ''}</span></li>
+              <li key={type.code}>{type.label}<span className="muted"> · {type.root_allowed ? t('cat.root_allowed') : ''}{type.parents.length ? t('cat.under_parents', { parents: type.parents.join(', ') }) : ''}</span></li>
             ))}</ul>}</div>
         </div>
         {scope.define && (

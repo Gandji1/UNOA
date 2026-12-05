@@ -6,14 +6,16 @@ import { database } from '@/lib/iam/sessions';
 import { amount, boundedText, choice, day, ensure, optional, Problem, text, utcTime, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import { documentVoice } from '@/lib/i18n/document';
+import type { Key } from '@unoa/domain/i18n';
 
 // Teachers (module TEA). Staff rights on the target scope; a candidate or a
 // teacher acts on their own profile, applications and contracts only.
 
 type Right = 'read' | 'manage' | 'verify' | 'review' | 'decide';
 export const functions = ['teacher', 'author', 'tutor', 'grader', 'jury', 'supervisor'] as const;
-export const functionLabels: Record<string, string> = {
-  teacher: 'Enseignant', author: 'Auteur de cours', tutor: 'Tuteur', grader: 'Correcteur', jury: 'Membre de jury', supervisor: 'Directeur de mémoire',
+export const functionLabels: Record<string, Key> = {
+  teacher: 'staff.function_labels.teacher', author: 'staff.function_labels.author', tutor: 'staff.function_labels.tutor', grader: 'staff.function_labels.grader', jury: 'staff.function_labels.jury', supervisor: 'staff.function_labels.supervisor',
 };
 const documentKinds = ['diploma', 'cv', 'reference', 'publication'] as const;
 
@@ -306,7 +308,7 @@ export async function staffTeaAction(settings: IamSettings, actor: string, actio
           amount(input.hourlyRate, 'Taux horaire'), boundedText(input.currency, 3, 'Monnaie').toUpperCase(), optional(input.terms, text(6000, 'Clauses')), actor]);
       const { rows: scope } = await store.query<{ label: string }>('SELECT label FROM unoa.scope WHERE id = $1', [rows[0].scope_id]);
       await dispatch(store, { event: 'tea.contract_ready', scopeId: rows[0].scope_id, recipients: [rows[0].applicant_id],
-        values: { scope: scope[0].label, function: functionLabels[fn] }, link: '/enseignement', correlation });
+        values: { scope: scope[0].label, function: { key: functionLabels[fn] } }, link: '/enseignement', correlation });
       await audit(store, actor, rows[0].scope_id, 'tea.contract_drafted', correlation, created[0].id);
       return { scopeId: rows[0].scope_id };
     }
@@ -366,7 +368,7 @@ export async function staffTeaAction(settings: IamSettings, actor: string, actio
         SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM unoa.offering_member WHERE offering_id = $1 AND account_id = $2 AND removed_at IS NULL)`,
         [offeringId, contract.account_id, role, actor]);
       await dispatch(store, { event: 'tea.assigned', scopeId: contract.scope_id, recipients: [contract.account_id],
-        values: { course: offering[0].title, function: functionLabels[fn] }, link: '/apprendre', correlation });
+        values: { course: offering[0].title, function: { key: functionLabels[fn] } }, link: '/apprendre', correlation });
     } else if (action === 'obligations') {
       await require(store, actor, contract.scope_id, 'manage');
       const updated = await store.query(`INSERT INTO unoa.teaching_obligation(assignment_id, label, due_on, created_by)
@@ -402,7 +404,10 @@ export async function remunerationCsv(settings: IamSettings, actor: string, scop
     FROM unoa.teacher_contract AS contract JOIN unoa.account ON account.id = contract.account_id
     WHERE unoa.scope_within(contract.scope_id, $1) AND contract.state IN ('signed', 'suspended', 'ended') ORDER BY account.display_name`, [scopeId]);
   const cell = (value: string) => /[",;\n]/.test(value) || /^[=+\-@]/.test(value) ? `"${value.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : value;
-  return ['Nom;Fonction;Début;Fin;Heures;Taux horaire;Monnaie;Montant;État',
-    ...rows.map(row => [row.name ?? '', functionLabels[row.function], row.starts_on, row.ends_on, row.hours, row.hourly_rate, row.currency,
+  // A payroll export is an institutional document: its column names and its
+  // office names are written once, in the establishment's own language.
+  const sealed = await documentVoice(store, scopeId);
+  return [sealed.t('staff.pay_csv_head'),
+    ...rows.map(row => [row.name ?? '', sealed.t(functionLabels[row.function]), row.starts_on, row.ends_on, row.hours, row.hourly_rate, row.currency,
       (Number(row.hours) * Number(row.hourly_rate)).toFixed(2), row.state].map(cell).join(';'))].join('\n');
 }

@@ -43,7 +43,7 @@ export default async function DoctoratAdmin({ searchParams }: { searchParams: Pr
   const can = data.rights;
   return (
     <main id="contenu" className="studio">{crumbs}
-      <section className="studio-heading"><p className="eyebrow">{t('phd.title')}</p><h1>École doctorale — {data.scope.label}</h1>
+      <section className="studio-heading"><p className="eyebrow">{t('phd.title')}</p><h1>{t('phd.school_of', { scope: data.scope.label })}</h1>
         <p>{t('phd.lead')}</p></section>
       {notice}
       <Panel title={t('phd.schools_labs')} id="ecoles">

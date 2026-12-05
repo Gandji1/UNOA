@@ -34,7 +34,7 @@ export default async function Thread({ params, searchParams }: Props) {
         {posts.map(post => (
           <li key={post.id} className="studio-panel">
             <p className="muted">{post.author ?? (post.mine ? t('thr.you') : t('role.participant'))} · {moment(post.created_at)}</p>
-            {post.hidden && <p><Badge tone="warn">Message masqué par la modération{post.hidden_reason && moderator ? ' : ' + post.hidden_reason : ''}</Badge></p>}
+            {post.hidden && <p><Badge tone="warn">{t('thr.hidden_by_moderation', { reason: post.hidden_reason && moderator ? ' : ' + post.hidden_reason : '' })}</Badge></p>}
             {post.body && <p className="post-body">{post.body}</p>}
             {moderator && !post.hidden && (
               <ActionForm inline action={api + 'hide'} back={back} hidden={{ threadId: thread.id, postId: post.id }} submit={t('common.hide')}>

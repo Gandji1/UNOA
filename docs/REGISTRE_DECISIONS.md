@@ -30,3 +30,4 @@
 | 2026-11-25 | Registre unique des documents délivrés (étudiants et formations courtes), vérificateur à divulgation minimale | ADR-0014 | Appliqué |
 | 2026-11-25 | Cascade stricte : chaque niveau crée le niveau inférieur et en nomme le responsable, les niveaux supérieurs suivent | Décision du propriétaire (ADR-0016) | Appliqué |
 | 2026-11-27 | Plusieurs comptes ouverts dans le même navigateur, bascule sans déconnexion, droits de la seule session active | ADR-0017 | Appliqué |
+| 2026-12-05 | Cinq voix d’adressage (écran, notification, document scellé, document personnel, diagnostic machine) ; `problem+json` en langue de base, charges utiles API en clés de catalogue + `values` | ADR-0018, preuve qu’aucun diagnostic n’atteint un écran (redirection `?error=<statut>`) | Appliqué |

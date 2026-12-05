@@ -29,8 +29,8 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
             <li key={item.id} className="program-card">
               <p className="eyebrow">{item.label}</p>
               <h2><a href={`/candidature/${item.id}`}>{item.program_title}</a></h2>
-              <p><Badge tone={applicationStates[item.state][1]}>{applicationStates[item.state][0]}</Badge>
-                {item.decision && <Badge tone="info">{decisionLabels[item.decision]}</Badge>}</p>
+              <p><Badge tone={applicationStates[item.state][1]}>{t(applicationStates[item.state][0])}</Badge>
+                {item.decision && <Badge tone="info">{t(decisionLabels[item.decision])}</Badge>}</p>
               <p className="muted">{item.receipt ? t('cand.receipt_prefix') + item.receipt : t('cand.closes_on') + moment(item.closes_at)}</p>
             </li>
           ))}

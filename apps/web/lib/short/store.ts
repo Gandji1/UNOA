@@ -6,15 +6,16 @@ import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { seal, templateFor, typeOf } from '@/lib/credentials/store';
 import { money } from '@/lib/finance/store';
+import type { Key } from '@unoa/domain/i18n';
 
 // Short courses (module SHORT). Staff rights on the course's scope; trainers
 // validate progress with evidence; any signed-in person may enrol in an open
 // public session; client sessions are reserved to the client's employees.
 
 type Right = 'read' | 'manage' | 'approve' | 'train' | 'clients' | 'rpl';
-export const modalityLabels: Record<string, string> = { online: 'En ligne', onsite: 'Sur site', hybrid: 'Hybride' };
-export const enrollmentStates: Record<string, string> = { enrolled: 'En cours', completed: 'Réussie', not_passed: 'Non réussie', withdrawn: 'Retirée' };
-export const rplStates: Record<string, string> = { submitted: 'Déposée', in_review: 'En examen', accepted: 'Acquis reconnus', partially_accepted: 'Acquis reconnus en partie', rejected: 'Non reconnus' };
+export const modalityLabels: Record<string, Key> = { online: 'cpd.modality_labels.online', onsite: 'cpd.modality_labels.onsite', hybrid: 'cpd.modality_labels.hybrid' };
+export const enrollmentStates: Record<string, Key> = { enrolled: 'cpd.enrollment_states.enrolled', completed: 'cpd.enrollment_states.completed', not_passed: 'cpd.enrollment_states.not_passed', withdrawn: 'cpd.enrollment_states.withdrawn' };
+export const rplStates: Record<string, Key> = { submitted: 'cpd.rpl_states.submitted', in_review: 'cpd.rpl_states.in_review', accepted: 'cpd.rpl_states.accepted', partially_accepted: 'cpd.rpl_states.partially_accepted', rejected: 'cpd.rpl_states.rejected' };
 
 async function rights(store: Queryable, actor: string, scopeId: string) {
   const { rows } = await store.query<Record<Right, boolean>>(`SELECT unoa.has_scope_permission($1, 'short.read', $2) AS read, unoa.has_scope_permission($1, 'short.manage', $2) AS manage,
@@ -297,7 +298,7 @@ async function rplDecision(store: Queryable, actor: string, input: Input, correl
   if (decision === 'in_review') await store.query("UPDATE unoa.rpl_request SET state = 'in_review', reviewer_id = $2 WHERE id = $1", [request.id, actor]);
   else {
     await store.query('UPDATE unoa.rpl_request SET state = $2, reviewer_id = $3, decision = $4, decided_at = now() WHERE id = $1', [request.id, decision, actor, boundedText(input.reason, 4000, 'Motivation')]);
-    await dispatch(store, { event: 'short.rpl_decided', scopeId: request.scope_id, recipients: [request.account_id], correlation, values: { target: request.target, decision: rplStates[decision] }, link: '/formations-courtes/mes' });
+    await dispatch(store, { event: 'short.rpl_decided', scopeId: request.scope_id, recipients: [request.account_id], correlation, values: { target: request.target, decision: { key: rplStates[decision] } }, link: '/formations-courtes/mes' });
   }
   return { scopeId: request.scope_id, subject: request.id };
 }

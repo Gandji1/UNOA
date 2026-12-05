@@ -25,9 +25,9 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
     <>
       <section className="studio-heading"><p className="eyebrow">{council.name} · {council.kind}</p><h1>{meeting.title}</h1>
         <p><Badge tone={meetingStates[meeting.state][1]}>{t(meetingStates[meeting.state][0])}</Badge>
-          <span className="muted"> {moment(meeting.scheduled_at)} · {meeting.place} · ordre du jour v{meeting.agenda_version}</span></p>
-        <p className="muted">Quorum : {data.quorum.present} présent(s) sur {data.quorum.in_office} membres votants, {data.quorum.required} requis ({council.quorum_percent} %) —{' '}
-          {data.quorum.reached ? <Badge tone="ok">atteint</Badge> : <Badge tone="warn">non atteint</Badge>} · {majorityLabels[council.majority]}</p></section>
+          <span className="muted">{t('gov.meeting_line', { at: moment(meeting.scheduled_at), place: meeting.place ?? '', version: meeting.agenda_version })}</span></p>
+        <p className="muted">{t('gov.quorum_line', { present: data.quorum.present, members: data.quorum.in_office, required: data.quorum.required, percent: council.quorum_percent })}{' '}
+          {data.quorum.reached ? <Badge tone="ok">{t('gov.quorum_reached')}</Badge> : <Badge tone="warn">{t('gov.quorum_missed')}</Badge>} · {t(majorityLabels[council.majority])}</p></section>
 
       {secretary && (
         <div className="studio-actions">
@@ -45,13 +45,13 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
             return (
               <li key={item.id} className={item.withdrawn_in_version ? 'muted' : undefined}>
                 <strong>{item.title}</strong> <Badge tone="muted">{item.kind === 'vote' ? t('gov.deliberation') : t('common.information')}</Badge>
-                {item.withdrawn_in_version && <Badge tone="muted">retiré (v{item.withdrawn_in_version})</Badge>}
-                {item.added_in_version > 1 && <Badge tone="info">ajouté en v{item.added_in_version}</Badge>}
+                {item.withdrawn_in_version && <Badge tone="muted">{t('gov.withdrawn_in', { version: item.withdrawn_in_version })}</Badge>}
+                {item.added_in_version > 1 && <Badge tone="info">{t('gov.added_in', { version: item.added_in_version })}</Badge>}
                 {item.description && <p className="muted">{item.description}</p>}
-                {item.kind === 'vote' && item.vote_state !== 'pending' && <p>Pour {item.votes_for} · Contre {item.votes_against} · Abstention {item.votes_abstain}
-                  {item.conflicts > 0 && ` · ${item.conflicts} conflit(s) d’intérêts déclaré(s)`}</p>}
+                {item.kind === 'vote' && item.vote_state !== 'pending' && <p>{t('gov.vote_tally', { for: item.votes_for, against: item.votes_against, abstain: item.votes_abstain })}
+                  {item.conflicts > 0 && t('gov.conflicts_declared', { count: item.conflicts })}</p>}
                 {decision && <p><Badge tone={decision.outcome === 'rejected' ? 'danger' : 'ok'}>{t(outcomes[decision.outcome])}</Badge> {decision.text}
-                  {decision.effective_on && ` · effet le ${decision.effective_on}`}{decision.published_at && <Badge tone="info">{t('gov.published_lc')}</Badge>}</p>}
+                  {decision.effective_on && t('gov.effective_on', { date: decision.effective_on })}{decision.published_at && <Badge tone="info">{t('gov.published_lc')}</Badge>}</p>}
                 <div className="studio-actions">
                   {secretary && ['draft', 'convened'].includes(meeting.state) && !item.withdrawn_in_version &&
                     <ActionForm inline action={api + 'withdraw-item'} back={back} hidden={{ ...hidden, itemId: item.id }} submit={t('gov.withdraw_item')} />}
@@ -67,7 +67,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
                     <ActionForm key={choice} inline action={api + 'vote'} back={back} hidden={{ ...hidden, itemId: item.id, choice }}
                       submit={choice === 'for' ? t('gov.vote_for') : choice === 'against' ? t('gov.vote_against') : t('gov.abstain')} />
                   ))}
-                  {item.my_vote && <Badge tone="info">Votre vote : {item.my_vote === 'for' ? 'pour' : item.my_vote === 'against' ? 'contre' : 'abstention'}</Badge>}
+                  {item.my_vote && <Badge tone="info">{t('gov.your_vote', { choice: item.my_vote === 'for' ? t('gov.for_lc') : item.my_vote === 'against' ? t('gov.against_lc') : t('gov.abstain_lc') })}</Badge>}
                   {item.my_conflict && <Badge tone="warn">{t('gov.conflict_declared')}</Badge>}
                   {member && item.kind === 'vote' && !item.my_vote && !item.my_conflict && item.vote_state !== 'closed' && ['convened', 'opened'].includes(meeting.state) && (
                     <ActionForm inline action={api + 'conflict'} back={back} hidden={{ ...hidden, itemId: item.id }} submit={t('gov.declare_conflict')}>
@@ -117,7 +117,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
       <Panel title={t('gov.minutes')} id="pv">
         {data.minutes ? <>
           <pre className="minutes">{data.minutes.body}</pre>
-          {data.minutes.signed_at ? <p><Badge tone="ok">{t('state.signed_m')}</Badge> par {data.minutes.signer} le {moment(data.minutes.signed_at)} · empreinte <code>{data.minutes.sha256?.slice(0, 16)}…</code></p>
+          {data.minutes.signed_at ? <p><Badge tone="ok">{t('state.signed_m')}</Badge> {t('gov.signed_by', { signer: data.minutes.signer ?? '', at: moment(data.minutes.signed_at) })} <code>{data.minutes.sha256?.slice(0, 16)}…</code></p>
             : <p><Badge tone="warn">{t('gov.unsigned')}</Badge></p>}
           {!data.minutes.signed_at && data.canSign && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit={t('gov.sign_minutes')} />}
         </> : <p>{meeting.state === 'closed' ? t('gov.minutes_todo') : t('gov.minutes_after_close')}</p>}
@@ -125,11 +125,11 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
           <Editor summary={data.minutes ? t('gov.edit_minutes') : t('gov.write_minutes')}>
             <ActionForm action={api + 'minutes'} back={back} hidden={hidden} submit={t('common.save')}>
               <label className="studio-wide">{t('doc.body')}<textarea name="body" required rows={10} maxLength={60000} defaultValue={data.minutes?.body ?? [
-                `${council.name} — ${meeting.title}`, `Séance du ${moment(meeting.scheduled_at)}, ${meeting.place}.`,
-                `Présents : ${data.attendance.filter(row => row.present).map(row => row.name).join(', ')}.`, '',
+                `${council.name} — ${meeting.title}`, t('gov.minutes_sitting', { at: moment(meeting.scheduled_at), place: meeting.place ?? '' }),
+                t('gov.minutes_present', { names: data.attendance.filter(row => row.present).map(row => row.name).join(', ') }), '',
                 ...data.items.filter(item => !item.withdrawn_in_version).map((item, index) => {
                   const decision = data.decisions.find(entry => entry.item_id === item.id);
-                  return `${index + 1}. ${item.title}${decision ? ` — ${t(outcomes[decision.outcome])} (pour ${decision.votes_for}, contre ${decision.votes_against}, abstention ${decision.votes_abstain}) : ${decision.text}` : ''}`;
+                  return t('gov.minutes_item', { index: index + 1, title: item.title, decision: decision ? t('gov.minutes_decision', { outcome: t(outcomes[decision.outcome]), for: decision.votes_for, against: decision.votes_against, abstain: decision.votes_abstain, text: decision.text }) : '' });
                 })].join('\n')} /></label>
             </ActionForm>
           </Editor>
@@ -147,7 +147,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
 
       {data.appeals.length > 0 && (
         <Panel title={t('gov.appeals')} id="recours">
-          <ul>{data.appeals.map(appeal => <li key={appeal.id}>{moment(appeal.filed_at)} — {appeal.reason} — <strong>{appeal.state === 'submitted' ? 'en attente' : appeal.state === 'granted' ? 'accueilli' : t('gov.rejected_lc')}</strong>
+          <ul>{data.appeals.map(appeal => <li key={appeal.id}>{moment(appeal.filed_at)} — {appeal.reason} — <strong>{appeal.state === 'submitted' ? t('gov.appeal_pending') : appeal.state === 'granted' ? t('gov.appeal_granted') : t('gov.rejected_lc')}</strong>
             {appeal.ruling && ' : ' + appeal.ruling}
             {rights?.publish && appeal.state === 'submitted' && (
               <ActionForm inline action={api + 'rule-appeal'} back={back} hidden={{ ...hidden, appealId: appeal.id }} submit={t('act.decide')}>

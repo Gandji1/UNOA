@@ -45,9 +45,9 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
           <p>{t('mexn.authority_prefix')} <strong>{item.authority}</strong>{item.candidate_number ? ` · candidat n° ${item.candidate_number}` : ''}
             {item.withdrawn_at && <> <Badge tone="muted">{t('mexn.withdrawn_f')}</Badge></>}</p>
           <p><strong>{t('mexn.state')}</strong> {item.status}</p>
-          {item.evidence.length > 0 && <ul>{item.evidence.map(evidence => <li key={evidence.id}>{kindLabels[evidence.kind]} — {evidence.issuing_authority}
-            {evidence.stated_outcome ? ` · mention portée sur le document : « ${evidence.stated_outcome} »` : ''} · <a href={`${api}evidence/${evidence.id}`}>{evidence.filename}</a>{' '}
-            <Badge tone={tone(evidence.state)}>{evidenceStates[evidence.state]}</Badge></li>)}</ul>}
+          {item.evidence.length > 0 && <ul>{item.evidence.map(evidence => <li key={evidence.id}>{t(kindLabels[evidence.kind])} — {evidence.issuing_authority}
+            {evidence.stated_outcome ? t('pexn.stated_on_document', { outcome: evidence.stated_outcome }) : ''} · <a href={`${api}evidence/${evidence.id}`}>{evidence.filename}</a>{' '}
+            <Badge tone={tone(evidence.state)}>{t(evidenceStates[evidence.state])}</Badge></li>)}</ul>}
           {!item.withdrawn_at && <>
             <form method="post" action={api + 'evidence'} encType="multipart/form-data" className="studio-form">
               <Hidden values={{ return: back, participationId: item.id }} />

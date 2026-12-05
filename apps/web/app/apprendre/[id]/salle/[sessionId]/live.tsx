@@ -79,7 +79,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
           : (
             <div className="room-placeholder">
               <p>{live ? t('room.running') : room.session.ended_at ? t('room.ended') : t('room.opens_before')}</p>
-              <p className="muted">{room.present} personne(s) ont rejoint · {room.waiting > 0 ? room.waiting + (' ' + t('room.waiting')) : 'aucune attente'}</p>
+              <p className="muted">{t('room.joined_line', { count: room.present, waiting: room.waiting > 0 ? room.waiting + (' ' + t('room.waiting')) : t('room.no_waiting') })}</p>
               {!room.session.ended_at && (
                 <button type="button" className="action" onClick={enter} disabled={joining || !room.open}>
                   {joining ? t('room.connecting') : room.session.lobby && !room.admitted ? t('room.knock') : t('room.join')}
@@ -153,7 +153,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
               <li key={question.id} className={question.answer ? 'answered' : ''}>
                 <p><strong>{question.name ?? t('role.participant')}</strong> : {question.body ?? <em>{t('room.question_hidden')}</em>}
                   {question.hidden && <Tag>{t('room.hidden_f')}</Tag>}</p>
-                {question.answer && <p className="room-answer">Réponse : {question.answer}</p>}
+                {question.answer && <p className="room-answer">{t('room.answer_line', { answer: question.answer })}</p>}
                 <span className="room-actions">
                   {!question.own && !question.hidden && (
                     <button type="button" className="tool-chip" aria-pressed={question.voted} onClick={() => act('vote', { questionId: question.id, remove: question.voted })}>
@@ -203,7 +203,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
         )}
         <noscript><p className="muted">{t('room.no_script')}</p></noscript>
       </section>
-      <p className="sr" role="status">{room.present} personne(s) dans la salle, {room.hands.length} demande(s) de parole.</p>
+      <p className="sr" role="status">{t('room.status_line', { present: room.present, hands: room.hands.length })}</p>
       <form method="post" action={api + 'knock'} hidden><input type="hidden" name="return" value={back} /></form>
     </div>
   );

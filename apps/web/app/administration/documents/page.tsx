@@ -42,7 +42,7 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
   const published = data.types.filter(type => type.state === 'published');
   return (
     <main id="contenu" className="studio">{crumbs}
-      <section className="studio-heading"><p className="eyebrow">{t('common.documents')}</p><h1>Documents et diplômes — {data.scope.label}</h1>
+      <section className="studio-heading"><p className="eyebrow">{t('common.documents')}</p><h1>{t('doc.heading_of', { scope: data.scope.label })}</h1>
         <p>{t('doc.lead')}</p></section>
       {notice}
       <Panel title={t('doc.types')} id="types">
@@ -51,9 +51,9 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
             {data.types.map(type => {
               const program = data.programs.find(item => item.id === type.program_id);
               return (
-                <tr key={type.id}><td>{type.label}<br /><span className="muted">{type.code}{type.program ? ` · ${type.program}` : ''}</span></td><td>{categoryLabels[type.category]}
-                  {type.category === 'institutional_diploma' && (program?.authorised ? <> <Badge tone="ok">habilitation en vigueur</Badge></> : <> <Badge tone="danger">{t('doc.locked_no_right')}</Badge></>)}</td>
-                  <td>{type.issuing_authority}</td><td>{eligibilityLabels[type.eligibility]}</td><td>{type.required_signatures}</td><td><Badge tone={typeStates[type.state][1]}>{t(typeStates[type.state][0])}</Badge></td>
+                <tr key={type.id}><td>{type.label}<br /><span className="muted">{type.code}{type.program ? ` · ${type.program}` : ''}</span></td><td>{t(categoryLabels[type.category])}
+                  {type.category === 'institutional_diploma' && (program?.authorised ? <> <Badge tone="ok">{t('doc.right_in_force')}</Badge></> : <> <Badge tone="danger">{t('doc.locked_no_right')}</Badge></>)}</td>
+                  <td>{type.issuing_authority}</td><td>{t(eligibilityLabels[type.eligibility])}</td><td>{type.required_signatures}</td><td><Badge tone={typeStates[type.state][1]}>{t(typeStates[type.state][0])}</Badge></td>
                   <td>{can.approve && type.state === 'draft' && type.author_id !== actor && <ActionForm inline action={api + 'publish-type'} back={back} hidden={{ typeId: type.id }} submit={t('act.approve')} />}
                     {can.approve && type.state === 'published' && <ActionForm inline action={api + 'retire-type'} back={back} hidden={{ typeId: type.id }} submit={t('common.remove')} />}</td></tr>
               );
@@ -65,10 +65,10 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
             <ActionForm action={api + 'types'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('doc.save_type')}>
               <label>{t('common.code')}<input name="code" required maxLength={16} pattern="[A-Za-z0-9][A-Za-z0-9-]{1,15}" /></label>
               <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
-              <label>{t('common.category')}<select name="category">{Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.category')}<select name="category">{Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label>{t('doc.authority')}<input name="issuingAuthority" required maxLength={200} /></label>
               <label>{t('doc.program_required')}<select name="programId"><option value="">—</option>{data.programs.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-              <label>{t('common.condition')}<select name="eligibility">{Object.entries(eligibilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.condition')}<select name="eligibility">{Object.entries(eligibilityLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label>{t('doc.signatures_required')}<input name="requiredSignatures" inputMode="numeric" defaultValue="1" /></label>
             </ActionForm>
           </Editor>
@@ -76,7 +76,7 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
       </Panel>
 
       <Panel title={t('doc.templates_by_language')} id="modeles">
-        <p className="studio-help">Champs disponibles : {placeholders.map(item => `{{${item}}}`).join(', ')}. Chaque publication crée une nouvelle version ; les versions émises restent archivées.</p>
+        <p className="studio-help">{t('doc.fields_help', { fields: placeholders.map(item => `{{${item}}}`).join(', ') })}</p>
         {data.templates.length === 0 ? <p>{t('empty.no_template')}</p> : (
           <Table label={t('doc.templates')} head={[t('common.type'), t('common.language'), t('common.version'), t('common.title'), t('common.state'), '']}>
             {data.templates.map(template => <tr key={template.id}><td>{data.types.find(type => type.id === template.type_id)?.label}</td><td>{template.language}</td><td>v{template.version}</td>
@@ -111,7 +111,7 @@ export default async function DocumentsAdmin({ searchParams }: { searchParams: P
           <Table label={t('doc.register_title')} head={[t('common.number'), t('common.type'), t('office.titular'), t('doc.signatures'), t('common.state'), '']}>
             {data.credentials.map(item => <tr key={item.id}><td>{item.number}{item.replaces && <><br /><span className="muted">{t('doc.reissue')}</span></>}</td><td>{item.type}</td><td>{item.name}<br /><span className="muted">{item.matricule}</span></td>
               <td>{item.signatures.length} / {item.required}{item.signatures.length > 0 && <><br /><span className="muted">{item.signatures.map(sig => sig.signer).join(', ')}</span></>}</td>
-              <td><Badge tone={item.state === 'issued' ? 'ok' : item.state === 'revoked' ? 'danger' : 'warn'}>{stateLabels[item.state]}</Badge>{item.issued_at && <><br /><span className="muted">{moment(item.issued_at)}</span></>}{item.reason && <><br /><span className="muted">{item.reason}</span></>}</td>
+              <td><Badge tone={item.state === 'issued' ? 'ok' : item.state === 'revoked' ? 'danger' : 'warn'}>{t(stateLabels[item.state])}</Badge>{item.issued_at && <><br /><span className="muted">{moment(item.issued_at)}</span></>}{item.reason && <><br /><span className="muted">{item.reason}</span></>}</td>
               <td><a href={`/documents/voir?id=${item.id}`}>{t('doc.see')}</a>
                 {can.sign && item.state === 'pending_signature' && item.requested_by !== actor && !item.signatures.some(sig => sig.signer_id === actor) && <ActionForm inline action={api + 'sign'} back={back} hidden={{ credentialId: item.id }} submit={t('act.sign')} />}
                 {can.revoke && item.state !== 'revoked' && (

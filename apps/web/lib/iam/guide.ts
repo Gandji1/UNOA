@@ -1,40 +1,41 @@
 import 'server-only';
 import type { IamSettings } from './settings';
 import { database } from './sessions';
+import type { Key } from '@unoa/domain/i18n';
 
 // Setup path and "who does what": the order in which a platform is configured,
 // the studio for each step and the role template that performs it.
 
 export type Level = 'platform' | 'territory' | 'institution' | 'unit';
-export const levelLabels: Record<Level, string> = { platform: 'Plateforme', territory: 'Pays', institution: 'Établissement', unit: 'Faculté / département' };
-export interface SetupStep { key: string; title: string; detail: string; href: string; roles: string[]; level: Level }
+export const levelLabels: Record<Level, Key> = { platform: 'scope.level.platform', territory: 'scope.level.territory', institution: 'scope.level.institution', unit: 'guide.level.unit' };
+export interface SetupStep { key: string; title: Key; detail: Key; href: string; roles: string[]; level: Level }
 
 // Owner's hierarchy: super-administrator → country administrator →
 // institution (campus) administrator → dean / head of department → teachers.
 export const setupSteps: SetupStep[] = [
-  { key: 'countries', title: '1. Pays', href: '/administration/territoires', level: 'platform',
-    detail: 'Le super-administrateur déclare les types (pays, région, établissement, campus, faculté, département…) puis crée les pays.',
+  { key: 'countries', title: 'guide.step.countries', href: '/administration/territoires', level: 'platform',
+    detail: 'guide.detail.countries',
     roles: ['platform_admin', 'territory_manager'] },
-  { key: 'country_admins', title: '2. Administrateurs pays', href: '/administration/acces', level: 'platform',
-    detail: 'Inviter, pour chaque pays, son administrateur : rôle « Administrateur pays » sur ce pays.', roles: ['platform_admin'] },
-  { key: 'territories', title: '3. Établissements universitaires et campus', href: '/administration/territoires', level: 'territory',
-    detail: 'L’administrateur pays crée les universités et instituts de son pays, et leurs campus ; il nomme l’administrateur de chacun.',
+  { key: 'country_admins', title: 'guide.step.country_admins', href: '/administration/acces', level: 'platform',
+    detail: 'guide.detail.country_admins', roles: ['platform_admin'] },
+  { key: 'territories', title: 'guide.step.territories', href: '/administration/territoires', level: 'territory',
+    detail: 'guide.detail.territories',
     roles: ['country_admin'] },
-  { key: 'site', title: '4. Site public de l’établissement', href: '/administration/site', level: 'institution',
-    detail: 'Créer le site, son adresse, ses textes, puis le mettre en ligne.', roles: ['institution_admin', 'site_editor'] },
-  { key: 'units', title: '5. Facultés puis départements', href: '/administration/structures', level: 'institution',
-    detail: 'Le recteur crée les facultés et nomme les doyens ; chaque doyen crée ses départements et nomme les chefs de département.',
+  { key: 'site', title: 'guide.step.site', href: '/administration/site', level: 'institution',
+    detail: 'guide.detail.site', roles: ['institution_admin', 'site_editor'] },
+  { key: 'units', title: 'guide.step.units', href: '/administration/structures', level: 'institution',
+    detail: 'guide.detail.units',
     roles: ['institution_admin', 'dean'] },
-  { key: 'catalogue', title: '6. Filières, formations et matières', href: '/administration/catalogue', level: 'unit',
-    detail: 'Dans chaque département : filières et spécialités, formations et leur maquette (semestres, UE, crédits), matières (cours) ; puis publication.',
+  { key: 'catalogue', title: 'guide.step.catalogue', href: '/administration/catalogue', level: 'unit',
+    detail: 'guide.detail.catalogue',
     roles: ['department_head', 'dean', 'academic_manager', 'program_manager'] },
-  { key: 'courses', title: '7. Cours, contenus et séances en direct', href: '/administration/cours', level: 'unit',
-    detail: 'L’enseignant rédige leçons, vidéos et exercices, les fait valider, ouvre le cours à sa promotion et anime les séances en visioconférence avec les étudiants.',
+  { key: 'courses', title: 'guide.step.courses', href: '/administration/cours', level: 'unit',
+    detail: 'guide.detail.courses',
     roles: ['teacher', 'department_head', 'pedagogical_reviewer'] },
-  { key: 'admissions', title: '8. Admissions', href: '/administration/admissions', level: 'institution',
-    detail: 'Ouvrir une campagne par formation publiée ; instruire, décider, traiter les recours.', roles: ['admissions_officer', 'admissions_jury', 'appeals_committee'] },
-  { key: 'students', title: '9. Scolarité', href: '/administration/scolarite', level: 'institution',
-    detail: 'Matricule, cohortes, inscription des admis, validation, statuts.', roles: ['registrar', 'registrar_validator'] },
+  { key: 'admissions', title: 'guide.step.admissions', href: '/administration/admissions', level: 'institution',
+    detail: 'guide.detail.admissions', roles: ['admissions_officer', 'admissions_jury', 'appeals_committee'] },
+  { key: 'students', title: 'guide.step.students', href: '/administration/scolarite', level: 'institution',
+    detail: 'guide.detail.students', roles: ['registrar', 'registrar_validator'] },
 ];
 
 export async function setupProgress(settings: IamSettings) {

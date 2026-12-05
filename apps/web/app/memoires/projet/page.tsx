@@ -34,8 +34,8 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
   return (
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/memoires/mes">{t('thes.title')}</a> › <span aria-current="page">{project.title}</span></nav>
-      <section className="studio-heading"><p className="eyebrow">{levelLabels[project.level]} · {data.author}{project.confidential ? ' · confidentiel' : ''}</p><h1>{project.title}</h1>
-        <p><Badge tone={project.state === 'archived' ? 'ok' : project.state === 'rejected' ? 'danger' : 'info'}>{projectStates[project.state]}</Badge>{data.validation_note ? ` ${data.validation_note}` : ''}</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t(levelLabels[project.level])} · {data.author}{project.confidential ? ' · confidentiel' : ''}</p><h1>{project.title}</h1>
+        <p><Badge tone={project.state === 'archived' ? 'ok' : project.state === 'rejected' ? 'danger' : 'info'}>{t(projectStates[project.state])}</Badge>{data.validation_note ? ` ${data.validation_note}` : ''}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
 
       <Panel title={t('work.protocol')} id="protocole">
@@ -86,11 +86,11 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
         )}
         {data.drafts.length === 0 ? <p>{t('empty.no_version')}</p> : data.drafts.map(draft => (
           <section key={draft.id} className="studio-panel">
-            <h3>Version {draft.version} — {draft.kind === 'draft' ? 'travail' : draft.kind === 'final' ? t('work.final_lc') : t('work.corrected_lc')} <a href={`${api}drafts/${draft.id}`}>{draft.filename}</a></h3>
-            <p className="muted">{moment(draft.submitted_at)} · empreinte {draft.sha256.slice(0, 16)}…</p>
+            <h3>{t('work.version_line', { version: draft.version, kind: draft.kind === 'draft' ? t('work.draft_lc') : draft.kind === 'final' ? t('work.final_lc') : t('work.corrected_lc') })} <a href={`${api}drafts/${draft.id}`}>{draft.filename}</a></h3>
+            <p className="muted">{t('work.fingerprint_line', { at: moment(draft.submitted_at), hash: draft.sha256.slice(0, 16) })}</p>
             {draft.checks.map((check, index) => <p key={index}><Badge tone={check.result === 'clear' ? 'ok' : 'danger'}>{check.result === 'clear' ? t('work.integrity_checked') : t('work.plagiarism_suspected')}</Badge>
-              {' '}{check.method === 'similarity_report' ? `similarité ${check.similarity} %` : 'examen humain'} — {check.note}</p>)}
-            <ul>{draft.comments.map((comment, index) => <li key={index}><strong>{comment.author}</strong> ({moment(comment.at)}) : {comment.body}</li>)}</ul>
+              {' '}{check.method === 'similarity_report' ? t('work.similarity', { value: check.similarity }) : t('work.human_review')} — {check.note}</p>)}
+            <ul>{draft.comments.map((comment, index) => <li key={index}>{t('work.comment_line', { author: comment.author ?? '', at: moment(comment.at), body: comment.body })}</li>)}</ul>
             {(supervisor || data.defenses.some(item => item.members.some(member => member.account_id === actor))) && (
               <ActionForm action={api + 'comments'} back={back} hidden={{ draftId: draft.id }} submit={t('work.comment')}>
                 <label className="studio-wide">{t('work.comment_corrections')}<textarea name="body" required maxLength={8000} /></label>
@@ -128,14 +128,14 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
               <h3>{moment(defense.starts_at)} — {defense.mode === 'online' ? t('mode.online') : defense.place} <Badge tone={defense.state === 'held' ? 'ok' : 'info'}>{t(defenseStates[defense.state])}</Badge></h3>
               {defense.meeting_url && defense.state !== 'held' && (me || data.own) && <p><a href={defense.meeting_url} rel="noopener noreferrer">{t('work.join_defence')}</a></p>}
               <Table label={t('thes.jury')} head={[t('common.member'), t('common.role'), t('attendance.one'), 'PV']}>
-                {defense.members.map(member => <tr key={member.account_id}><td>{member.name}{member.external ? t('work.external_suffix') : ''}</td><td>{roleLabels[member.role]}</td>
+                {defense.members.map(member => <tr key={member.account_id}><td>{member.name}{member.external ? t('work.external_suffix') : ''}</td><td>{t(roleLabels[member.role])}</td>
                   <td>{member.present === null ? '—' : member.present ? t('attendance.present') : t('attendance.absent')}</td><td>{member.signed ? t('staff.signed_lc') : '—'}</td></tr>)}
               </Table>
-              {defense.reports.map(report => <p key={report.account_id}><strong>Rapport de {report.name}</strong> : {report.opinion === 'favourable' ? 'favorable' : t('work.unfavourable_lc')} — {report.report}</p>)}
+              {defense.reports.map(report => <p key={report.account_id}><strong>{t('work.report_of', { name: report.name ?? '' })}</strong> : {report.opinion === 'favourable' ? t('work.favourable_lc') : t('work.unfavourable_lc')} — {report.report}</p>)}
               {can?.manage && defense.state === 'planned' && <div className="studio-actions">
                 <ActionForm inline action={api + 'jury'} back={back} hidden={{ defenseId: defense.id }} submit={t('work.add_to_jury')}>
                   <label>{t('common.person')}<select name="accountId">{data.candidates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                  <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                   <label className="studio-check"><input type="checkbox" name="external" /> {t('work.external')}</label>
                 </ActionForm>
                 <ActionForm inline action={api + 'convene'} back={back} hidden={{ defenseId: defense.id }} submit={t('work.summon_jury')} />
@@ -151,7 +151,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
                 <ActionForm action={api + 'hold'} back={back} hidden={{ defenseId: defense.id }} submit={t('work.issue_minutes')}>
                   <fieldset className="studio-wide"><legend>{t('jury.members_present')}</legend>{defense.members.map(member => <label key={member.account_id} className="studio-check">
                     <input type="checkbox" name="present" value={member.account_id} defaultChecked /> {member.name}</label>)}</fieldset>
-                  <label>{t('work.decision')}<select name="outcome">{Object.entries(outcomeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                  <label>{t('work.decision')}<select name="outcome">{Object.entries(outcomeLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
                   <label>{t('work.mark_optional')}<input name="mark" inputMode="decimal" /></label>
                   <label className="studio-wide">{t('jury.deliberation')}<textarea name="minutes" maxLength={8000} /></label>
                 </ActionForm>
@@ -164,7 +164,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
       </Panel>
 
       <Panel title={t('work.final_filing')} id="depot">
-        {data.deposit ? <p>Version définitive acceptée le {moment(data.deposit.deposited_at)}{data.deposit.embargo_until ? ` · embargo jusqu’au ${data.deposit.embargo_until} (${data.deposit.embargo_reason})` : ' · sans embargo'}.</p>
+        {data.deposit ? <p>{t('work.deposit_line', { at: moment(data.deposit.deposited_at), embargo: data.deposit.embargo_until ? t('work.embargo_suffix', { until: data.deposit.embargo_until, reason: data.deposit.embargo_reason ?? '' }) : t('work.no_embargo') })}</p>
           : isDirector && project.state === 'defended' && held ? (
             <ActionForm action={api + 'accept-deposit'} back={back} hidden={hidden} submit={t('work.accept_final')}>
               <label>{t('work.embargo_until')}<input type="date" name="embargoUntil" /></label>

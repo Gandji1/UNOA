@@ -22,8 +22,8 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
       <section className="studio-heading">
         <p className="eyebrow">{program.kind_label}{program.field_label ? ' · ' + program.field_label : ''}</p>
         <h1>{program.title}</h1>
-        <p>Code {program.code} · {regulatoryLabels[program.regulatory_status]}
-          {program.admission_allowed ? ' · candidatures autorisables' : ' · candidatures non autorisables'}</p>
+        <p>{t('prog.code_line', { code: program.code, status: t(regulatoryLabels[program.regulatory_status]) })}
+          {program.admission_allowed ? t('prog.admission_allowed') : t('prog.admission_not_allowed')}</p>
       </section>
       {notice}
 
@@ -42,8 +42,7 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
       </Panel>
 
       <Panel title={t('prog.legal')} id="autorisations">
-        <p>Statut en vigueur : {regulatoryBadge(program.regulatory_status)}. Seule une pièce enregistrée puis vérifiée par une
-          seconde personne produit un statut. Aucune autorisation n’est présumée.</p>
+        <p>{t('prog.status_in_force')} {regulatoryBadge(program.regulatory_status)}{t('prog.status_caveat')}</p>
         {authorizations.length === 0 ? <p>{t('prog.no_document')}</p> : (
           <Table label={t('prog.authorisations')} head={[t('common.status'), t('prog.authority'), t('common.piece'), t('common.zone'), t('common.validity'), t('prog.verification')]}>
             {authorizations.map(item => (

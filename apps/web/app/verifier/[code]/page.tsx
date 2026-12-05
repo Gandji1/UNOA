@@ -21,11 +21,11 @@ export default async function Verification({ params }: { params: Promise<{ code:
         <h1>{t('ver2.title')}</h1>
         {!found ? <p className="studio-notice" role="alert">{t('ver2.not_found')}</p> : <>
           <p className={found.state === 'issued' ? 'studio-notice success' : 'studio-notice'} role="status">
-            {found.state === 'issued' ? t('ver2.authentic') : `Document révoqué le ${moment(found.revoked_at)}.`}
+            {found.state === 'issued' ? t('ver2.authentic') : t('ver2.revoked_on', { at: moment(found.revoked_at) })}
             {found.replaced_by_number ? ` Remplacé par le document n° ${found.replaced_by_number}.` : ''}</p>
           <section className="facts">
             <div><span>{t('common.type')}</span><strong>{found.type_label}</strong></div>
-            <div><span>{t('common.category')}</span><strong>{categoryLabels[found.category]}</strong></div>
+            <div><span>{t('common.category')}</span><strong>{t(categoryLabels[found.category])}</strong></div>
             <div><span>{t('mexn.issuing_authority')}</span><strong>{found.issuing_authority}</strong></div>
             <div><span>{t('scope.level.institution')}</span><strong>{found.institution}</strong></div>
             <div><span>{t('common.number')}</span><strong>{found.number}</strong></div>

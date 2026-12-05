@@ -29,7 +29,7 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
       <ActionForm action="/api/v1/ent/register" back="/entreprise" submit={t('reg.submit')}>
         <label>{t('reg.partner_institution')}<select name="scopeId" defaultValue={site?.scope_id}>{places.map(place => <option key={place.id} value={place.id}>{place.label}</option>)}</select></label>
         <label>{t('firmme.legal_name')}<input name="name" required maxLength={200} /></label>
-        <label>{t('firmme.legal_form')}<input name="legalForm" maxLength={100} placeholder="SARL, SA, association…" /></label>
+        <label>{t('firmme.legal_form')}<input name="legalForm" maxLength={100} placeholder={t('firmme.legal_form_hint')} /></label>
         <label>{t('reg.registration_number')}<input name="registrationNumber" required maxLength={80} /></label>
         <label>{t('reg.registration_country')}<input name="country" required maxLength={100} /></label>
         <label>{t('reg.sector')}<input name="sector" maxLength={200} /></label>

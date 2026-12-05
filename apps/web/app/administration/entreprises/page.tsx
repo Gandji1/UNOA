@@ -57,10 +57,10 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
       <Panel title={t('firm.title')} id="entreprises">
         {data.companies.length === 0 ? <p>{t('firm.no_company')}</p> : data.companies.map(company => (
           <section key={company.id} className="studio-panel">
-            <h3>{company.name}{company.parent ? ` (antenne de ${company.parent})` : ''} <Badge tone={company.state === 'approved' ? 'ok' : company.state === 'pending' ? 'info' : 'warn'}>{companyStates[company.state]}</Badge></h3>
-            <p className="muted">Immatriculation {company.registration_number} ({company.country}) · Représentant : {company.representative_name}, {company.representative_title}</p>
-            <p>Pièces : {company.documents.length === 0 ? 'aucune' : company.documents.map((doc, index) => <span key={doc.id}>{index > 0 && ' · '}{doc.purged ? documentKinds[doc.kind] + t('firm.purged_suffix') : <a href={api + 'documents/' + doc.id}>{documentKinds[doc.kind]}</a>}</span>)}</p>
-            {company.verifications.length > 0 && <p className="muted">Historique : {company.verifications.map(row => `${t(decisionLabels[row.decision])} par ${row.verifier}${row.reason ? ' (' + row.reason + ')' : ''}`).join(' ; ')}</p>}
+            <h3>{company.name}{company.parent ? t('firm.branch_of', { parent: company.parent }) : ''} <Badge tone={company.state === 'approved' ? 'ok' : company.state === 'pending' ? 'info' : 'warn'}>{t(companyStates[company.state])}</Badge></h3>
+            <p className="muted">{t('firm.registration_line', { number: company.registration_number, country: company.country, name: company.representative_name, title: company.representative_title })}</p>
+            <p>{t('firm.pieces_prefix')} {company.documents.length === 0 ? t('firm.none_f') : company.documents.map((doc, index) => <span key={doc.id}>{index > 0 && ' · '}{doc.purged ? t(documentKinds[doc.kind]) + t('firm.purged_suffix') : <a href={api + 'documents/' + doc.id}>{t(documentKinds[doc.kind])}</a>}</span>)}</p>
+            {company.verifications.length > 0 && <p className="muted">{t('firm.history_prefix')} {company.verifications.map(row => t('firm.verification_line', { decision: t(decisionLabels[row.decision]), verifier: row.verifier, reason: row.reason ? ' (' + row.reason + ')' : '' })).join(' ; ')}</p>}
             {can.verify && decisions[company.state] && (
               <Editor summary={t('firm.verify_decide')}>
                 <ActionForm action={api + 'verify'} back={back} hidden={{ companyId: company.id }} submit={t('firm.save_decision')}>
@@ -95,13 +95,13 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
       </Panel>
       <Panel title={t('firm.reports')} id="signalements">
         {data.reports.length === 0 ? <p>{t('firm.no_report')}</p> : data.reports.map(report => (
-          <div key={report.id}><p><strong>{report.company}</strong> — {report.reason} {report.state === 'closed' ? <Badge tone="muted">Traité : {report.outcome}</Badge> : <Badge tone="warn">{t('state.open_m')}</Badge>}</p>
+          <div key={report.id}><p><strong>{report.company}</strong> — {report.reason} {report.state === 'closed' ? <Badge tone="muted">{t('firm.handled_with', { outcome: report.outcome ?? '' })}</Badge> : <Badge tone="warn">{t('state.open_m')}</Badge>}</p>
             {can.manage && report.state === 'open' && <ActionForm inline action={api + 'handle-report'} back={back} hidden={{ reportId: report.id }} submit={t('firm.close_report')}><label>{t('firm.outcome')}<input name="outcome" required maxLength={2000} /></label></ActionForm>}</div>
         ))}
       </Panel>
       <Panel title={t('firm.offers_moderation')} id="offres">
         {jobs.offers.length === 0 ? <p>{t('empty.no_offer')}</p> : jobs.offers.map(offer => (
-          <div key={offer.id}><p><a href={'/offres?id=' + offer.id}>{offer.title}</a> — {offer.company} ({kindLabels[offer.kind]}) <Badge tone={offer.state === 'review' ? 'warn' : offer.state === 'published' ? 'ok' : 'muted'}>{offerStates[offer.state]}</Badge>
+          <div key={offer.id}><p><a href={'/offres?id=' + offer.id}>{offer.title}</a> — {offer.company} ({t(kindLabels[offer.kind])}) <Badge tone={offer.state === 'review' ? 'warn' : offer.state === 'published' ? 'ok' : 'muted'}>{offerStates[offer.state]}</Badge>
             {offer.risk_flags.length > 0 && <span className="muted"> · alertes : {offer.risk_flags.join(', ')}</span>}</p>
             {jobs.rights.verify && !offer.own && ['review', 'published', 'suspended'].includes(offer.state) && (
               <ActionForm inline action="/api/v1/car/moderate" back={back} hidden={{ opportunityId: offer.id }} submit={t('common.save')}>
@@ -110,14 +110,14 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
               </ActionForm>
             )}</div>
         ))}
-        {jobs.reports.length > 0 && <><h3>{t('firm.offer_reports')}</h3>{jobs.reports.map(report => <p key={report.id}>{report.title} — {report.reason} {report.state === 'closed' ? <Badge tone="muted">Traité : {report.outcome}</Badge> : jobs.rights.manage
+        {jobs.reports.length > 0 && <><h3>{t('firm.offer_reports')}</h3>{jobs.reports.map(report => <p key={report.id}>{report.title} — {report.reason} {report.state === 'closed' ? <Badge tone="muted">{t('firm.handled_with', { outcome: report.outcome ?? '' })}</Badge> : jobs.rights.manage
           ? <ActionForm inline action="/api/v1/car/handle-opportunity-report" back={back} hidden={{ reportId: report.id }} submit={t('act.close_item')}><input name="outcome" required maxLength={2000} placeholder={t('firm.outcome')} aria-label={t('firm.outcome')} /></ActionForm> : <Badge tone="warn">{t('state.open_m')}</Badge>}</p>)}</>}
       </Panel>
       <Panel title={t('firm.outcomes')} id="insertion">
         <p className="muted">{t('firm.small_counts_hidden')}</p>
         {jobs.statistics.length === 0 ? <p>{t('empty.no_data')}</p> : (
           <Table label={t('firm.outcomes_short')} head={[t('scope.level.territory'), t('common.nature'), t('firm.offers'), t('firm.applications'), t('firm.proposals')]}>
-            {jobs.statistics.map((row, index) => <tr key={index}><td>{row.country}</td><td>{kindLabels[row.kind]}</td><td>{row.offers}</td><td>{row.applications ?? '< 5'}</td><td>{row.offers_made ?? '< 5'}</td></tr>)}
+            {jobs.statistics.map((row, index) => <tr key={index}><td>{row.country}</td><td>{t(kindLabels[row.kind])}</td><td>{row.offers}</td><td>{row.applications ?? '< 5'}</td><td>{row.offers_made ?? '< 5'}</td></tr>)}
           </Table>
         )}
       </Panel>

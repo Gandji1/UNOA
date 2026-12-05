@@ -357,3 +357,47 @@ logiciel.
 Preuve : `python automation/verifier_tracabilite.py` — PASS (intégrité du
 référentiel), 0 exigence vérifiée, ce qui est exact et assumé : le critère de
 réception n'est encore passé nulle part.
+
+## 2026-12-05 — Lot A1 : migration intégrale des textes d'interface (REQ-I18N-010)
+
+L'audit d'ouverture du lot comptait 688 phrases françaises en dur. Il sous-estimait :
+son extracteur ne voyait ni les fragments de JSX voisins d'une interpolation, ni les
+morceaux de littéraux gabarits. Un second extracteur (texte entre `>`/`}` et `<`/`{`,
+littéraux gabarits découpés sur leurs `${…}`) a porté la liste de travail de 205 à 266
+entrées, toutes traitées en 29 lots de correctifs exacts. `apps/web/app/**` ne porte plus
+aucune phrase française ; les textes composés dans `apps/web/lib/**` passent par le
+catalogue. Environ 400 clés ajoutées à `fr.ts` et à `en.ts` — `en.ts` étant typé
+`Record<keyof typeof fr, string>`, une clé sans traduction anglaise casse la compilation.
+
+Cinq voix d'adressage au lieu d'une « langue courante » : l'écran parle au lecteur
+(`speak()`), la notification à chaque destinataire (`Said`), le document scellé et les
+exports à l'établissement (`documentVoice`), le document personnel à son titulaire
+(`personVoice`), et le diagnostic `problem+json` au développeur du client API
+(`diagnostic`, langue de base — ADR-0018). Preuve que ce dernier choix est sans effet
+pour une personne : `lib/server/route.ts` redirige tout envoi de formulaire vers
+`?error=<statut>`, et l'écran lit `error.<statut>` dans le catalogue ; aucun des 1182
+messages de `Problem` n'atteint un navigateur.
+
+Les charges utiles d'API transportent désormais la clé de catalogue et, quand une phrase
+a besoin de nombres, un objet `values` ; l'écran résout. Le test de doctorat a été
+réécrit pour vérifier ce contrat (clé + `values`) puis la phrase rendue sur la page.
+
+Garde-fou REQ-I18N-010 : la recette relit chaque réponse HTML et échoue sur une clé de
+catalogue brute (`<code>` et champs cachés retirés d'abord). Il a attrapé quatre écrans
+qui rendaient une clé non résolue (`/etudiant`, `/administration/admissions?application=…`,
+`/administration/guide`, `/administration/notes/saisie`) et quatre charges utiles d'API
+encore non résolues (CSV de paie, vérification externe, statut d'étudiant, libellés de
+session) : un dictionnaire `Record<string, Key>` lu sans `t(...)` affiche sa clé. Treize
+sites de ce genre corrigés.
+
+Aucun contenu académique n'est entré dans le code : les types de départ d'un assistant
+sont créés dans la langue de la personne qui les demande, puis sont des données
+ordinaires, renommables et traduisibles.
+
+Preuves : `npx tsc --noEmit` silencieux ; `pnpm build` « Compiled successfully » ;
+`pnpm test` 53/53 ; recette HTTP 29/29 garde-fou compris ;
+`python automation/verifier_tracabilite.py` PASS (533 exigences, 1 vérifiée).
+
+Reste du lot A1, non masqué : REQ-I18N-003 (traduction des intitulés de structures et de
+programmes), REQ-I18N-007 (adaptation pédagogique par territoire), REQ-I18N-009 (tests
+d'échéances aux changements d'heure légale). Aucun blocage externe.

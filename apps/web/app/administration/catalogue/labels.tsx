@@ -19,8 +19,10 @@ const regulatoryTones: Record<string, 'ok' | 'warn' | 'muted' | 'info' | 'danger
   authorized: 'ok', suspended: 'danger', expired: 'danger',
 };
 
-export function regulatoryBadge(status: string) {
-  return <Badge tone={regulatoryTones[status] ?? 'muted'}>{regulatoryLabels[status] ?? status}</Badge>;
+export async function regulatoryBadge(status: string) {
+  const { t } = await speak();
+  const known = regulatoryLabels[status];
+  return <Badge tone={regulatoryTones[status] ?? 'muted'}>{known ? t(known) : status}</Badge>;
 }
 
 export const requirementLabels: Record<string, Key> = {

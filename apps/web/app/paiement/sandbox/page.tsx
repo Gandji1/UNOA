@@ -25,7 +25,7 @@ export default async function Sandbox({ searchParams }: { searchParams: Promise<
         <h1>{t('pay.title')}</h1>
         <Notice t={t} error={search.error} />
         {!payment ? <p role="alert">{t('pay.not_found')}</p> : <>
-          <p>Facture {payment.number} · {money(payment.amount_minor, payment.currency)} · état : {paymentStates[payment.state]}</p>
+          <p>{t('pay.invoice_line', { number: payment.number, amount: money(payment.amount_minor, payment.currency), state: t(paymentStates[payment.state]) })}</p>
           {payment.state === 'pending_provider' ? (
             <div className="studio-actions">
               <ActionForm inline action="/api/v1/fin/sandbox" back="/finances" hidden={{ ref: payment.provider_ref, outcome: 'succeeded' }} submit={t('pay.confirm')} />

@@ -23,7 +23,7 @@ export default async function Comparer({ searchParams }: { searchParams: Promise
   const rows: [string, (sheet: PublicSheet) => string][] = [
     [t('common.nature'), sheet => sheet.program.kind],
     [t('common.structure'), sheet => sheet.program.owner + ' · ' + sheet.program.institution],
-    [t('cmp.legal_status'), sheet => regulatoryLabels[sheet.program.regulatoryStatus]],
+    [t('cmp.legal_status'), sheet => t(regulatoryLabels[sheet.program.regulatoryStatus])],
     [t('cmp.applications'), sheet => sheet.program.admissionOpen ? t('cmp.open_f') : t('cmp.closed_f')],
     [t('common.duration'), sheet => sheet.version.duration],
     [t('common.organisation'), sheet => sheet.version.organisation],

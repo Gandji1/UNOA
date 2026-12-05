@@ -43,7 +43,7 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
               <p id="code-aide" className="studio-wide studio-help">{t('sign.code_help')}</p>
               <div className="studio-wide"><button className="action" type="submit">{t('shell.sign_in')}</button></div>
             </form>
-            <p>Pas encore de compte ? <a href="/inscription">{t('sign.create_account')}</a></p>
+            <p>{t('sign.no_account_yet')} <a href="/inscription">{t('sign.create_account')}</a></p>
             {settings.oidc && (
               <form action="/api/v1/auth/login" method="post">
                 <button className="secondary" type="submit">{t('sign.institutional')}</button>

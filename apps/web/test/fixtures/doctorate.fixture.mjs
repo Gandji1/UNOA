@@ -106,9 +106,15 @@ export async function exerciseDoctorate({ database, issuer, login, call, origin 
   await status(post('publications', 'candidate', { projectId: project, kind: 'article', title: 'X', venue: 'Y', year, status: 'submitted', doi: 'pas-un-doi' }), 400);
   await okay(await post('publications', 'candidate', { projectId: project, kind: 'article', title: 'Frugal models (test)', venue: 'Revue de test', year, status: 'accepted', doi: '10.1234/test.2026' }));
   await status(post('authorize', 'school', { projectId: project }), 422, 'conditions non remplies');
-  const missing = (await conditions('candidate', project)).filter(item => !item.met).map(item => item.label).join(' | ');
-  assert.match(missing, /Formations doctorales validées : 12 h \/ 20 h/);
-  assert.match(missing, /Avis éthique favorable/);
+  // The API answers with the catalogue key and its values; the wording itself is
+  // read on the screen, in the language of whoever opens the file (REQ-I18N-010).
+  const unmet = (await conditions('candidate', project)).filter(item => !item.met);
+  assert.deepEqual(unmet.map(item => item.label).sort(),
+    ['phd.condition.ethics', 'phd.condition.integrity', 'phd.condition.training']);
+  assert.deepEqual(unmet.find(item => item.label === 'phd.condition.training').values, { done: 12, required: 20 });
+  const page = await (await get('/doctorat', 'candidate')).text();
+  assert.match(page, /Formations doctorales validées : 12 h \/ 20 h/);
+  assert.match(page, /Avis éthique favorable/);
   await status(post('ethics', 'school', { projectId: project, committee: 'CER', reference: 'X', decision: 'approved', note: 'x' }), 403, 'avis éthique réservé');
   await okay(await post('ethics', 'ethics', { projectId: project, committee: 'Comité d’éthique (test)', reference: 'CER-2026-01', decision: 'refused', note: 'Consentement des participants à préciser.' }));
   await okay(await post('validate-training', 'school', { projectId: project, trainingId: second2.id }));

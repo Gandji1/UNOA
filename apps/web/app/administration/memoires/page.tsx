@@ -41,21 +41,21 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
   const can = data.rights;
   return (
     <main id="contenu" className="studio">{crumbs}
-      <section className="studio-heading"><p className="eyebrow">{t('common.research')}</p><h1>Mémoires et thèses — {data.scope.label}</h1>
+      <section className="studio-heading"><p className="eyebrow">{t('common.research')}</p><h1>{t('thes.heading_of', { scope: data.scope.label })}</h1>
         <p>{t('thes.lead')}</p></section>
       {notice}
       <Panel title={t('thes.rules')} id="reglement">
         {data.rules.length === 0 ? <p>{t('thes.no_rules')}</p> : (
           <Table label={t('thes.rules_short')} head={[t('common.level'), t('common.reach'), t('thes.jury'), t('thes.reviewers'), t('thes.external'), t('thes.similarity'), t('thes.embargo'), t('thes.notice'), t('thes.doctorate'), t('thes.effect')]}>
-            {data.rules.map(rule => <tr key={rule.id}><td>{levelLabels[rule.level]}</td><td>{rule.scope}</td><td>{rule.min_jury}</td><td>{rule.rapporteurs}</td><td>{rule.external_member ? 'requis' : 'non'}</td>
-              <td>≥ {rule.similarity_threshold} %</td><td>{rule.max_embargo_years} an(s)</td><td>{rule.notice_days} j</td>
-              <td>{rule.level === 'doctorat' ? `${rule.max_years ?? '—'} an(s), ${rule.training_hours ?? 0} h, éthique ${rule.ethics_required ? 'requise' : 'selon projet'}` : '—'}</td><td>{rule.effective_from}</td></tr>)}
+            {data.rules.map(rule => <tr key={rule.id}><td>{t(levelLabels[rule.level])}</td><td>{rule.scope}</td><td>{rule.min_jury}</td><td>{rule.rapporteurs}</td><td>{rule.external_member ? t('thes.required_m') : t('common.no_lc')}</td>
+              <td>≥ {rule.similarity_threshold} %</td><td>{t('thes.years_count', { count: rule.max_embargo_years })}</td><td>{rule.notice_days} j</td>
+              <td>{rule.level === 'doctorat' ? t('thes.doctorate_rule', { years: rule.max_years ?? '—', hours: rule.training_hours ?? 0, ethics: rule.ethics_required ? t('thes.ethics_required_f') : t('thes.ethics_per_project') }) : '—'}</td><td>{rule.effective_from}</td></tr>)}
           </Table>
         )}
         {can.manage && (
           <Editor summary={t('thes.new_rules')}>
             <ActionForm action={api + 'rules'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.save')}>
-              <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label>{t('thes.jury_min')}<input name="minJury" required inputMode="numeric" /></label>
               <label>{t('thes.reviewers')}<input name="rapporteurs" inputMode="numeric" defaultValue="0" /></label>
               <label className="studio-check"><input type="checkbox" name="externalMember" /> {t('thes.external_required')}</label>
@@ -73,7 +73,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
       <Panel title={t('thes.topics')} id="sujets">
         {data.topics.length === 0 ? <p>{t('thes.no_topic')}</p> : (
           <Table label={t('thes.topics')} head={[t('thes.topic'), t('common.level'), t('thes.proposed_by'), t('common.state'), '']}>
-            {data.topics.map(topic => <tr key={topic.id}><td>{topic.title}</td><td>{levelLabels[topic.level]}</td><td>{topic.name}</td><td>{t(topicStates[topic.state])}</td>
+            {data.topics.map(topic => <tr key={topic.id}><td>{topic.title}</td><td>{t(levelLabels[topic.level])}</td><td>{topic.name}</td><td>{t(topicStates[topic.state])}</td>
               <td>{can.validate && topic.state === 'proposed' && topic.proposed_by !== actor && <div className="studio-actions">
                 <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'open' }} submit={t('common.open')} />
                 <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'closed' }} submit={t('act.refuse')} /></div>}</td></tr>)}
@@ -81,7 +81,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
         )}
         <Editor summary={t('thes.propose_topic')}>
           <ActionForm action={api + 'topics'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.propose')}>
-            <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
             <label className="studio-wide">{t('thes.topic')}<input name="title" required maxLength={300} /></label>
             <label className="studio-wide">{t('thes.presentation')}<textarea name="summary" required maxLength={6000} /></label>
           </ActionForm>
@@ -91,7 +91,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
         {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : (
           <Table label={t('common.projects')} head={[t('common.title'), t('common.author'), t('common.level'), t('role.director'), t('common.state')]}>
             {data.projects.map(item => <tr key={item.id}><td><a href={`/memoires/projet?id=${item.id}`}>{item.title}</a>{item.confidential && <> <Badge tone="muted">confidentiel</Badge></>}</td>
-              <td>{item.author}</td><td>{levelLabels[item.level]}</td><td>{item.director ?? <Badge tone="warn">{t('thes.to_appoint')}</Badge>}</td><td>{projectStates[item.state]}</td></tr>)}
+              <td>{item.author}</td><td>{t(levelLabels[item.level])}</td><td>{item.director ?? <Badge tone="warn">{t('thes.to_appoint')}</Badge>}</td><td>{t(projectStates[item.state])}</td></tr>)}
           </Table>
         )}
       </Panel>

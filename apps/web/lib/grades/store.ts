@@ -6,6 +6,8 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, flag, integer, list, numeric, optional, Problem, text, utcTime, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
+import { documentVoice } from '@/lib/i18n/document';
 
 // Grades, credits and juries (module GRD). Staff rights on the cohort's owner
 // scope; an offering teacher enters the marks of the units their course belongs
@@ -15,8 +17,8 @@ import { dispatch } from '@/lib/notifications/store';
 type Right = 'read' | 'policy' | 'enter' | 'validate' | 'jury' | 'appeal';
 const sessions = ['first', 'resit'] as const;
 const absences = ['none', 'justified', 'unjustified'] as const;
-export const sessionLabels: Record<string, string> = { first: 'Première session', resit: 'Seconde session' };
-export const roundingLabels: Record<string, string> = { half_up: 'Au plus proche (0,5 vers le haut)', half_even: 'Au plus proche (0,5 vers le pair)', down: 'Par défaut (tronqué)', up: 'Par excès' };
+export const sessionLabels: Record<string, Key> = { first: 'marks.session_labels.first', resit: 'marks.session_labels.resit' };
+export const roundingLabels: Record<string, Key> = { half_up: 'marks.rounding_labels.half_up', half_even: 'marks.rounding_labels.half_even', down: 'marks.rounding_labels.down', up: 'marks.rounding_labels.up' };
 export { outcomeLabels };
 
 async function rights(store: Queryable, actor: string, scopeId: string) {
@@ -229,9 +231,10 @@ async function juryAction(store: Queryable, actor: string, action: string, input
       const { rows } = await store.query("SELECT 1 FROM unoa.jury WHERE cohort_id = $1 AND period_id = $2 AND session = 'first' AND state = 'published'", [cohortId, periodId]);
       ensure(rows[0], 422, 'La seconde session suit la publication de la première');
     }
+    const voice = await documentVoice(store, cohort.owner_scope_id);
     const { rows } = await store.query<{ id: string }>(`INSERT INTO unoa.jury(scope_id, cohort_id, period_id, session, label, policy_id, quorum, publish_at, created_by)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, [cohort.owner_scope_id, cohortId, periodId, session,
-      optional(input.label, text(200, 'Libellé')) ?? `Jury ${period.label} — ${sessionLabels[session].toLowerCase()}`, policy.id, policy.jury_quorum, utcTime(input.publishAt), actor]).catch(error => {
+      optional(input.label, text(200, 'Libellé')) ?? voice.t('marks.jury_label', { period: period.label, session: voice.t(sessionLabels[session]) }), policy.id, policy.jury_quorum, utcTime(input.publishAt), actor]).catch(error => {
       if (error?.code === '23505') throw new Problem(409, 'Un jury existe déjà pour cette période et cette session');
       throw error;
     });
@@ -293,13 +296,26 @@ async function juryAction(store: Queryable, actor: string, action: string, input
         [jury.id, registration.id, result.average, result.outcome, result.credits, JSON.stringify(result.units), jury.policy_id]);
     }
     await store.query('UPDATE unoa.jury_member SET present = (account_id = ANY($2::uuid[])) WHERE jury_id = $1', [jury.id, [...present]]);
-    const names = members.map(member => `${member.name ?? member.account_id.slice(0, 8)} (${member.role === 'president' ? 'président' : 'membre'}, ${present.has(member.account_id) ? 'présent' : 'absent'})`);
+    // Sealed in the establishment's own language, once and for all (REQ-I18N-010).
+    const voice = await documentVoice(store, jury.scope_id);
+    const names = members.map(member => voice.t('minutes.member', {
+      name: member.name ?? member.account_id.slice(0, 8),
+      role: voice.t(member.role === 'president' ? 'minutes.president' : 'minutes.jury_member'),
+      presence: voice.t(present.has(member.account_id) ? 'minutes.present' : 'minutes.absent'),
+    }));
     const minutes = [
-      `Procès-verbal — ${jury.label}`, `Règle appliquée : ${policyRow.label} (effet ${policyRow.effective_from}, échelle ${Number(policyRow.scale_max)}, seuil ${Number(policyRow.pass_mark)}, `
-        + `compensation ${policyRow.compensation ? 'oui' : 'non'}, arrondi ${policyRow.rounding} à ${policyRow.decimals} décimale(s))`,
-      `Quorum : ${present.size} / ${jury.quorum} requis`, `Membres : ${names.join(' ; ')}`, '',
-      ...decisions.map(({ registration, result }) => `${registration.matricule} · ${registration.name ?? ''} · moyenne ${result.average ?? '—'} · ${outcomeLabels[result.outcome]} · ${result.credits} crédit(s)`),
-      '', optional(input.minutes, text(8000, 'Observations du jury')) ?? 'Sans observation.',
+      voice.t('minutes.jury_title', { label: jury.label }),
+      voice.t('minutes.policy', {
+        label: policyRow.label, from: policyRow.effective_from, scale: Number(policyRow.scale_max), pass: Number(policyRow.pass_mark),
+        compensation: voice.t(policyRow.compensation ? 'common.yes' : 'common.no'), rounding: policyRow.rounding, decimals: policyRow.decimals,
+      }),
+      voice.t('minutes.quorum', { present: present.size, quorum: jury.quorum }),
+      voice.t('minutes.members', { members: names.join(' ; ') }), '',
+      ...decisions.map(({ registration, result }) => voice.t('minutes.decision_line', {
+        matricule: registration.matricule, name: registration.name ?? '', average: result.average ?? '—',
+        outcome: voice.t(outcomeLabels[result.outcome]), credits: result.credits,
+      })),
+      '', optional(input.minutes, text(8000, 'Observations du jury')) ?? voice.t('minutes.no_observation'),
     ].join('\n');
     await store.query("UPDATE unoa.jury SET state = 'deliberated', deliberated_at = now(), minutes = $2, minutes_sha256 = $3 WHERE id = $1", [jury.id, minutes, sha(minutes)]);
     await audit(store, actor, jury.scope_id, 'grd.deliberated', correlation, jury.id);
@@ -596,6 +612,7 @@ export async function invariants(settings: IamSettings, actor: string, scope: st
   const drift: { kind: string; detail: string }[] = [];
   for (const { id } of juries) {
     const jury = await juryOf(store, id);
+    const driftVoice = await documentVoice(store, jury.scope_id);
     const policy = engine(await policyById(store, jury.policy_id));
     const data = await sheet(store, jury, true);
     const { rows: decisions } = await store.query<{ registration_id: string; outcome: string; credits: string; average: string | null }>(`
@@ -606,7 +623,7 @@ export async function invariants(settings: IamSettings, actor: string, scope: st
       if (!registration || !data.units.some(unit => registration.units.includes(unit.id))) continue;
       const result = wrap(() => deliberate(policy, data.inputs(registration.id, registration.units), jury.session));
       if (result.outcome !== decision.outcome || result.credits !== Number(decision.credits) || (result.average ?? null) !== (decision.average === null ? null : Number(decision.average))) {
-        drift.push({ kind: 'decision_differs_from_rules', detail: `${jury.label} : ${registration.matricule} — décision enregistrée ${outcomeLabels[decision.outcome as keyof typeof outcomeLabels]}, recalcul ${outcomeLabels[result.outcome]}` });
+        drift.push({ kind: 'decision_differs_from_rules', detail: driftVoice.t('marks.drift_detail', { jury: jury.label, matricule: registration.matricule, recorded: driftVoice.t(outcomeLabels[decision.outcome as keyof typeof outcomeLabels]), recomputed: driftVoice.t(outcomeLabels[result.outcome]) }) });
       }
     }
   }

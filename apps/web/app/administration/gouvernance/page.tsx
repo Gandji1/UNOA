@@ -65,7 +65,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
       <main id="contenu" className="studio">
         {crumbs([council.scope_label, `${path}?scope=${council.scope_id}`], [council.name])}
         <section className="studio-heading"><p className="eyebrow">{council.kind} · {council.scope_label}</p><h1>{council.name}</h1>
-          <p className="muted">Quorum {council.quorum_percent} % · {majorityLabels[council.majority]}</p></section>
+          <p className="muted">{t('gov.quorum')} {council.quorum_percent} % · {t(majorityLabels[council.majority])}</p></section>
         {notice}
         <Panel title={t('gov.meetings')} id="seances">
           {data.meetings.length === 0 ? <p>{t('gov.no_meeting')}</p> : (
@@ -88,7 +88,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
           <Table label={t('common.members')} head={[t('common.member'), t('common.office'), t('gov.vote'), t('gov.term'), '']}>
             {data.members.map(item => (
               <tr key={item.id}><td>{item.name ?? '—'}</td><td>{t(offices[item.office])}</td><td>{item.voting ? t('common.yes') : t('common.no')}</td>
-                <td>{item.starts_on} → {item.ends_on ?? 'en cours'}</td>
+                <td>{item.starts_on} → {item.ends_on ?? t('gov.term_running')}</td>
                 <td>{rights?.manage && (!item.ends_on || item.ends_on > new Date().toISOString().slice(0, 10)) && (
                   <ActionForm inline action={api + 'end-member'} back={back} hidden={{ councilId: council.id, memberId: item.id }} submit={t('gov.end_term')}>
                     <input name="endsOn" type="date" required aria-label={t('gov.term_end_of', { name: item.name ?? '' })} /></ActionForm>
@@ -110,7 +110,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
         </Panel>
         <Panel title={t('gov.delegations')} id="delegations">
           {data.delegations.length === 0 ? <p>{t('gov.no_delegation')}</p> :
-            <ul>{data.delegations.map(item => <li key={item.id}>{item.name} — du {item.starts_on} au {item.ends_on} — {item.reason}</li>)}</ul>}
+            <ul>{data.delegations.map(item => <li key={item.id}>{t('gov.delegation_line', { name: item.name ?? '', from: item.starts_on, to: item.ends_on, reason: item.reason ?? '' })}</li>)}</ul>}
           {rights?.manage && active.length > 0 && (
             <ActionForm inline action={api + 'delegations'} back={back} hidden={{ councilId: council.id }} submit={t('gov.delegate')}>
               <select name="memberId" aria-label={t('gov.delegate_to')}>{active.filter(item => item.voting).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -147,7 +147,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
               <label className="studio-wide">{t('common.name')}<input name="name" required maxLength={200} placeholder={t('gov.council_example')} /></label>
               <label>{t('common.nature')}<input name="kind" required maxLength={120} placeholder={t('gov.council_kind_example')} /></label>
               <label>{t('gov.quorum')}<input name="quorumPercent" type="number" min={1} max={100} defaultValue={50} required /></label>
-              <label>{t('gov.majority')}<select name="majority">{Object.entries(majorityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+              <label>{t('gov.majority')}<select name="majority">{Object.entries(majorityLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
             </ActionForm>
           </Editor>
         )}

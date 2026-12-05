@@ -51,9 +51,9 @@ export default async function Formation({ params, searchParams }: Params) {
           <h1>{version.title}</h1>
           <p>{program.owner} · {program.institution}</p>
           <p className="badges">
-            <span className={'badge badge-' + (program.regulatoryStatus === 'authorized' ? 'ok' : 'muted')}>{regulatoryLabels[program.regulatoryStatus]}</span>
+            <span className={'badge badge-' + (program.regulatoryStatus === 'authorized' ? 'ok' : 'muted')}>{t(regulatoryLabels[program.regulatoryStatus])}</span>
             <span className={'badge badge-' + (program.admissionOpen ? 'ok' : 'muted')}>{program.admissionOpen ? t('pub.applications_open') : t('pub.applications_closed')}</span>
-            <span className="badge badge-muted">Version {version.number}</span>
+            <span className="badge badge-muted">{t('pub.version_badge', { number: version.number })}</span>
           </p>
         </div>
       </section>
@@ -92,7 +92,7 @@ export default async function Formation({ params, searchParams }: Params) {
         {sheet.periods.map(period => (
           <article key={period.ordinal} className="period">
             <h3>{period.label}</h3>
-            {period.groups.map(group => <p key={group.id} className="muted">Options « {group.label} » : {group.min} à {group.max} au choix</p>)}
+            {period.groups.map(group => <p key={group.id} className="muted">{t('pub.option_group', { label: group.label, min: group.min, max: group.max })}</p>)}
             <div className="studio-table" role="region" aria-label={'UE ' + period.label} tabIndex={0}>
               <table>
                 <thead><tr><th scope="col">{t('common.code')}</th><th scope="col">UE</th><th scope="col">{t('pub.credits')}</th><th scope="col">{t('pub.volumes')}</th><th scope="col">{t('pub.course')}</th><th scope="col">{t('pub.prerequisites')}</th></tr></thead>
@@ -132,8 +132,8 @@ export default async function Formation({ params, searchParams }: Params) {
         )}
       </section>
       {sheet.program.labels.length > 0 && <section><h2>{t('pub.other_languages')}</h2>
-        <ul>{sheet.program.labels.map(label => <li key={label.language} lang={label.language}>{label.title}{label.summary ? ' — ' + label.summary : ''}</li>)}</ul></section>}
-      <p className="muted">Version publiée le {format.day(version.publishedAt, 'UTC')}.</p>
+        <ul>{sheet.program.labels.map(label => <li key={label.language} lang={label.language}>{t('pub.other_language_line', { title: label.title, summary: label.summary ? ' — ' + label.summary : '' })}</li>)}</ul></section>}
+      <p className="muted">{t('pub.published_on', { at: format.day(version.publishedAt, 'UTC') })}</p>
     </main>
   );
 }

@@ -20,7 +20,7 @@ const api = '/api/v1/short/';
 const courseStates: Record<string, [Key, 'warn' | 'ok' | 'muted']> = { draft: ['state.draft', 'warn'], published: ['state.published_f', 'ok'], archived: ['state.archived_f', 'muted'] };
 
 export default async function ShortAdmin({ searchParams }: { searchParams: Promise<Search> }) {
-  const { t } = await speak();
+  const { format, t } = await speak();
   const { settings, actor } = await learner();
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
@@ -54,9 +54,9 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
           return (
             <section key={course.id} className="studio-panel">
               <h3>{course.title} <Badge tone={courseStates[course.state][1]}>{t(courseStates[course.state][0])}</Badge></h3>
-              <p className="muted">{course.code} · {Number(course.duration_hours)} h · réussite à {course.pass_threshold} / 100 par module · {course.credential ? `document : ${course.credential}` : 'sans document'}
+              <p className="muted">{t('cpd.course_line', { code: course.code, hours: format.number(Number(course.duration_hours)), threshold: format.number(Number(course.pass_threshold)), credential: course.credential ? t('cpd.credential_is', { label: course.credential }) : t('cpd.no_credential') })}
                 {course.competencies.length ? ` · ${course.competencies.join(', ')}` : ''}</p>
-              <ol>{modules.map(module => <li key={module.id}>{module.title} ({Number(module.hours)} h){module.content ? ` — contenu réutilisé : ${module.content}, licence : ${module.licence}` : ''}</li>)}</ol>
+              <ol>{modules.map(module => <li key={module.id}>{module.title} ({Number(module.hours)} h){module.content ? t('cpd.reused_content', { content: module.content, licence: module.licence ?? '' }) : ''}</li>)}</ol>
               {can.manage && course.state === 'draft' && (
                 <Editor summary={t('cpd.add_module')}>
                   <ActionForm action={api + 'modules'} back={back} hidden={{ courseId: course.id }} submit={t('common.add')}>
@@ -97,7 +97,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
             <ActionForm action={api + 'sessions'} back={back} submit={t('cpd.open_session')}>
               <label>{t('cpd.course')}<select name="courseId">{published.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
               <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
-              <label>{t('common.modality')}<select name="modality">{Object.entries(modalityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.modality')}<select name="modality">{Object.entries(modalityLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label>{t('common.start')}<input type="date" name="startsOn" required /></label>
               <label>{t('common.end')}<input type="date" name="endsOn" required /></label>
               <label>{t('cpd.capacity')}<input name="capacity" inputMode="numeric" /></label>
@@ -113,7 +113,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
           return (
             <section key={session.id} className="studio-panel">
               <h3>{course?.title} — {session.label}</h3>
-              <p className="muted">{modalityLabels[session.modality]} · {session.starts_on} → {session.ends_on}{session.capacity ? ` · ${enrolled.length}/${session.capacity}` : ''}{session.client ? ` · client : ${session.client}` : ' · publique'}</p>
+              <p className="muted">{t(modalityLabels[session.modality])} · {session.starts_on} → {session.ends_on}{session.capacity ? ` · ${enrolled.length}/${session.capacity}` : ''}{session.client ? ` · client : ${session.client}` : ' · publique'}</p>
               {can.clients && session.client_id && (
                 <ActionForm inline action={api + 'enrol-employees'} back={back} hidden={{ sessionId: session.id, clientId: session.client_id }} submit={t('cpd.enrol_staff')}>
                   <label>{t('cpd.staff_addresses')}<input name="emails" required maxLength={8000} /></label>
@@ -122,7 +122,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
               {enrolled.length > 0 && (
                 <Table label={'Inscrits — ' + session.label} head={[t('cpd.learner'), t('common.state'), t('cpd.module_result'), t('cpd.conclusion')]}>
                   {enrolled.map(item => <tr key={item.id}><td>{item.name}{item.client ? <><br /><span className="muted">{item.client}</span></> : null}</td>
-                    <td>{enrollmentStates[item.state]}{item.certificate ? <><br /><span className="muted">{item.certificate}</span></> : null}</td>
+                    <td>{t(enrollmentStates[item.state])}{item.certificate ? <><br /><span className="muted">{item.certificate}</span></> : null}</td>
                     <td>{item.state === 'enrolled' && can.train && modules.length > 0 && (
                       <ActionForm inline action={api + 'results'} back={back} hidden={{ enrollmentId: item.id }} submit={t('common.save')}>
                         <label>{t('cpd.module')}<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.title}</option>)}</select></label>
@@ -174,7 +174,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
       <Panel title={t('cpd.recognition')} id="acquis">
         {data.rpl.length === 0 ? <p>{t('empty.no_request')}</p> : data.rpl.map(item => (
           <section key={item.id} className="studio-panel">
-            <p><strong>{item.name}</strong> — {item.target} <Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{rplStates[item.state]}</Badge></p>
+            <p><strong>{item.name}</strong> — {item.target} <Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{t(rplStates[item.state])}</Badge></p>
             <p>{item.experience}</p>{item.decision && <p className="muted">{item.decision}</p>}
             {can.rpl && ['submitted', 'in_review'].includes(item.state) && item.account_id !== actor && (
               <ActionForm action={api + 'decide-rpl'} back={back} hidden={{ rplId: item.id }} submit={t('act.decide')}>

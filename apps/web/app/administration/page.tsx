@@ -73,9 +73,9 @@ export default async function Administration() {
               return (
                 <li key={step.key}>
                   <div>
-                    <strong><a href={step.href}>{step.title}</a></strong> <Badge tone={step.level === 'platform' ? 'info' : 'muted'}>{levelLabels[step.level]}</Badge>
+                    <strong><a href={step.href}>{t(step.title)}</a></strong> <Badge tone={step.level === 'platform' ? 'info' : 'muted'}>{t(levelLabels[step.level])}</Badge>
                     {count !== undefined && (count > 0 ? <Badge tone="ok">{tn('admin.done', count)}</Badge> : <Badge tone="warn">{t('admin.todo')}</Badge>)}
-                    <p className="muted">{step.detail}</p>
+                    <p className="muted">{t(step.detail)}</p>
                     <p className="muted">{t('admin.by', { roles: step.roles.map(code => roleLabel.get(code) ?? code).join(', ') })}</p>
                   </div>
                 </li>

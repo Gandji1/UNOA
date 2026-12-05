@@ -33,9 +33,9 @@ export default async function Invitation({ params, searchParams }: { params: Pro
         <h1>{t('inv.title')}</h1>
         {!preview ? <p>{t('inv.invalid')}</p> : preview.state !== 'pending' ? <p>{t(states[preview.state])} <a href="/connexion">{t('sign.title')}</a></p> : (
           <>
-            <p>Bonjour {preview.display_name}, vous êtes invité(e) à rejoindre <strong>{preview.scope_label}</strong> avec le rôle
+            <p>{t('inv.greeting', { name: preview.display_name ?? '' })} <strong>{preview.scope_label}</strong> {t('inv.with_role')}
               {' '}<strong>{preview.role_label}</strong>.</p>
-            <p className="muted">Invitation valable jusqu’au {moment(preview.expires_at)}.</p>
+            <p className="muted">{t('inv.valid_until', { at: moment(preview.expires_at) })}</p>
             {erreur && t(errors[erreur]) && <p className="studio-notice" role="alert">{t(errors[erreur])}</p>}
             <h2>{t('inv.create_access')}</h2>
             <form action="/api/v1/auth/invitation" method="post" className="studio-form">

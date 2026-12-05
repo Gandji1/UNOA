@@ -29,7 +29,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href="/enseignement">{t('teach.title')}</a> › <span aria-current="page">{t('tfile.title')}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('teach.eyebrow')}</p><h1>{t('tfile.title')}</h1>
-        <p>{t('tfile.lead')} <a href="/enseignement">studio enseignant</a>.</p></section>
+        <p>{t('tfile.lead')} <a href="/enseignement">{t('tfile.teacher_studio')}</a>.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title={t('tfile.my_profile')} id="profil">
         <ActionForm action={api + 'profile'} back={back} submit={t('tfile.save_profile')}>
@@ -44,7 +44,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
         {data.openings.length === 0 ? <p>{t('tfile.no_call')}</p> : (
           <ul className="program-grid">{data.openings.map(item => (
             <li key={item.id} className="program-card"><p className="eyebrow">{item.scope_label} · {item.level}{item.region ? ' · ' + item.region : ''}</p>
-              <h3>{item.title}</h3><p className="muted">{item.discipline} — clôture le {moment(item.closes_at)}</p><p>{item.description}</p>
+              <h3>{item.title}</h3><p className="muted">{t('tfile.closes_on', { discipline: item.discipline, at: moment(item.closes_at) })}</p><p>{item.description}</p>
               <ActionForm action={api + 'apply'} back={back} hidden={{ openingId: item.id }} submit={t('act.apply')}>
                 <label className="studio-wide">{t('tfile.proposed_course')}<input name="courseTitle" required maxLength={200} /></label>
               </ActionForm></li>
@@ -88,17 +88,17 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       <Panel title={t('tfile.my_contracts')} id="contrats">
         {data.contracts.length === 0 ? <p>{t('empty.no_contract')}</p> : (
           <Table label={t('tfile.contracts')} head={[t('scope.level.institution'), t('common.office'), t('common.period'), t('staff.hours'), t('tfile.pay'), t('common.state'), '']}>
-            {data.contracts.map(item => <tr key={item.id}><td>{item.scope_label}</td><td>{functionLabels[item.function]}</td><td>{item.starts_on} → {item.ends_on}</td>
+            {data.contracts.map(item => <tr key={item.id}><td>{item.scope_label}</td><td>{t(functionLabels[item.function])}</td><td>{item.starts_on} → {item.ends_on}</td>
               <td>{Number(item.hours)}</td><td>{(Number(item.hours) * Number(item.hourly_rate)).toFixed(2)} {item.currency}</td>
-              <td>{t(contractStates[item.state])}{item.state === 'draft' && <p className="muted">Vous : {item.teacher_signed_at ? t('staff.signed_lc') : t('firm.to_sign')} · établissement : {item.institution_signed_at ? t('staff.signed_lc') : 'en attente'}</p>}</td>
+              <td>{t(contractStates[item.state])}{item.state === 'draft' && <p className="muted">{t('tfile.signature_state', { teacher: item.teacher_signed_at ? t('staff.signed_lc') : t('firm.to_sign'), institution: item.institution_signed_at ? t('staff.signed_lc') : t('common.awaiting') })}</p>}</td>
               <td>{item.state === 'draft' && !item.teacher_signed_at && <ActionForm inline action={api + 'my-sign'} back={back} hidden={{ contractId: item.id }} submit={t('tfile.sign_contract')} />}</td></tr>)}
           </Table>
         )}
       </Panel>
       <Panel title={t('tfile.assignments')} id="affectations">
         {data.assignments.length === 0 ? <p>{t('tfile.no_assignment')}</p> : <ul>{data.assignments.map(item => (
-          <li key={item.id}><strong>{item.course}</strong> · {item.offering} · {functionLabels[item.function]} · {Number(item.hours)} h {item.state === 'ended' && <Badge tone="muted">{t('tfile.finished_f')}</Badge>}
-            <ul>{item.obligations.map(obligation => <li key={obligation.id}>{obligation.label} — échéance {obligation.due_on} {obligation.done_at ? <Badge tone="ok">fait</Badge>
+          <li key={item.id}><strong>{item.course}</strong> · {item.offering} · {t(functionLabels[item.function])} · {Number(item.hours)} h {item.state === 'ended' && <Badge tone="muted">{t('tfile.finished_f')}</Badge>}
+            <ul>{item.obligations.map(obligation => <li key={obligation.id}>{t('tfile.obligation_line', { label: obligation.label, due: obligation.due_on })} {obligation.done_at ? <Badge tone="ok">{t('tfile.done_m')}</Badge>
               : <ActionForm inline action={api + 'obligation-done'} back={back} hidden={{ obligationId: obligation.id }} submit={t('tfile.mark_done')} />}</li>)}</ul></li>
         ))}</ul>}
       </Panel>

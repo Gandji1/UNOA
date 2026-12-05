@@ -26,9 +26,9 @@ export default async function ExamensNationaux() {
         {exams.length === 0 ? <p>{t('pexn.none')}</p> : (
           <ul className="program-grid">{exams.map(item => (
             <li key={item.id} className="program-card">
-              <p className="eyebrow">Autorité organisatrice : {item.authority}</p>
+              <p className="eyebrow">{t('pexn.authority_line', { authority: item.authority })}</p>
               <h2>{item.title}</h2>
-              <p className="muted">{item.session_label} · information publiée par {item.scope_label}</p>
+              <p className="muted">{t('pexn.published_by', { session: item.session_label, scope: item.scope_label })}</p>
               <p>{item.description}</p>
               {item.official_url && <p><a href={item.official_url} rel="noopener noreferrer">{t('pexn.official_source')}</a></p>}
             </li>

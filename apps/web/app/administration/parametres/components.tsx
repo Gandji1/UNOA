@@ -27,7 +27,7 @@ export async function DefinitionEditor({ scopeId, types }: { scopeId: string; ty
         <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
         <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={500} required /></label>
         <label>{t('common.type')}<select name="kind">{Object.entries(kindLabels).map(([key, label]) =>
-          <option key={key} value={key}>{label}</option>
+          <option key={key} value={key}>{t(label)}</option>
         )}</select></label>
         <label>{t('conf.optional_default')}<input name="defaultValue" maxLength={1000} aria-describedby="default-format" /></label>
         <p id="default-format" className="studio-wide">{t('conf.boolean_help')}</p>

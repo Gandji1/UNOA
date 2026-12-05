@@ -5,14 +5,16 @@ import { boundedText, choice, day, ensure, flag, integer, optional, Problem, tex
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { director, integrityClear, projectOf, ruleOf, type ProjectRow } from '@/lib/theses/store';
+import type { Key } from '@unoa/domain/i18n';
+import { diagnostic, documentVoice } from '@/lib/i18n/document';
 
 // Doctorate (module PHD). The thesis itself, its supervision, drafts, jury,
 // defence and archive are the shared thesis model; this module adds the
 // doctoral school, admission, enrolment, monitoring and authorisation to defend.
 
 type Right = 'read' | 'manage' | 'decide' | 'authorize' | 'ethics';
-export const reviewLabels: Record<string, string> = { continue: 'Poursuite', continue_with_conditions: 'Poursuite sous conditions', stop: 'Arrêt' };
-export const ethicsLabels: Record<string, string> = { approved: 'Favorable', conditions: 'Favorable sous conditions', refused: 'Défavorable' };
+export const reviewLabels: Record<string, Key> = { continue: 'phd.review_labels.continue', continue_with_conditions: 'phd.review_labels.continue_with_conditions', stop: 'phd.review_labels.stop' };
+export const ethicsLabels: Record<string, Key> = { approved: 'phd.ethics_labels.approved', conditions: 'phd.ethics_labels.conditions', refused: 'phd.ethics_labels.refused' };
 const year = /^[0-9]{4}-[0-9]{4}$/;
 
 async function rights(store: Queryable, actor: string, scopeId: string) {
@@ -54,13 +56,19 @@ export async function defenseConditions(store: Queryable, project: ProjectRow, m
   const ethics = await ethicsState(store, project.id);
   const ethicsRequired = rule.ethics_required || meta.ethics_needed;
   const { rows: [stopped] } = await store.query("SELECT 1 FROM unoa.progress_review WHERE project_id = $1 AND decision = 'stop'", [project.id]);
-  const conditions = [
-    { label: 'Inscription en cours de validité', met: !!enrollment },
-    { label: 'Directeur de thèse en fonction', met: !!(await director(store, project.id)) },
-    { label: `Formations doctorales validées : ${hours} h / ${rule.training_hours ?? 0} h`, met: hours >= (rule.training_hours ?? 0) },
-    { label: ethicsRequired ? `Avis éthique favorable (${ethics ? ethicsLabels[ethics].toLowerCase() : 'absent'})` : 'Avis éthique non requis', met: !ethicsRequired || ethics === 'approved' || ethics === 'conditions' },
-    { label: 'Aucune décision d’arrêt du comité de suivi', met: !stopped },
-    { label: 'Dernière version contrôlée sans suspicion de plagiat', met: (await integrityClear(store, project.id)) === 'clear' },
+  // Each condition names its wording in the catalogue, so the checklist is read
+  // in the language of whoever opens the file and sealed in the establishment's
+  // language when the defence is authorised.
+  const voice = await documentVoice(store, project.scope_id);
+  const conditions: { label: Key; values?: Record<string, string | number>; met: boolean }[] = [
+    { label: 'phd.condition.enrollment', met: !!enrollment },
+    { label: 'phd.condition.director', met: !!(await director(store, project.id)) },
+    { label: 'phd.condition.training', values: { done: hours, required: rule.training_hours ?? 0 }, met: hours >= (rule.training_hours ?? 0) },
+    ethicsRequired
+      ? { label: 'phd.condition.ethics' as Key, values: { state: ethics ? voice.t(ethicsLabels[ethics]).toLocaleLowerCase(voice.language) : voice.t('phd.condition.ethics_absent') }, met: ethics === 'approved' || ethics === 'conditions' }
+      : { label: 'phd.condition.ethics_not_required' as Key, met: true },
+    { label: 'phd.condition.no_stop', met: !stopped },
+    { label: 'phd.condition.integrity', met: (await integrityClear(store, project.id)) === 'clear' },
   ];
   return conditions;
 }
@@ -176,7 +184,7 @@ async function followUp(store: Queryable, actor: string, action: string, input: 
     const { rowCount } = await store.query('UPDATE unoa.progress_review SET opinion = $3, decision = $4, decided_by = $5, decided_at = now() WHERE project_id = $1 AND academic_year = $2 AND decision IS NULL',
       [project.id, academicYear(input.academicYear), boundedText(input.opinion, 8000, 'Avis motivé'), decision, actor]);
     ensure(rowCount, 409, 'Aucun rapport en attente pour cette année');
-    await dispatch(store, { event: 'phd.review', scopeId: project.scope_id, recipients: [project.author_id], correlation, values: { year: String(input.academicYear), decision: reviewLabels[decision] }, link: '/doctorat' });
+    await dispatch(store, { event: 'phd.review', scopeId: project.scope_id, recipients: [project.author_id], correlation, values: { year: String(input.academicYear), decision: { key: reviewLabels[decision] } }, link: '/doctorat' });
   } else if (action === 'trainings') {
     ensure(project.author_id === actor, 403, 'Formation déclarée par le doctorant');
     await store.query('INSERT INTO unoa.doctoral_training(project_id, kind, title, hours, evidence) VALUES ($1, $2, $3, $4, $5)', [project.id,
@@ -203,8 +211,10 @@ async function followUp(store: Queryable, actor: string, action: string, input: 
     ensure(project.author_id !== actor && (await director(store, project.id)) !== actor, 403, 'L’autorisation revient à une personne extérieure à la thèse');
     const conditions = await defenseConditions(store, project, meta);
     const missing = conditions.filter(item => !item.met);
-    ensure(missing.length === 0, 422, 'Conditions non remplies : ' + missing.map(item => item.label).join(' ; '));
-    await store.query('INSERT INTO unoa.defense_authorization(project_id, authorized_by, conditions) VALUES ($1, $2, $3)', [project.id, actor, conditions.map(item => item.label).join(' ; ')]).catch(error => {
+    ensure(missing.length === 0, 422, diagnostic.t('phd.conditions_unmet', { missing: missing.map(item => diagnostic.t(item.label, item.values)).join(' ; ') }));
+    // The authorisation keeps the conditions as the establishment words them.
+    const sealed = await documentVoice(store, project.scope_id);
+    await store.query('INSERT INTO unoa.defense_authorization(project_id, authorized_by, conditions) VALUES ($1, $2, $3)', [project.id, actor, conditions.map(item => sealed.t(item.label, item.values)).join(' ; ')]).catch(error => {
       if (error?.code === '23505') throw new Problem(409, 'Soutenance déjà autorisée');
       throw error;
     });

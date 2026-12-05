@@ -51,7 +51,7 @@ export default async function Lesson({ params, searchParams }: Props) {
       <article className="studio-panel">
         <h1>{lesson.title}</h1>
         <p className="badges">{lesson.expected_minutes && <Badge tone="muted">{lesson.expected_minutes} min</Badge>}
-          {due && <Badge tone="warn">Échéance : {formatInZone(due.due_at, offering.time_zone)}</Badge>}
+          {due && <Badge tone="warn">{t('les.deadline', { at: formatInZone(due.due_at, offering.time_zone) })}</Badge>}
           {done && <Badge tone="ok">{t('state.ended_f')}</Badge>}</p>
         {(lesson.kind === 'video' || lesson.kind === 'audio') && (lesson.media_url || lesson.asset_id) && (
           <Player said={await dictate(playerKeys)} kind={lesson.kind} src={lesson.asset_id ? files + lesson.asset_id : lesson.media_url!}
@@ -72,7 +72,7 @@ export default async function Lesson({ params, searchParams }: Props) {
                     <img src={files + lesson.asset_id} alt={lesson.title} /></figure>
                 : null}
             <p><a className="secondary" href={files + lesson.asset_id} rel="noopener noreferrer"
-              {...(lesson.downloadable ? { download: '' } : {})}>Télécharger : {lesson.asset_title}</a></p>
+              {...(lesson.downloadable ? { download: '' } : {})}>{t('les.download', { title: lesson.asset_title ?? '' })}</a></p>
           </>
         )}
         {(lesson.kind === 'document' || lesson.kind === 'link') && lesson.media_url && (

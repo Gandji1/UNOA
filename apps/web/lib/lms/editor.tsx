@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Markup } from './markup';
+import { say, type Said } from '@/lib/i18n/client';
+import type { Key } from '@unoa/domain/i18n';
 
 // Lesson editor: a writing pane, a live preview of exactly what the learner
 // will read, buttons that insert the markup for people who do not want to
@@ -8,23 +10,29 @@ import { Markup } from './markup';
 
 export interface LibraryItem { id: string; kind: string; format: string; title: string; alt_text: string | null }
 
-const tools: { label: string; title: string; before: string; after?: string; block?: boolean }[] = [
-  { label: 'Titre', title: 'Titre de section', before: '## ', block: true },
-  { label: 'Gras', title: 'Texte en gras', before: '**', after: '**' },
-  { label: 'Italique', title: 'Texte en italique', before: '*', after: '*' },
-  { label: 'Liste', title: 'Liste à puces', before: '- ', block: true },
-  { label: 'À retenir', title: 'Encadré « à retenir »', before: '> [cle] ', block: true },
-  { label: 'Attention', title: 'Encadré d’avertissement', before: '> [attention] ', block: true },
-  { label: 'Formule', title: 'Formule scientifique (TeX)', before: '$', after: '$' },
-  { label: 'Formule centrée', title: 'Formule mise en évidence', before: '\n$$\n', after: '\n$$\n', block: true },
-  { label: 'Tableau', title: 'Tableau', before: '\n| Colonne A | Colonne B |\n| --- | --- |\n| valeur | valeur |\n', block: true },
-  { label: 'Lien', title: 'Lien vers une page', before: '[texte](https://', after: ')' },
+// Each tool names its own words in the catalogue; the table skeleton is built
+// from translated column and cell names so a teacher writing in English does
+// not receive a French table to edit.
+const tools: { label: Key; title: Key; before: string | ((t: (key: Key) => string) => string); after?: string; block?: boolean }[] = [
+  { label: 'edit.tool.heading', title: 'edit.tool.heading_title', before: '## ', block: true },
+  { label: 'edit.tool.bold', title: 'edit.tool.bold_title', before: '**', after: '**' },
+  { label: 'edit.tool.italic', title: 'edit.tool.italic_title', before: '*', after: '*' },
+  { label: 'edit.tool.list', title: 'edit.tool.list_title', before: '- ', block: true },
+  { label: 'edit.tool.keypoint', title: 'edit.tool.keypoint_title', before: '> [cle] ', block: true },
+  { label: 'edit.tool.warning', title: 'edit.tool.warning_title', before: '> [attention] ', block: true },
+  { label: 'edit.tool.formula', title: 'edit.tool.formula_title', before: '$', after: '$' },
+  { label: 'edit.tool.formula_block', title: 'edit.tool.formula_block_title', before: '\n$$\n', after: '\n$$\n', block: true },
+  { label: 'edit.tool.table', title: 'edit.tool.table_title',
+    before: t => `\n| ${t('edit.table.column_a')} | ${t('edit.table.column_b')} |\n| --- | --- |\n| ${t('edit.table.value')} | ${t('edit.table.value')} |\n`, block: true },
+  { label: 'edit.tool.link', title: 'edit.tool.link_title', before: t => `[${t('edit.table.link_text')}](https://`, after: ')' },
 ];
 
-export function LessonEditor({ versionId, lessonId, name = 'body', label, defaultValue = '', rows = 14, library = [], draft }: {
+export function LessonEditor({ versionId, lessonId, name = 'body', label, defaultValue = '', rows = 14, library = [], draft, said }: {
   versionId: string; lessonId?: string; name?: string; label: string; defaultValue?: string; rows?: number;
-  library?: LibraryItem[]; draft?: { body: string | null; saved_at: string } | null;
+  library?: LibraryItem[]; draft?: { body: string | null; saved_at: string } | null; said: Said;
 }) {
+  const t = say(said);
+  const stamp = new Intl.DateTimeFormat(said.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: said.timeZone });
   const area = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(defaultValue);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
@@ -56,11 +64,12 @@ export function LessonEditor({ versionId, lessonId, name = 'body', label, defaul
     const start = node.selectionStart;
     const end = node.selectionEnd;
     const selected = value.slice(start, end);
-    const next = value.slice(0, start) + tool.before + selected + (tool.after ?? '') + value.slice(end);
+    const before = typeof tool.before === 'string' ? tool.before : tool.before(t);
+    const next = value.slice(0, start) + before + selected + (tool.after ?? '') + value.slice(end);
     setValue(next);
     requestAnimationFrame(() => {
       node.focus();
-      const at = start + tool.before.length + selected.length;
+      const at = start + before.length + selected.length;
       node.setSelectionRange(at, at);
     });
   };
@@ -76,25 +85,25 @@ export function LessonEditor({ versionId, lessonId, name = 'body', label, defaul
 
   return (
     <div className="lesson-editor studio-wide">
-      <div className="editor-toolbar" role="toolbar" aria-label="Mise en forme">
+      <div className="editor-toolbar" role="toolbar" aria-label={t('edit.formatting')}>
         {tools.map(tool => (
-          <button key={tool.label} type="button" className="tool-chip" title={tool.title} onClick={() => insert(tool)}>{tool.label}</button>
+          <button key={tool.label} type="button" className="tool-chip" title={t(tool.title)} onClick={() => insert(tool)}>{t(tool.label)}</button>
         ))}
         {library.length > 0 && (
-          <select className="tool-chip" aria-label="Insérer un fichier de la médiathèque" value=""
+          <select className="tool-chip" aria-label={t('edit.insert_from_library')} value=""
             onChange={event => { const item = library.find(row => row.id === event.target.value); if (item) insertFile(item); }}>
-            <option value="">Insérer un fichier…</option>
+            <option value="">{t('edit.insert_file')}</option>
             {library.map(item => <option key={item.id} value={item.id}>{item.title} ({item.format})</option>)}
           </select>
         )}
-        <button type="button" className="tool-chip" aria-pressed={preview} onClick={() => setPreview(!preview)}>Aperçu</button>
+        <button type="button" className="tool-chip" aria-pressed={preview} onClick={() => setPreview(!preview)}>{t('edit.preview')}</button>
         <span className="editor-state" role="status">
-          {state === 'saving' ? 'Enregistrement…' : state === 'saved' ? 'Brouillon enregistré' : state === 'failed' ? 'Brouillon non enregistré' : ''}
+          {state === 'saving' ? t('edit.saving') : state === 'saved' ? t('edit.draft_saved') : state === 'failed' ? t('edit.draft_not_saved') : ''}
         </span>
       </div>
       {draft?.body && draft.body !== defaultValue && (
-        <p className="studio-notice">Un brouillon plus récent existe ({new Date(draft.saved_at).toLocaleString('fr-FR')}).{' '}
-          <button type="button" className="secondary" onClick={() => setValue(draft.body ?? '')}>Reprendre le brouillon</button></p>
+        <p className="studio-notice">{t('edit.newer_draft', { at: stamp.format(new Date(draft.saved_at)) })}{' '}
+          <button type="button" className="secondary" onClick={() => setValue(draft.body ?? '')}>{t('edit.resume_draft')}</button></p>
       )}
       <div className={preview ? 'editor-panes' : ''}>
         <label className="editor-pane">{label}
@@ -102,8 +111,8 @@ export function LessonEditor({ versionId, lessonId, name = 'body', label, defaul
         </label>
         {preview && (
           <div className="editor-pane preview" aria-live="polite">
-            <p className="eyebrow">Aperçu pour l’étudiant</p>
-            <div className="preview-body">{value.trim() ? <Markup source={value} /> : <p className="muted">La leçon apparaîtra ici au fil de la saisie.</p>}</div>
+            <p className="eyebrow">{t('edit.student_preview')}</p>
+            <div className="preview-body">{value.trim() ? <Markup source={value} /> : <p className="muted">{t('edit.preview_empty')}</p>}</div>
           </div>
         )}
       </div>

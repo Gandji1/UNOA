@@ -1,5 +1,6 @@
 import 'server-only';
 import { eventOf, language, render, sensitiveNotice } from '@unoa/domain/messages';
+import { translator, type Key } from '@unoa/domain/i18n';
 import type { IamSettings } from '@/lib/iam/settings';
 import { database } from '@/lib/iam/sessions';
 import { uuid } from '@/lib/shared/validation';
@@ -11,14 +12,29 @@ import type { Queryable } from '@/lib/server/db';
 // the recipient consented to and kept enabled becomes a "deliver" job in the
 // same transaction (outbox), drained by the worker.
 
+// A value a message carries. A plain string is the person's own data (a name, a
+// number, a title) and reads the same in every language; a `{ key }` is a word
+// of the platform, and each recipient reads it in their own language.
+export type Said = string | null | undefined | { key: Key };
+
 export interface Dispatch {
   event: string;
   scopeId: string;
   recipients: string[];
-  values: Record<string, string | null | undefined>;
+  values: Record<string, Said>;
   link: string | null;
   correlation: string;
 }
+
+// The values as one recipient reads them.
+const spoken = (values: Record<string, Said>, lang: 'fr' | 'en'): Record<string, string> => {
+  const voice = translator({ language: lang });
+  const read = (value: Said): string => {
+    if (value === null || value === undefined) return '';
+    return typeof value === 'string' ? value : voice.t(value.key);
+  };
+  return Object.fromEntries(Object.entries(values).map(([name, value]) => [name, read(value)]));
+};
 
 interface Template { id: string | null; subject: string; body: string }
 
@@ -57,11 +73,12 @@ export async function dispatch(store: Queryable, message: Dispatch) {
   for (const account of accounts) {
     const lang = language(account.language);
     const internal = await template(store, message.scopeId, message.event, 'internal', lang);
+    const values = spoken(message.values, lang);
     const { rows } = await store.query<{ id: string }>(`
       INSERT INTO unoa.notification(account_id, kind, title, body, link, scope_id, template_id, language)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
-    `, [account.id, message.event, render(internal.subject, message.values).slice(0, 200) || message.event,
-      render(internal.body, message.values).slice(0, 2000) || null, message.link, message.scopeId, internal.id, lang]);
+    `, [account.id, message.event, render(internal.subject, values).slice(0, 200) || message.event,
+      render(internal.body, values).slice(0, 2000) || null, message.link, message.scopeId, internal.id, lang]);
     for (const channel of ['email', 'sms'] as const) {
       if (!(channel === 'email' ? account.email_on : account.sms_on)) continue;
       // A sensitive event never leaves the platform with its content.
@@ -71,8 +88,8 @@ export async function dispatch(store: Queryable, message: Dispatch) {
         VALUES ('deliver', $1, $2, $3, $4) ON CONFLICT (idempotency_key) DO NOTHING
       `, [JSON.stringify({
         accountId: account.id, channel, notificationId: rows[0].id, event: message.event, templateId: external.id,
-        subject: render(external.subject, message.values).slice(0, 200),
-        body: render(external.body, message.values).slice(0, channel === 'sms' ? 480 : 2000), link: message.link,
+        subject: render(external.subject, values).slice(0, 200),
+        body: render(external.body, values).slice(0, channel === 'sms' ? 480 : 2000), link: message.link,
       }), message.scopeId, 'deliver:' + rows[0].id + ':' + channel, message.correlation]);
     }
   }

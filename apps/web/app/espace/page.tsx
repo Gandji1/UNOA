@@ -64,7 +64,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           : <p>{t('me.session_active')}</p>}
         <Notice t={t} error={error} message={message} />
         {administration && <p><a className="action" href="/administration">{t('me.admin_console')}</a></p>}
-        <p><a href="/apprendre">Mes cours{learning.length > 0 ? ` (${learning.length})` : ''}</a> · <a href="/candidature">{t('car.my_applications')}</a></p>
+        <p><a href="/apprendre">{t('me.my_courses', { count: learning.length > 0 ? ` (${learning.length})` : '' })}</a> · <a href="/candidature">{t('car.my_applications')}</a></p>
         {[configuration, territories, structures, catalogue, studio, sites].every(list => list.length === 0) && !administration &&
           <p className="muted">{t('me.no_admin_role')}</p>}
       </section>
@@ -134,7 +134,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
           )}
           <ActionForm action="/api/v1/auth/password" back="/espace" submit={t('me.change_password')}>
             <label>{t('me.current_password')}<input name="current" type="password" required autoComplete="current-password" /></label>
-            <label>Nouveau mot de passe ({rule.help})
+            <label>{t('me.new_password', { rule: rule.help })}
               <input name="password" type="password" required minLength={rule.minLength} maxLength={200} autoComplete="new-password" /></label>
           </ActionForm>
         </section>

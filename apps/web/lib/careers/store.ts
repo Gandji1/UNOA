@@ -8,6 +8,9 @@ import { boundedText, choice, day, ensure, flag, https, list, optional, Problem,
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
 import { memberRole } from '@/lib/companies/store';
+import type { Key } from '@unoa/domain/i18n';
+import { diagnostic, personVoice } from '@/lib/i18n/document';
+import type { Translator } from '@unoa/domain/i18n';
 
 // Careers (CAR) and opportunities (JOB). A person builds a profile, skills with
 // evidence levels, a portfolio and CV versions; a company of the platform reads
@@ -16,12 +19,12 @@ import { memberRole } from '@/lib/companies/store';
 // favourited and matched by explainable suggestions; applications are frozen
 // at submission and can be withdrawn.
 
-export const kindLabels: Record<string, string> = { internship: 'Stage', job: 'Emploi', apprenticeship: 'Alternance', mission: 'Mission', project: 'Projet' };
-export const levelLabels: Record<string, string> = { declared: 'Déclarée', taught: 'Enseignée', assessed: 'Évaluée', validated: 'Validée', certified: 'Certifiée' };
-export const declaredLevels: Record<string, string> = { beginner: 'Débutant', intermediate: 'Intermédiaire', advanced: 'Avancé', expert: 'Expert' };
-export const applicationStates: Record<string, string> = { submitted: 'Envoyée', shortlisted: 'Présélectionnée', interview: 'Entretien', offer: 'Proposition', rejected: 'Non retenue', withdrawn: 'Retirée' };
-export const portfolioKinds: Record<string, string> = { project: 'Projet', experience: 'Expérience', education: 'Formation', certificate: 'Certificat', volunteering: 'Engagement' };
-export const documentKinds: Record<string, string> = { cv: 'CV', letter: 'Lettre de motivation', transcript: 'Relevé de notes', other: 'Autre pièce' };
+export const kindLabels: Record<string, Key> = { internship: 'car.kind_labels.internship', job: 'car.kind_labels.job', apprenticeship: 'car.kind_labels.apprenticeship', mission: 'car.kind_labels.mission', project: 'car.portfolio_kinds.project' };
+export const levelLabels: Record<string, Key> = { declared: 'car.level_labels.declared', taught: 'car.level_labels.taught', assessed: 'car.level_labels.assessed', validated: 'car.level_labels.validated', certified: 'car.level_labels.certified' };
+export const declaredLevels: Record<string, Key> = { beginner: 'car.declared_levels.beginner', intermediate: 'car.declared_levels.intermediate', advanced: 'car.declared_levels.advanced', expert: 'car.declared_levels.expert' };
+export const applicationStates: Record<string, Key> = { submitted: 'car.application_states.submitted', shortlisted: 'car.application_states.shortlisted', interview: 'car.application_states.interview', offer: 'car.application_states.offer', rejected: 'car.application_states.rejected', withdrawn: 'car.application_states.withdrawn' };
+export const portfolioKinds: Record<string, Key> = { project: 'car.portfolio_kinds.project', experience: 'car.portfolio_kinds.experience', education: 'car.portfolio_kinds.education', certificate: 'car.portfolio_kinds.certificate', volunteering: 'car.portfolio_kinds.volunteering' };
+export const documentKinds: Record<string, Key> = { cv: 'car.document_kinds.cv', letter: 'car.document_kinds.letter', transcript: 'car.document_kinds.transcript', other: 'car.document_kinds.other' };
 export const consentStatement = 'J’autorise cette entreprise à consulter mon profil carrière, mes compétences et mon portfolio partagé sur UNOA, jusqu’à révocation.';
 export const applicationConsent = 'J’accepte que l’entreprise de l’offre consulte ma candidature, mes pièces et l’instantané de mon profil pour ce recrutement.';
 const sha = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -86,29 +89,29 @@ function shareable(data: Awaited<ReturnType<typeof profileOf>>) {
     portfolio: data.portfolio.filter(item => item.shared).map(item => ({ ...item, status: item.verified ? 'vérifiée' : 'non vérifiée' })) };
 }
 
-function cvLines(data: Awaited<ReturnType<typeof profileOf>>, title: string): PdfLine[] {
-  const lines: PdfLine[] = [{ text: data.name ?? 'Curriculum vitæ', size: 20, bold: true }, { text: title, size: 12 }];
+function cvLines(data: Awaited<ReturnType<typeof profileOf>>, title: string, voice: Translator): PdfLine[] {
+  const lines: PdfLine[] = [{ text: data.name ?? voice.t('cv.title'), size: 20, bold: true }, { text: title, size: 12 }];
   if (data.profile?.headline) lines.push({ text: data.profile.headline, size: 12, bold: true, gap: 6 });
-  const facts = [data.profile?.country, data.profile?.languages.length ? 'Langues : ' + data.profile.languages.join(', ') : null, data.profile?.availability].filter(Boolean).join(' · ');
+  const facts = [data.profile?.country, data.profile?.languages.length ? voice.t('cv.languages', { languages: data.profile.languages.join(', ') }) : null, data.profile?.availability].filter(Boolean).join(' · ');
   if (facts) lines.push({ text: facts, size: 10 });
   if (data.profile?.summary) lines.push({ text: data.profile.summary, gap: 6 });
   if (data.skills.length) {
-    lines.push({ text: 'Compétences attestées', size: 14, bold: true, gap: 14 });
-    for (const skill of data.skills) lines.push({ text: `• ${skill.label} — ${levelLabels[skill.level]} (${skill.evidence})`, size: 10 });
+    lines.push({ text: voice.t('car.attested_skills'), size: 14, bold: true, gap: 14 });
+    for (const skill of data.skills) lines.push({ text: voice.t('cv.skill', { label: skill.label, level: voice.t(levelLabels[skill.level]), evidence: skill.evidence }), size: 10 });
   }
   if (data.declared.length) {
-    lines.push({ text: 'Compétences déclarées (non vérifiées)', size: 14, bold: true, gap: 14 });
-    for (const skill of data.declared) lines.push({ text: `• ${skill.label} — ${declaredLevels[skill.level]}`, size: 10 });
+    lines.push({ text: voice.t('cv.declared_skills'), size: 14, bold: true, gap: 14 });
+    for (const skill of data.declared) lines.push({ text: voice.t('cv.declared_skill', { label: skill.label, level: voice.t(declaredLevels[skill.level]) }), size: 10 });
   }
   if (data.portfolio.length) {
-    lines.push({ text: 'Parcours et réalisations', size: 14, bold: true, gap: 14 });
+    lines.push({ text: voice.t('car.portfolio'), size: 14, bold: true, gap: 14 });
     for (const item of data.portfolio) {
-      lines.push({ text: `${portfolioKinds[item.kind]} — ${item.title}${item.organisation ? ', ' + item.organisation : ''}${item.verified ? '' : ' (non vérifié)'}`, size: 11, bold: true, gap: 4 });
-      if (item.starts_on || item.ends_on) lines.push({ text: `${item.starts_on ?? '…'} → ${item.ends_on ?? 'en cours'}`, size: 9 });
+      lines.push({ text: voice.t('cv.portfolio_item', { kind: voice.t(portfolioKinds[item.kind]), title: item.title, organisation: item.organisation ? ', ' + item.organisation : '', verified: item.verified ? '' : ' ' + voice.t('cv.not_verified') }), size: 11, bold: true, gap: 4 });
+      if (item.starts_on || item.ends_on) lines.push({ text: voice.t('cv.period', { from: item.starts_on ?? '…', to: item.ends_on ?? voice.t('cv.still_running') }), size: 9 });
       if (item.description) lines.push({ text: item.description, size: 10 });
     }
   }
-  lines.push({ text: 'Généré par UNOA. Les niveaux « certifiée » et « validée » renvoient à des décisions officielles vérifiables ; les autres ne valent pas diplôme.', size: 8, gap: 20 });
+  lines.push({ text: voice.t('cv.footer'), size: 8, gap: 20 });
   return lines;
 }
 
@@ -188,7 +191,7 @@ export async function careerAction(settings: IamSettings, actor: string, action:
       case 'cv': {
         const title = boundedText(input.title, 200, 'Intitulé');
         const data = await profileOf(store, actor);
-        const pdf = textPdf(title, cvLines(data, title));
+        const pdf = textPdf(title, cvLines(data, title, await personVoice(store, actor)));
         const content = { ...data, title, generatedAt: new Date().toISOString() };
         const { rows } = await store.query<{ id: string }>(`INSERT INTO unoa.cv_version(account_id, version, title, content, pdf, sha256)
           VALUES ($1, (SELECT coalesce(max(version), 0) + 1 FROM unoa.cv_version WHERE account_id = $1), $2, $3, $4, $5) RETURNING id`,
@@ -281,7 +284,7 @@ async function apply(settings: IamSettings, actor: string, input: Input, correla
     const kinds = new Set(files.map(item => item.kind));
     for (const required of opportunity.required_documents) {
       const met = kinds.has(required) || (required === 'cv' && cvVersionId) || (required === 'letter' && letter);
-      ensure(met, 422, 'Pièce exigée manquante : ' + documentKinds[required]);
+      ensure(met, 422, diagnostic.t('car.required_document_missing', { kind: diagnostic.t(documentKinds[required]) }));
     }
     const snapshot = { ...shareable(await profileOf(store, actor)), cvVersionId, frozenAt: new Date().toISOString() };
     const serialized = JSON.stringify(snapshot);
@@ -366,7 +369,7 @@ async function recruitingAction(store: Queryable, actor: string, action: string,
       ensure((transitions[application.state] ?? []).includes(state), 409, 'Changement de statut impossible');
       await store.query('UPDATE unoa.job_application SET state = $2 WHERE id = $1', [application.id, state]);
       await store.query('INSERT INTO unoa.job_application_event(application_id, state, note, actor_id) VALUES ($1, $2, $3, $4)', [application.id, state, optional(input.note, text(2000, 'Observation')), actor]);
-      await dispatch(store, { event: 'job.status', scopeId: application.scope_id, recipients: [application.account_id], correlation, values: { title: application.title, status: applicationStates[state].toLowerCase() }, link: '/carriere#candidatures' });
+      await dispatch(store, { event: 'job.status', scopeId: application.scope_id, recipients: [application.account_id], correlation, values: { title: application.title, status: { key: applicationStates[state] } }, link: '/carriere#candidatures' });
       return {};
     }
     case 'interviews': {
@@ -485,6 +488,8 @@ export async function opportunityDetail(settings: IamSettings, id: string, actor
 
 // CAR-007: suggestions explained by matched skills, language and country; no personal attribute is used.
 async function suggestions(store: Queryable, actor: string, skills: { competency_id: string; label: string; level: string }[], profile: { country: string | null; languages: string[] } | null) {
+  // A suggestion is read by the person it is made for, so it speaks their language.
+  const voice = await personVoice(store, actor);
   const { rows } = await store.query<{ id: string; title: string; company: string; kind: string; country: string; languages: string[]; competencies: string[] }>(`
     SELECT opportunity.id, opportunity.title, company.name AS company, opportunity.kind, opportunity.country, opportunity.languages, opportunity.competencies
     FROM unoa.opportunity JOIN unoa.company ON company.id = opportunity.company_id
@@ -493,10 +498,10 @@ async function suggestions(store: Queryable, actor: string, skills: { competency
   const weights: Record<string, number> = { declared: 1, taught: 2, assessed: 3, validated: 4, certified: 5 };
   return rows.map(offer => {
     const matched = skills.filter(skill => offer.competencies.includes(skill.competency_id));
-    const reasons = matched.map(skill => `${skill.label} (${levelLabels[skill.level].toLowerCase()})`);
+    const reasons = matched.map(skill => voice.t('car.reason_skill', { label: skill.label, level: voice.t(levelLabels[skill.level]).toLocaleLowerCase(voice.language) }));
     let score = matched.reduce((sum, skill) => sum + weights[skill.level], 0);
-    if (profile?.languages.some(language => offer.languages.includes(language))) { score += 1; reasons.push('langue commune'); }
-    if (profile?.country && offer.country.toLowerCase() === profile.country.toLowerCase()) { score += 1; reasons.push('même pays'); }
+    if (profile?.languages.some(language => offer.languages.includes(language))) { score += 1; reasons.push(voice.t('car.reason_language')); }
+    if (profile?.country && offer.country.toLowerCase() === profile.country.toLowerCase()) { score += 1; reasons.push(voice.t('car.reason_country')); }
     return { id: offer.id, title: offer.title, company: offer.company, kind: offer.kind, score, reasons, matched: matched.length };
   }).filter(item => item.matched > 0).sort((a, b) => b.score - a.score).slice(0, 10);
 }

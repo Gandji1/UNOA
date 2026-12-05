@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import type { CurriculumModel } from '@unoa/domain/curriculum';
 import type { IamSettings } from '@/lib/iam/settings';
 import { database } from '@/lib/iam/sessions';
+import type { Key } from '@unoa/domain/i18n';
 
 // Public data is already filtered by the database; a short cache keeps the
 // directory usable on slow connections without serving stale decisions for long.
@@ -10,14 +11,14 @@ export function publicJson(body: object) {
   return NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=60', 'Referrer-Policy': 'no-referrer' } });
 }
 
-export const regulatoryLabels: Record<string, string> = {
-  unverified: 'Statut réglementaire non vérifié',
-  preparation: 'En préparation',
-  non_degree: 'Non diplômant',
-  conditional: 'Autorisé sous conditions',
-  authorized: 'Diplômant habilité',
-  suspended: 'Suspendu',
-  expired: 'Expiré',
+export const regulatoryLabels: Record<string, Key> = {
+  unverified: 'cat.regulatory_labels.unverified',
+  preparation: 'cat.regulatory_labels.preparation',
+  non_degree: 'cat.regulatory_labels.non_degree',
+  conditional: 'cat.regulatory_labels.conditional',
+  authorized: 'cat.regulatory_labels.authorized',
+  suspended: 'cat.regulatory_labels.suspended',
+  expired: 'cat.regulatory_labels.expired',
 };
 
 export interface PublicProgram {

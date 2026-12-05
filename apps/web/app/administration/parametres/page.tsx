@@ -157,7 +157,7 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
               <div><dt>{t('common.version')}</dt><dd>{data.result.source?.version ?? '—'}</dd></div>
               <div><dt>{t('common.type')}</dt><dd>{t(kindLabels[data.definition.kind])}</dd></div>
             </dl>
-            {data.result.source && <p>Depuis le {moment(data.result.source.effectiveFrom)} · {data.result.source.reason}</p>}
+            {data.result.source && <p>{t('conf.since_line', { at: moment(data.result.source.effectiveFrom), reason: data.result.source.reason })}</p>}
           </section>
 
           {data.preview && (() => {
@@ -165,7 +165,7 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
             const baseline = previous.source?.version ?? null;
             return (
               <section className="studio-panel" aria-labelledby="preview-title">
-                <h2 id="preview-title">Prévisualiser la version {proposal.version}</h2>
+                <h2 id="preview-title">{t('conf.preview_version', { version: proposal.version })}</h2>
                 <p>{scope.label} · {moment(proposal.effective_from)}</p>
                 <dl className="studio-resolution">
                   <div><dt>{t('conf.reference_value')}</dt><dd>{formatValue(previous.value)}</dd></div>

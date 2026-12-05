@@ -11,7 +11,7 @@ export async function ProgramCard({ item, compare }: { item: PublicProgram; comp
   return (
     <li className="program-card">
       <div className="card-top"><span className="code">{item.code}</span><span className="cycle">{item.kind_label}</span></div>
-      <span className={'status badge-' + tone(item.regulatory_status)}>{regulatoryLabels[item.regulatory_status]}</span>
+      <span className={'status badge-' + tone(item.regulatory_status)}>{t(regulatoryLabels[item.regulatory_status])}</span>
       <h3><a href={`/formations/${item.program_id}`}>{item.title}</a></h3>
       <p className="muted">{item.owner_label}{item.field_label ? ' · ' + item.field_label : ''}</p>
       <div className="card-facts"><span>{item.duration} · {item.delivery_mode}</span><span>{item.languages.join(', ')}</span></div>

@@ -27,8 +27,8 @@ export default async function Classe({ searchParams }: { searchParams: Promise<S
   return (
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/enseignement">{t('teach.title')}</a> › <span aria-current="page">{offering.label}</span></nav>
-      <section className="studio-heading"><p className="eyebrow">{offering.course}</p><h1>Mes étudiants — {offering.label}</h1>
-        <p>{learners.length} étudiant(s) · {offering.lessons} leçon(s) au programme · {behind} en retard de plus de la moitié du cours.</p></section>
+      <section className="studio-heading"><p className="eyebrow">{offering.course}</p><h1>{t('cls.heading_of', { label: offering.label })}</h1>
+        <p>{t('cls.summary', { students: learners.length, lessons: offering.lessons, behind })}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title={t('cls.individual')} id="suivi">
         {learners.length === 0 ? <p>{t('cls.no_student')}</p> : (

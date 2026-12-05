@@ -43,23 +43,23 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
   const cur = impact.currency ?? data.scope.currency ?? '';
   return (
     <main id="contenu" className="studio">{crumbs}
-      <section className="studio-heading"><p className="eyebrow">{t('par.eyebrow')}</p><h1>Partenariats — {data.scope.label}</h1>
+      <section className="studio-heading"><p className="eyebrow">{t('par.eyebrow')}</p><h1>{t('par.heading_of', { scope: data.scope.label })}</h1>
         <p>{t('par.lead')}</p></section>
       {notice}
       <Panel title={t('par.impact')} id="impact">
         <ul className="admin-grid">
-          <li><strong>{impact.contracts}</strong><span className="muted">conventions, dont {impact.active} en cours</span></li>
-          <li><strong>{money(impact.contracted, cur)}</strong><span className="muted">contractés · {money(impact.invoiced, cur)} facturés · {money(impact.paid, cur)} réglés</span></li>
-          <li><strong>{impact.participants}</strong><span className="muted">collaborateurs formés ({impact.completed} réussites)</span></li>
-          <li><strong>{impact.delivered}/{impact.projects}</strong><span className="muted">projets livrés{impact.rating !== null ? ` · note moyenne ${impact.rating}/5` : ''}</span></li>
-          <li><strong>{money(impact.awarded, cur)}</strong><span className="muted">attribués sur {money(impact.pledged, cur)} engagés</span></li>
-          <li><strong>{impact.registrations}</strong><span className="muted">inscrits aux forums · {impact.contacts} contacts</span></li>
+          <li><strong>{impact.contracts}</strong><span className="muted">{t('par.impact_agreements', { active: impact.active })}</span></li>
+          <li><strong>{money(impact.contracted, cur)}</strong><span className="muted">{t('par.impact_money', { invoiced: money(impact.invoiced, cur), paid: money(impact.paid, cur) })}</span></li>
+          <li><strong>{impact.participants}</strong><span className="muted">{t('par.impact_participants', { completed: impact.completed })}</span></li>
+          <li><strong>{impact.delivered}/{impact.projects}</strong><span className="muted">{t('par.impact_projects', { rating: impact.rating !== null ? t('par.impact_rating', { rating: impact.rating }) : '' })}</span></li>
+          <li><strong>{money(impact.awarded, cur)}</strong><span className="muted">{t('par.impact_awarded', { pledged: money(impact.pledged, cur) })}</span></li>
+          <li><strong>{impact.registrations}</strong><span className="muted">{t('par.impact_forums', { contacts: impact.contacts })}</span></li>
         </ul>
       </Panel>
       <Panel title={t('par.requests')} id="demandes">
         {data.requests.length === 0 ? <p>{t('empty.no_request')}</p> : data.requests.map(request => (
           <div key={request.id} className="studio-panel">
-            <h3>{request.title} — {request.company} <span className="muted">({requestKinds[request.kind]}{request.confidential ? ', confidentiel' : ''})</span> <Badge tone="info">{requestStates[request.state]}</Badge></h3>
+            <h3>{request.title} — {request.company} <span className="muted">({t(requestKinds[request.kind])}{request.confidential ? ', confidentiel' : ''})</span> <Badge tone="info">{t(requestStates[request.state])}</Badge></h3>
             <p>{request.need}{request.participants ? ` · ${request.participants} participant(s)` : ''}</p>
             {can.manage && ['submitted', 'proposed'].includes(request.state) && (
               <Editor summary={request.proposals ? t('par.new_proposal') : t('par.write_proposal')}>
@@ -93,17 +93,17 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
       <Panel title={t('par.agreements')} id="conventions">
         {data.contracts.length === 0 ? <p>{t('empty.no_agreement')}</p> : data.contracts.map(contract => (
           <div key={contract.id} className="studio-panel">
-            <h3>{contract.title} — {contract.company} <Badge tone={contract.state === 'active' ? 'ok' : 'info'}>{contractStates[contract.state]}</Badge>{contract.funding === 'interrupted' && <Badge tone="warn">{t('par.funding_stopped')}</Badge>}</h3>
-            <p className="muted">{requestKinds[contract.kind]} · {money(contract.total_minor, contract.currency)} · {contract.starts_on} → {contract.ends_on} · entreprise {contract.company_signed_at ? t('firm.signed_f') : t('firm.to_sign')}, établissement {contract.institution_signed_at ? t('staff.signed_lc') : t('firm.to_sign')}</p>
+            <h3>{contract.title} — {contract.company} <Badge tone={contract.state === 'active' ? 'ok' : 'info'}>{t(contractStates[contract.state])}</Badge>{contract.funding === 'interrupted' && <Badge tone="warn">{t('par.funding_stopped')}</Badge>}</h3>
+            <p className="muted">{t('par.agreement_line', { kind: t(requestKinds[contract.kind]), amount: money(contract.total_minor, contract.currency), from: contract.starts_on, to: contract.ends_on, company: contract.company_signed_at ? t('firm.signed_f') : t('firm.to_sign'), institution: contract.institution_signed_at ? t('staff.signed_lc') : t('firm.to_sign') })}</p>
             {can.sign && contract.state === 'draft' && !contract.institution_signed_at && <ActionForm inline action={api + 'contract-sign'} back={back} hidden={{ contractId: contract.id, party: 'institution', sha256: contract.sha256 }} submit={t('staff.sign_for_institution')} />}
-            {contract.invoices.length > 0 && <p>Factures : {contract.invoices.map(invoice => `${invoice.number} ${money(invoice.total_minor, invoice.currency)}${invoice.paid ? t('par.settled_suffix') : ''}`).join(' · ')}</p>}
+            {contract.invoices.length > 0 && <p>{t('par.invoices_prefix')} {contract.invoices.map(invoice => `${invoice.number} ${money(invoice.total_minor, invoice.currency)}${invoice.paid ? t('par.settled_suffix') : ''}`).join(' · ')}</p>}
             {can.invoice && contract.state === 'active' && contract.funding === 'ok' && (
               <ActionForm inline action={api + 'invoice'} back={back} hidden={{ contractId: contract.id }} submit={t('act.invoice')}>
                 <input name="label" required placeholder={t('common.label')} aria-label={t('common.label')} maxLength={200} /><input name="amountMinor" required inputMode="numeric" placeholder={t('common.amount')} aria-label={t('common.amount')} />
                 <input type="date" name="dueOn" required defaultValue={today(30)} aria-label={t('common.deadline')} />
               </ActionForm>
             )}
-            {contract.participants.length > 0 && <p>Collaborateurs : {contract.participants.map(row => `${row.name} (${row.accepted_at ? row.state ?? 'inscrit' : row.declined_at ? 'refus' : 'en attente'})`).join(', ')}</p>}
+            {contract.participants.length > 0 && <p>{t('par.participants_prefix')} {contract.participants.map(row => t('par.participant_line', { name: row.name, state: row.accepted_at ? row.state ?? t('par.participant_enrolled') : row.declined_at ? t('par.participant_declined') : t('par.participant_pending') })).join(', ')}</p>}
             {can.manage && contract.state === 'active' && <>
               <ActionForm inline action={api + 'funding'} back={back} hidden={{ contractId: contract.id, funding: contract.funding === 'ok' ? 'interrupted' : 'ok' }} submit={contract.funding === 'ok' ? t('par.report_funding_stop') : t('par.funding_restored')}>
                 {contract.funding === 'ok' && <input name="note" required placeholder={t('common.reason')} aria-label={t('common.reason')} maxLength={2000} />}
@@ -125,12 +125,12 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
       </Panel>
       <Panel title={t('common.projects')} id="projets">
         {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : <Table label={t('common.projects')} head={[t('common.project'), t('par.agreement'), t('role.supervisor'), t('common.state'), t('par.note')]}>
-          {data.projects.map(item => <tr key={item.id}><td><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a>{item.confidential ? ' 🔒' : ''}</td><td>{item.contract}</td><td>{item.supervisor}</td><td>{projectStates[item.state]}</td><td>{item.rating ?? '—'}</td></tr>)}
+          {data.projects.map(item => <tr key={item.id}><td><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a>{item.confidential ? ' 🔒' : ''}</td><td>{item.contract}</td><td>{item.supervisor}</td><td>{t(projectStates[item.state])}</td><td>{item.rating ?? '—'}</td></tr>)}
         </Table>}
       </Panel>
       <Panel title={t('par.sponsorship')} id="mecenat">
         {data.sponsorships.map(item => (
-          <div key={item.id}><p><strong>{item.title}</strong> — {item.company} ({sponsorshipKinds[item.kind]}) : {money(item.amount_minor, item.currency)}, attribué {money(item.awarded ?? 0, item.currency)} {item.state !== 'active' && <Badge tone="warn">{item.state === 'interrupted' ? 'interrompu' : t('par.finished_lc')}</Badge>}{!item.confirmed && <Badge tone="muted">{t('par.to_confirm')}</Badge>}</p>
+          <div key={item.id}><p><strong>{item.title}</strong> — {item.company} ({t(sponsorshipKinds[item.kind])}){t('par.sponsorship_line', { amount: money(item.amount_minor, item.currency), awarded: money(item.awarded ?? 0, item.currency) })}{item.state !== 'active' && <Badge tone="warn">{item.state === 'interrupted' ? t('par.interrupted_m') : t('par.finished_lc')}</Badge>}{!item.confirmed && <Badge tone="muted">{t('par.to_confirm')}</Badge>}</p>
             {can.manage && item.state === 'active' && item.confirmed && <ActionForm inline action={api + 'awards'} back={back} hidden={{ sponsorshipId: item.id }} submit={t('par.award')}><input name="login" required placeholder={t('par.beneficiary_id')} aria-label={t('par.beneficiary')} /><input name="amountMinor" required inputMode="numeric" placeholder={t('common.amount')} aria-label={t('common.amount')} /><input name="reason" required placeholder={t('common.reason')} aria-label={t('common.reason')} /></ActionForm>}
             {can.manage && item.state === 'active' && <ActionForm inline action={api + 'sponsorship-state'} back={back} hidden={{ sponsorshipId: item.id, state: 'interrupted' }} submit={t('act.interrupt')}><input name="note" required placeholder={t('common.reason')} aria-label={t('common.reason')} /></ActionForm>}</div>
         ))}
@@ -138,7 +138,7 @@ export default async function PartenariatsAdmin({ searchParams }: { searchParams
           <Editor summary={t('par.record_pledge')}>
             <ActionForm action={api + 'sponsorships'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.save')}>
               <label>{t('common.company')}<select name="companyId">{data.companies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label>{t('common.nature')}<select name="kind">{Object.entries(sponsorshipKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t('common.nature')}<select name="kind">{Object.entries(sponsorshipKinds).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
               <label>{t('common.amount')}<input name="amountMinor" required inputMode="numeric" /></label>
               <label>{t('common.currency_code')}<input name="currency" required defaultValue={data.scope.currency ?? ''} maxLength={3} /></label>

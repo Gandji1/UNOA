@@ -25,9 +25,9 @@ export default async function Finances({ searchParams }: { searchParams: Promise
         <p>{t('mfin.lead')}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <section className="facts">{data.balances.length === 0 ? <div><span>{t('common.balance')}</span><strong>{t('mfin.no_invoice')}</strong></div> : data.balances.map(item => (
-        <div key={item.institution_id + item.currency}><span>{item.institution}</span><strong>{Number(item.balance) >= 0 ? `Reste dû : ${money(item.balance, item.currency)}` : `Trop-perçu : ${money(-Number(item.balance), item.currency)}`}</strong></div>
+        <div key={item.institution_id + item.currency}><span>{item.institution}</span><strong>{Number(item.balance) >= 0 ? t('mfin.remaining_due', { amount: money(item.balance, item.currency) }) : t('mfin.overpaid', { amount: money(-Number(item.balance), item.currency) })}</strong></div>
       ))}</section>
-      {data.holds.length > 0 && <p className="studio-notice" role="alert">{data.holds.map(hold => `${hold.label} — ${holdEffects[hold.effect]} (fondement : ${hold.legal_basis})`).join(' · ')}</p>}
+      {data.holds.length > 0 && <p className="studio-notice" role="alert">{data.holds.map(hold => t('mfin.hold_line', { label: hold.label, effect: t(holdEffects[hold.effect]), basis: hold.legal_basis })).join(' · ')}</p>}
       <Panel title={t('fin.invoices')} id="factures">
         {invoices.length === 0 ? <p>{t('empty.no_invoice')}</p> : invoices.map(invoice => {
           const late = overdue(invoice);
@@ -35,11 +35,11 @@ export default async function Finances({ searchParams }: { searchParams: Promise
           const allowances = data.allowances.filter(item => item.invoice_id === invoice.id);
           return (
             <section key={invoice.id} className="studio-panel">
-              <h3>{invoice.number} — {money(invoice.total_minor, invoice.currency)} {Number(invoice.remaining) <= 0 ? <Badge tone="ok">{t('mfin.settled_f')}</Badge> : late.amount > 0 ? <Badge tone="danger">en retard</Badge> : <Badge tone="warn">{t('mfin.to_pay')}</Badge>}</h3>
-              <p className="muted">{invoice.institution} · émise le {moment(invoice.issued_at)}{invoice.billing_period ? ` · période ${invoice.billing_period}` : ''} · reste dû {money(Math.max(0, Number(invoice.remaining)), invoice.currency)}</p>
-              <ul>{invoice.lines.map((line, index) => <li key={index}>{line.label} × {line.quantity} — {money(line.amount_minor, invoice.currency)}</li>)}</ul>
-              {credits.map(item => <p key={item.id} className="muted">Avoir {item.number} : −{money(item.total_minor, item.currency)}</p>)}
-              {allowances.map((item, index) => <p key={index} className="muted">{allowanceLabels[item.kind]} « {item.label} » : −{money(item.amount_minor, invoice.currency)}</p>)}
+              <h3>{invoice.number} — {money(invoice.total_minor, invoice.currency)} {Number(invoice.remaining) <= 0 ? <Badge tone="ok">{t('mfin.settled_f')}</Badge> : late.amount > 0 ? <Badge tone="danger">{t('mfin.late')}</Badge> : <Badge tone="warn">{t('mfin.to_pay')}</Badge>}</h3>
+              <p className="muted">{t('mfin.invoice_line', { institution: invoice.institution, at: moment(invoice.issued_at), period: invoice.billing_period ? t('mfin.period_suffix', { period: invoice.billing_period }) : '', remaining: money(Math.max(0, Number(invoice.remaining)), invoice.currency) })}</p>
+              <ul>{invoice.lines.map((line, index) => <li key={index}>{t('mfin.line_item', { label: line.label, quantity: line.quantity, amount: money(line.amount_minor, invoice.currency) })}</li>)}</ul>
+              {credits.map(item => <p key={item.id} className="muted">{t('mfin.credit_note', { number: item.number, amount: money(item.total_minor, item.currency) })}</p>)}
+              {allowances.map((item, index) => <p key={index} className="muted">{t('mfin.allowance_line', { kind: t(allowanceLabels[item.kind]), label: item.label, amount: money(item.amount_minor, invoice.currency) })}</p>)}
               <Table label={t('mfin.schedule_prefix') + invoice.number} head={[t('common.deadline'), t('common.amount')]}>
                 {invoice.instalments.map(item => <tr key={item.ordinal}><td>{item.due_on}</td><td>{money(item.amount_minor, invoice.currency)}</td></tr>)}
               </Table>
@@ -58,7 +58,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
         {data.payments.length === 0 ? <p>{t('empty.no_payment')}</p> : (
           <Table label={t('fin.payments')} head={[t('common.date'), t('common.amount'), t('common.state'), t('fin.receipt')]}>
             {data.payments.map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{money(item.amount_minor, item.currency)}</td>
-              <td>{paymentStates[item.state]}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/api/v1/fin/receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
+              <td>{t(paymentStates[item.state])}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/api/v1/fin/receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
           </Table>
         )}
       </Panel>

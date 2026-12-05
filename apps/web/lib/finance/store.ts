@@ -6,6 +6,8 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, choice, day, ensure, integer, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import { documentVoice } from '@/lib/i18n/document';
+import type { Key } from '@unoa/domain/i18n';
 
 // Finance (module FIN). Every balance is the sum of append-only ledger entries;
 // a payment is credited only when a signed provider event confirms it, once.
@@ -13,11 +15,11 @@ import { dispatch } from '@/lib/notifications/store';
 // their own invoices, payments and receipts.
 
 type Right = 'read' | 'tariff' | 'approve' | 'invoice' | 'reconcile' | 'export';
-export const kindLabels: Record<string, string> = { application_fee: 'Frais de dossier', tuition: 'Frais de scolarité', recurring: 'Frais récurrents', service: 'Service' };
-export const recurrenceLabels: Record<string, string> = { once: 'Une fois', per_period: 'Par période', monthly: 'Mensuel' };
-export const allowanceLabels: Record<string, string> = { discount: 'Remise', scholarship: 'Bourse', employer: 'Financement employeur' };
-export const paymentStates: Record<string, string> = { pending_provider: 'En attente du prestataire', confirmed: 'Confirmé', failed: 'Échoué', cancelled: 'Annulé', refunded: 'Remboursé', chargeback: 'Contesté (rétrofacturation)' };
-export const holdEffects: Record<string, string> = { reminder: 'Relance seulement', withhold_internal_documents: 'Suspension de la délivrance des attestations internes' };
+export const kindLabels: Record<string, Key> = { application_fee: 'fin.kind_labels.application_fee', tuition: 'fin.kind_labels.tuition', recurring: 'fin.kind_labels.recurring', service: 'fin.kind_labels.service' };
+export const recurrenceLabels: Record<string, Key> = { once: 'fin.recurrence_labels.once', per_period: 'fin.recurrence_labels.per_period', monthly: 'fin.recurrence_labels.monthly' };
+export const allowanceLabels: Record<string, Key> = { discount: 'fin.allowance_labels.discount', scholarship: 'fin.allowance_labels.scholarship', employer: 'fin.allowance_labels.employer' };
+export const paymentStates: Record<string, Key> = { pending_provider: 'fin.payment_states.pending_provider', confirmed: 'fin.payment_states.confirmed', failed: 'fin.payment_states.failed', cancelled: 'fin.payment_states.cancelled', refunded: 'fin.payment_states.refunded', chargeback: 'fin.payment_states.chargeback' };
+export const holdEffects: Record<string, Key> = { reminder: 'fin.hold_effects.reminder', withhold_internal_documents: 'fin.hold_effects.withhold_internal_documents' };
 
 const wrap = <T>(work: () => T) => {
   try { return work(); } catch (error) { if (error instanceof FinanceError) throw new Problem(400, error.message); throw error; }
@@ -250,11 +252,13 @@ async function decideAllowance(store: Queryable, actor: string, input: Input, co
   ensure(allowance.state === 'proposed', 409, 'Déjà décidée');
   ensure(allowance.proposed_by !== actor, 403, 'L’approbation revient à une autre personne que l’auteur');
   const decision = choice(input.decision, ['approved', 'rejected'] as const, 'Décision');
+  // A ledger entry is an accounting record: it keeps the institution's wording.
+  const ledgerVoice = await documentVoice(store, invoice.institution_id);
   if (decision === 'approved') {
     const left = await remaining(store, invoice.id);
     ensure(Number(allowance.amount_minor) <= left, 422, 'La remise dépasse le reste dû de la facture');
     await ledger(store, { institution: invoice.institution_id, account: invoice.account_id, currency: invoice.currency, amount: -Number(allowance.amount_minor), kind: 'allowance',
-      invoice: invoice.id, allowance: allowance.id, label: `${allowanceLabels[allowance.kind]} : ${allowance.label}` });
+      invoice: invoice.id, allowance: allowance.id, label: ledgerVoice.t('fin.ledger_allowance', { kind: ledgerVoice.t(allowanceLabels[allowance.kind]), label: allowance.label }) });
   }
   await store.query('UPDATE unoa.allowance SET state = $2, decided_by = $3, decided_at = now(), decision_note = $4 WHERE id = $1',
     [allowance.id, decision, actor, optional(input.note, text(1000, 'Observation'))]);

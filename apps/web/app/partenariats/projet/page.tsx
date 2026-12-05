@@ -27,15 +27,15 @@ export default async function Projet({ searchParams }: { searchParams: Promise<S
   return (
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/partenariats/mes">{t('mpar.title')}</a> › <span aria-current="page">{data.project.title}</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Projet {data.project.confidential ? 'confidentiel' : ''}</p><h1>{data.project.title}</h1>
-        <p><Badge tone="info">{projectStates[data.project.state]}</Badge> · Équipe : {data.members.map(item => item.name).join(', ') || t('proj.to_form')}</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('proj.heading', { confidential: data.project.confidential ? t('proj.confidential_lc') : '' })}</p><h1>{data.project.title}</h1>
+        <p><Badge tone="info">{t(projectStates[data.project.state])}</Badge>{t('proj.team_prefix', { members: data.members.map(item => item.name).join(', ') || t('proj.to_form') })}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title={t('par.specification')} id="cahier"><p style={{ whiteSpace: 'pre-wrap' }}>{data.brief}</p>
         {data.supervisor && data.project.state === 'open' && <ActionForm inline action="/api/v1/b2b/project-start" back={back} hidden={{ projectId: data.project.id }} submit={t('proj.start')} />}
         {data.supervisor && <ActionForm inline action="/api/v1/b2b/project-members" back={back} hidden={{ projectId: data.project.id }} submit={t('proj.add_to_team')}><input name="login" required placeholder={t('proj.student_id')} aria-label={t('proj.student_id')} /></ActionForm>}
       </Panel>
       <Panel title={t('proj.deliverables')} id="livrables">
-        {data.deliverables.length === 0 ? <p>{t('proj.no_deliverable')}</p> : <ul>{data.deliverables.map((item, index) => <li key={index}><strong>{item.title}</strong> — {item.summary}{item.url && <> · <a href={item.url} rel="noopener noreferrer">lien</a></>} <span className="muted">({item.author})</span></li>)}</ul>}
+        {data.deliverables.length === 0 ? <p>{t('proj.no_deliverable')}</p> : <ul>{data.deliverables.map((item, index) => <li key={index}><strong>{item.title}</strong> — {item.summary}{item.url && <> · <a href={item.url} rel="noopener noreferrer">{t('proj.link')}</a></>} <span className="muted">({item.author})</span></li>)}</ul>}
         {data.member && data.project.state !== 'evaluated' && (
           <ActionForm action="/api/v1/b2b/deliverables" back={back} hidden={{ projectId: data.project.id }} submit={t('act.deposit')}>
             <label>{t('common.name_of')}<input name="title" required maxLength={300} /></label>

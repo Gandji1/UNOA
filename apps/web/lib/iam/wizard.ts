@@ -1,6 +1,7 @@
 import 'server-only';
 import type { IamSettings } from './settings';
 import { database } from './sessions';
+import type { Key } from '@unoa/domain/i18n';
 
 // Creation assistants: for each kind of object, only the places where the
 // person may create it and the types allowed there. Every write still goes
@@ -8,16 +9,16 @@ import { database } from './sessions';
 
 export type WizardKind = 'pays' | 'etablissement' | 'campus' | 'faculte' | 'departement' | 'filiere' | 'formation' | 'matiere' | 'responsable';
 
-export const wizardKinds: { kind: WizardKind; title: string; help: string; who: string }[] = [
-  { kind: 'pays', title: 'Créer un pays', help: 'Ensuite : nommer l’administrateur du pays.', who: 'Super-administrateur' },
-  { kind: 'etablissement', title: 'Créer un établissement', help: 'Une université ou un institut. Ensuite : nommer son recteur.', who: 'Administrateur pays' },
-  { kind: 'campus', title: 'Créer un campus', help: 'Un site rattaché à l’établissement.', who: 'Recteur' },
-  { kind: 'faculte', title: 'Créer une faculté', help: 'Ensuite : nommer son doyen.', who: 'Recteur' },
-  { kind: 'departement', title: 'Créer un département', help: 'Ensuite : nommer son chef de département.', who: 'Doyen' },
-  { kind: 'filiere', title: 'Créer une filière ou une spécialité', help: 'Par exemple : Économie appliquée, Comptabilité-Contrôle-Audit.', who: 'Chef de département' },
-  { kind: 'formation', title: 'Créer une formation', help: 'Licence, master, certificat… puis sa maquette.', who: 'Chef de département' },
-  { kind: 'matiere', title: 'Créer une matière', help: 'Un cours, rattaché ensuite à la maquette.', who: 'Chef de département' },
-  { kind: 'responsable', title: 'Nommer une personne', help: 'Le responsable du niveau suivant ou un collaborateur.', who: 'Chaque responsable' },
+export const wizardKinds: { kind: WizardKind; title: Key; help: Key; who: Key }[] = [
+  { kind: 'pays', title: 'wiz.pays.title', help: 'wiz.pays.help', who: 'wiz.who.platform_admin' },
+  { kind: 'etablissement', title: 'wiz.etablissement.title', help: 'wiz.etablissement.help', who: 'wiz.who.country_admin' },
+  { kind: 'campus', title: 'wiz.campus.title', help: 'wiz.campus.help', who: 'wiz.who.rector' },
+  { kind: 'faculte', title: 'wiz.faculte.title', help: 'wiz.faculte.help', who: 'wiz.who.rector' },
+  { kind: 'departement', title: 'wiz.departement.title', help: 'wiz.departement.help', who: 'wiz.who.dean' },
+  { kind: 'filiere', title: 'wiz.filiere.title', help: 'wiz.filiere.help', who: 'wiz.who.department_head' },
+  { kind: 'formation', title: 'wiz.formation.title', help: 'wiz.formation.help', who: 'wiz.who.department_head' },
+  { kind: 'matiere', title: 'wiz.matiere.title', help: 'wiz.matiere.help', who: 'wiz.who.department_head' },
+  { kind: 'responsable', title: 'wiz.responsable.title', help: 'wiz.responsable.help', who: 'wiz.who.each_lead' },
 ];
 
 interface Place { id: string; label: string; nature: string; path: string }
@@ -109,18 +110,18 @@ export async function wizardData(settings: IamSettings, actor: string, kind: Wiz
 // (they become ordinary data, editable afterwards; nothing is hard-coded in use).
 export const standardTypes = {
   scopes: [
-    { code: 'pays', label: 'Pays', nature: 'territory', parents: ['@root'] },
-    { code: 'universite', label: 'Université', nature: 'institution', parents: ['pays'] },
-    { code: 'campus', label: 'Campus', nature: 'centre', parents: ['universite'] },
-    { code: 'faculte', label: 'Faculté', nature: 'academic_unit', parents: ['universite'] },
-    { code: 'departement', label: 'Département', nature: 'academic_unit', parents: ['faculte'] },
+    { code: 'pays', label: 'std.type.country' as Key, nature: 'territory', parents: ['@root'] },
+    { code: 'universite', label: 'std.type.university' as Key, nature: 'institution', parents: ['pays'] },
+    { code: 'campus', label: 'std.type.campus' as Key, nature: 'centre', parents: ['universite'] },
+    { code: 'faculte', label: 'std.type.faculty' as Key, nature: 'academic_unit', parents: ['universite'] },
+    { code: 'departement', label: 'std.type.department' as Key, nature: 'academic_unit', parents: ['faculte'] },
   ],
   fields: [
-    { code: 'filiere', label: 'Filière', rootAllowed: true, parents: [] as string[] },
-    { code: 'specialite', label: 'Spécialité', rootAllowed: false, parents: ['filiere'] },
+    { code: 'filiere', label: 'std.field.stream' as Key, rootAllowed: true, parents: [] as string[] },
+    { code: 'specialite', label: 'std.field.speciality' as Key, rootAllowed: false, parents: ['filiere'] },
   ],
   programs: [
-    { code: 'licence', label: 'Licence', degreeAwarding: true }, { code: 'master', label: 'Master', degreeAwarding: true },
-    { code: 'doctorat', label: 'Doctorat', degreeAwarding: true }, { code: 'certificat', label: 'Certificat', degreeAwarding: false },
+    { code: 'licence', label: 'std.program.licence' as Key, degreeAwarding: true }, { code: 'master', label: 'std.program.master' as Key, degreeAwarding: true },
+    { code: 'doctorat', label: 'std.program.doctorate' as Key, degreeAwarding: true }, { code: 'certificat', label: 'std.program.certificate' as Key, degreeAwarding: false },
   ],
 };

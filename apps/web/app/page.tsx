@@ -27,7 +27,7 @@ export default async function Home() {
                 <summary>{t('home.guide_me')}</summary>
                 <div className="orient-panel">
                   <img src="/orientation-diplomee.webp" alt="" width="90" height="122" />
-                  <div><p>Quel type de formation souhaitez-vous explorer ?</p>
+                  <div><p>{t('home.which_kind')}</p>
                     <ul>{kinds.map(kind => <li key={kind}><a href={'/formations?nature=' + encodeURIComponent(kind)}>{kind}</a></li>)}</ul></div>
                 </div>
               </details>

@@ -27,11 +27,11 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
       <Notice t={t} error={search.error} message={search.message} />
       {data.enrollments.length === 0 ? <Panel title={t('mcpd.enrolments')} id="inscriptions"><p>{t('mcpd.no_enrolment')} <a href="/formations-courtes">{t('mcpd.see_catalogue')}</a></p></Panel> : data.enrollments.map(item => (
         <Panel key={item.id} title={item.title} id={'e' + item.id.slice(0, 8)}>
-          <p>{item.session} · {modalityLabels[item.modality]} · du {item.starts_on} au {item.ends_on} <Badge tone={item.state === 'completed' ? 'ok' : item.state === 'enrolled' ? 'info' : 'muted'}>{enrollmentStates[item.state]}</Badge></p>
-          <Table label={'Progression — ' + item.title} head={[t('cpd.module'), t('common.outcome')]}>
+          <p>{t('mcpd.session_line', { session: item.session, modality: t(modalityLabels[item.modality]), from: item.starts_on, to: item.ends_on })} <Badge tone={item.state === 'completed' ? 'ok' : item.state === 'enrolled' ? 'info' : 'muted'}>{t(enrollmentStates[item.state])}</Badge></p>
+          <Table label={t('mcpd.progress_label', { title: item.title })} head={[t('cpd.module'), t('common.outcome')]}>
             {item.progress.modules.map(module => <tr key={module.id}><td>{module.title}</td><td>{module.score === null ? t('mcpd.to_come') : `${module.score} / 100`}</td></tr>)}
           </Table>
-          <p className="muted">Réussite : chaque module à {item.pass_threshold} / 100 au moins.</p>
+          <p className="muted">{t('mcpd.pass_rule', { threshold: item.pass_threshold })}</p>
           {item.certificate && <p><a className="action" href={`/documents/voir?id=${item.certificate}`}>{t('mcpd.see_certificate')}</a></p>}
           {item.state === 'enrolled' && <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ enrollmentId: item.id }} submit={t('mcpd.withdraw')} />}
           {['completed', 'not_passed'].includes(item.state) && !item.rated && (
@@ -44,7 +44,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
       ))}
       <Panel title={t('cpd.recognition')} id="acquis">
         <p className="studio-help">{t('mcpd.recognition_help')}</p>
-        {data.rpl.length > 0 && <ul>{data.rpl.map(item => <li key={item.id}>{item.target} — {rplStates[item.state]}{item.decision ? ` : ${item.decision}` : ''}</li>)}</ul>}
+        {data.rpl.length > 0 && <ul>{data.rpl.map(item => <li key={item.id}>{item.target} — {t(rplStates[item.state])}{item.decision ? ` : ${item.decision}` : ''}</li>)}</ul>}
         {catalogue.length > 0 && (
           <ActionForm action={api + 'rpl'} back={back} submit={t('mcpd.file_request')}>
             <label>{t('mcpd.course')}<select name="courseId">{catalogue.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>

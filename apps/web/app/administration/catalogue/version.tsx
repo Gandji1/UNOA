@@ -43,7 +43,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
         <a href={`${path}?program=${program.id}`}>{program.code}</a> › <span aria-current="page">v{version.number}</span>
       </nav>
       <section className="studio-heading">
-        <p className="eyebrow">{program.kind_label} · version {version.number}</p>
+        <p className="eyebrow">{t('ver.kind_version', { kind: program.kind_label, number: version.number })}</p>
         <h1>{version.title}</h1>
         <p>{stateBadge(version.state)} {regulatoryBadge(program.regulatory_status)}
           {version.admission_open && <Badge tone="ok">candidatures ouvertes</Badge>}</p>
@@ -56,7 +56,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
             <li key={step} className={version.state === step ? 'current' : undefined}>{stateBadge(step)}</li>
           ))}
         </ol>
-        {version.review_note && <p className="studio-notice">Observation de revue : {version.review_note}</p>}
+        {version.review_note && <p className="studio-notice">{t('ver.review_note', { note: version.review_note })}</p>}
         {issues.length > 0 ? (
           <div><p><strong>{t('ver.inconsistencies')}</strong></p><IssueList issues={issues} /></div>
         ) : <p><Badge tone="ok">{t('ver.consistent')}</Badge></p>}
@@ -191,7 +191,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
               <Editor summary={t('ver.unit_hours')}>
                 <ActionForm action={action('volumes')} back={back} submit={t('common.save')}>
                   <label>UE<select name="unitId">{units.map(unit => <option key={unit.id} value={unit.id}>{unit.code}</option>)}</select></label>
-                  <label>{t('common.activity')}<input name="activity" required maxLength={60} placeholder="cours, TD, TP, projet…" /></label>
+                  <label>{t('common.activity')}<input name="activity" required maxLength={60} placeholder={t('ver.activity_hint')} /></label>
                   <label>{t('staff.hours')}<input type="number" name="hours" required min={0.01} step="0.01" /></label>
                 </ActionForm>
               </Editor>

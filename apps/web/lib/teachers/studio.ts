@@ -4,13 +4,14 @@ import { database } from '@/lib/iam/sessions';
 import { boundedText, ensure, language, numeric, optional, Problem, text, uuid, type Input } from '@/lib/shared/validation';
 import { audit, transaction, type Queryable } from '@/lib/server/db';
 import { dispatch } from '@/lib/notifications/store';
+import type { Key } from '@unoa/domain/i18n';
 
 // Teaching dashboard: everything a teacher needs in one place — the courses
 // they teach or write, their learners, the copies waiting for a mark, the live
 // sessions to come, the figures of their teaching, and a way to propose a new
 // course to the head of their department.
 
-export const requestStates: Record<string, string> = { submitted: 'En examen', accepted: 'Acceptée', declined: 'Refusée', withdrawn: 'Retirée' };
+export const requestStates: Record<string, Key> = { submitted: 'staff.request_states.submitted', accepted: 'staff.request_states.accepted', declined: 'staff.request_states.declined', withdrawn: 'staff.request_states.withdrawn' };
 
 export async function teacherDashboard(settings: IamSettings, actor: string) {
   const store = database(settings);
