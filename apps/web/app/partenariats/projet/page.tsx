@@ -26,7 +26,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<S
   const party = data.supervisor ? 'academic' : data.owner ? 'company' : null;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/partenariats/mes">Mes partenariats</a> › <span aria-current="page">{data.project.title}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/partenariats/mes">Mes partenariats</a> › <span aria-current="page">{data.project.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Projet {data.project.confidential ? 'confidentiel' : ''}</p><h1>{data.project.title}</h1>
         <p><Badge tone="info">{projectStates[data.project.state]}</Badge> · Équipe : {data.members.map(item => item.name).join(', ') || 'à composer'}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -37,7 +37,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<S
       <Panel title="Livrables" id="livrables">
         {data.deliverables.length === 0 ? <p>Aucun livrable.</p> : <ul>{data.deliverables.map((item, index) => <li key={index}><strong>{item.title}</strong> — {item.summary}{item.url && <> · <a href={item.url} rel="noopener noreferrer">lien</a></>} <span className="muted">({item.author})</span></li>)}</ul>}
         {data.member && data.project.state !== 'evaluated' && (
-          <ActionForm action="/api/v1/b2b/deliverables" back={back} hidden={{ projectId: data.project.id }} submit="Déposer">
+          <ActionForm action="/api/v1/b2b/deliverables" back={back} hidden={{ projectId: data.project.id }} submit={t('act.deposit')}>
             <label>{t('common.name_of')}<input name="title" required maxLength={300} /></label>
             <label>{t('common.link')}<input name="url" type="url" placeholder="https://" /></label>
             <label className="studio-wide">{t('common.summary')}<textarea name="summary" required rows={3} maxLength={8000} /></label>

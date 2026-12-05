@@ -21,7 +21,7 @@ export default async function StagesAdmin({ searchParams }: { searchParams: Prom
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await internshipsOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Stages</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Stages</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Stages</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Stages</span>}</nav>;
   if (!data) {
     const scopes = await internshipContexts(settings, actor);
     return (
@@ -54,8 +54,8 @@ export default async function StagesAdmin({ searchParams }: { searchParams: Prom
         {data.templates.length === 0 ? <p>{t('empty.no_template')}</p> : (
           <ul>{data.templates.map(row => <li key={row.id}>{row.title} — {row.legal_reference} <span className="muted">({row.author})</span>{' '}
             {row.retired_at ? <Badge tone="muted">{t('state.withdrawn_m')}</Badge> : row.approved_at ? <Badge tone="ok">{t('state.approved_m')}</Badge> : <Badge tone="warn">{t('state.to_approve')}</Badge>}
-            {can.sign && !row.own && !row.approved_at && !row.retired_at && <ActionForm inline action={api + 'approve-template'} back={back} hidden={{ templateId: row.id }} submit="Approuver" />}
-            {can.manage && !row.retired_at && <ActionForm inline action={api + 'retire-template'} back={back} hidden={{ templateId: row.id }} submit="Retirer" confirm="Le modèle ne servira plus aux nouvelles conventions." />}</li>)}</ul>
+            {can.sign && !row.own && !row.approved_at && !row.retired_at && <ActionForm inline action={api + 'approve-template'} back={back} hidden={{ templateId: row.id }} submit={t('act.approve')} />}
+            {can.manage && !row.retired_at && <ActionForm inline action={api + 'retire-template'} back={back} hidden={{ templateId: row.id }} submit={t('common.remove')} confirm="Le modèle ne servira plus aux nouvelles conventions." />}</li>)}</ul>
         )}
         {can.manage && (
           <Editor summary="Nouveau modèle de convention">

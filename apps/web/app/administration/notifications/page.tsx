@@ -10,7 +10,10 @@ import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Notifications' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('notify.title') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -35,71 +38,70 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
-  const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> ›{' '}
-    {label ? <><a href={path}>Notifications</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Notifications</span>}</nav>;
+  const crumbs = (label?: string) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> ›{' '}
+    {label ? <><a href={path}>{t('notify.title')}</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">{t('notify.title')}</span>}</nav>;
 
   if (scopeIdFormat.test(scopeId)) {
     const data = await notificationOverview(settings, actor, scopeId).catch(refused);
-    if (!data) return <main id="contenu" className="studio"><section className="studio-panel"><h1>Notifications</h1>{notice}<p>{t('common.scope_denied')}</p></section></main>;
+    if (!data) return <main id="contenu" className="studio"><section className="studio-panel"><h1>{t('notify.title')}</h1>{notice}<p>{t('common.scope_denied')}</p></section></main>;
     const back = `${path}?scope=${scopeId}`;
     return (
       <main id="contenu" className="studio">
         {crumbs(data.scope.label)}
-        <section className="studio-heading"><p className="eyebrow">Messagerie et notifications</p><h1>{data.scope.label}</h1>
-          <p>Modèles par événement, canal et langue ; à défaut, le texte du logiciel s’applique. Un modèle publié s’impose aux sous-structures
-            qui n’en publient pas. Les événements sensibles ne sortent de la plateforme qu’avec un avis générique.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('notify.eyebrow')}</p><h1>{data.scope.label}</h1>
+          <p>{t('notify.lead')}</p></section>
         {notice}
-        <Panel title="Modèles" id="modeles">
-          {data.templates.length === 0 ? <p>Aucun modèle : les textes par défaut s’appliquent.</p> : (
-            <Table label="Modèles" head={[t('common.event'), 'Canal', t('common.language'), 'Objet et texte', t('common.scope'), t('common.state'), '']}>
+        <Panel title={t('notify.templates')} id="modeles">
+          {data.templates.length === 0 ? <p>{t('notify.no_template')}</p> : (
+            <Table label={t('notify.templates')} head={[t('common.event'), t('notify.channel'), t('common.language'), t('notify.subject_body'), t('common.scope'), t('common.state'), '']}>
               {data.templates.map(item => (
                 <tr key={item.id}><td><code>{item.event_code}</code></td><td>{t(channelLabels[item.channel])}</td><td>{item.language}</td>
-                  <td><strong>{item.subject}</strong><p className="muted">{item.body}</p></td><td>{item.scope_label}{!item.own && ' (héritée)'}</td>
+                  <td><strong>{item.subject}</strong><p className="muted">{item.body}</p></td><td>{item.scope_label}{!item.own && (' ' + t('notify.inherited'))}</td>
                   <td>{item.state === 'published' ? <Badge tone="ok">{t('state.published_m')}</Badge> : <Badge tone="warn">{t('state.draft')}</Badge>}</td>
                   <td>{item.own && data.rights.publish && (item.state === 'draft'
-                    ? <ActionForm inline action={api + 'publish'} back={back} hidden={{ templateId: item.id }} submit="Publier" />
-                    : <ActionForm inline action={api + 'retire'} back={back} hidden={{ templateId: item.id }} submit="Retirer" />)}</td></tr>
+                    ? <ActionForm inline action={api + 'publish'} back={back} hidden={{ templateId: item.id }} submit={t('common.publish')} />
+                    : <ActionForm inline action={api + 'retire'} back={back} hidden={{ templateId: item.id }} submit={t('common.remove')} />)}</td></tr>
               ))}
             </Table>
           )}
         </Panel>
         {data.rights.manage && (
-          <Editor summary="Rédiger un modèle">
-            <ActionForm action={api + 'templates'} back={back} hidden={{ scopeId }} submit="Enregistrer le brouillon"
-              confirm="Variables utilisables : celles de l’événement, écrites {{nom}}. Texte brut uniquement ; la publication revient à une autre personne.">
+          <Editor summary={t('notify.write_template')}>
+            <ActionForm action={api + 'templates'} back={back} hidden={{ scopeId }} submit={t('act.save_draft')}
+              confirm={t('notify.variables_help')}>
               <label>{t('common.event')}<select name="event">{data.events.map(item => <option key={item.code} value={item.code}>{item.code} — {item.variables.map(name => `{{${name}}}`).join(' ')}{item.sensitive ? ' (sensible)' : ''}</option>)}</select></label>
-              <label>Canal<select name="channel">{Object.entries(channelLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+              <label>{t('notify.channel')}<select name="channel">{Object.entries(channelLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
               <label>{t('common.language')}<select name="language"><option value="fr">{t('language.fr')}</option><option value="en">{t('language.en')}</option></select></label>
-              <label className="studio-wide">Objet<input name="subject" required maxLength={200} /></label>
-              <label className="studio-wide">Texte (480 caractères au plus pour un SMS)<textarea name="body" maxLength={2000} rows={4} /></label>
+              <label className="studio-wide">{t('notify.subject')}<input name="subject" required maxLength={200} /></label>
+              <label className="studio-wide">{t('notify.body')}<textarea name="body" maxLength={2000} rows={4} /></label>
             </ActionForm>
           </Editor>
         )}
-        <Panel title="Journal des envois" id="envois">
-          {data.attempts.length === 0 ? <p>Aucun envoi externe.</p> : (
-            <Table label="Envois" head={[t('common.date'), t('common.event'), 'Canal', 'Destinataire', 'Adaptateur', t('common.status'), 'Référence ou motif']}>
+        <Panel title={t('notify.log')} id="envois">
+          {data.attempts.length === 0 ? <p>{t('notify.no_external')}</p> : (
+            <Table label={t('notify.deliveries')} head={[t('common.date'), t('common.event'), t('notify.channel'), t('notify.recipient'), t('notify.adapter'), t('common.status'), t('notify.reference')]}>
               {data.attempts.map(item => (
                 <tr key={item.id}><td>{moment(item.attempted_at)}</td><td><code>{item.event}</code></td><td>{t(channelLabels[item.channel])}</td>
                   <td>{item.recipient_masked}</td><td>{item.adapter}</td>
-                  <td><Badge tone={statusTone[item.status as keyof typeof statusTone]}>{item.status === 'sent' ? 'envoyé' : item.status === 'failed' ? 'échec' : 'non envoyé'}</Badge></td>
+                  <td><Badge tone={statusTone[item.status as keyof typeof statusTone]}>{item.status === 'sent' ? t('notify.state.sent') : item.status === 'failed' ? t('notify.state.failed') : t('notify.state.skipped')}</Badge></td>
                   <td>{item.provider_ref ?? item.error ?? '—'}</td></tr>
               ))}
             </Table>
           )}
         </Panel>
         {data.rights.jobs && (
-          <Panel title="Files de traitement" id="files">
+          <Panel title={t('notify.queues')} id="files">
             <p>{Object.entries(queueLabels).map(([state, label]) => `${t(label)} : ${data.queue[state] ?? 0}`).join(' · ')}</p>
             {data.dead.length > 0 && (
-              <Table label="Échecs définitifs" head={[t('state.created_f'), t('common.event'), 'Essais', 'Dernière erreur', '']}>
+              <Table label={t('notify.dead_letters')} head={[t('state.created_f'), t('common.event'), t('notify.attempts'), t('notify.last_error'), '']}>
                 {data.dead.map(item => (
                   <tr key={item.id}><td>{moment(item.created_at)}</td><td><code>{item.event ?? item.kind}</code></td><td>{item.attempts}</td>
-                    <td>{item.last_error}</td><td><ActionForm inline action={api + 'replay'} back={back} hidden={{ jobId: item.id }} submit="Rejouer" /></td></tr>
+                    <td>{item.last_error}</td><td><ActionForm inline action={api + 'replay'} back={back} hidden={{ jobId: item.id }} submit={t('notify.replay')} /></td></tr>
                 ))}
               </Table>
             )}
             {data.sandbox.length > 0 && <>
-              <h3>Boîte de recette (adaptateur sandbox : rien n’est réellement envoyé)</h3>
+              <h3>{t('notify.sandbox')}</h3>
               <ul>{data.sandbox.map(item => <li key={item.id}>{moment(item.created_at)} · {t(channelLabels[item.channel])} → {item.recipient}
                 {item.subject && <> · <strong>{item.subject}</strong></>}<pre className="muted">{item.body}</pre></li>)}</ul>
             </>}
@@ -113,7 +115,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   return (
     <main id="contenu" className="studio">
       {crumbs()}
-      <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>Notifications</h1><p>Choisissez un périmètre.</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('notify.title')}</h1><p>{t('common.pick_scope')}</p></section>
       {notice}
       {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : (
         <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>

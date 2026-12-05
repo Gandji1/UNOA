@@ -45,7 +45,7 @@ export default async function Lesson({ params, searchParams }: Props) {
   const done = completed.includes(lesson.id);
   return (
     <main id="contenu" className="studio lesson">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{lesson.title}</span></nav>
       <Notice t={t} error={search.error} message={search.message} />
       <article className="studio-panel">
@@ -94,7 +94,7 @@ export default async function Lesson({ params, searchParams }: Props) {
         <section className="studio-panel" aria-labelledby="notes">
           <h2 id="notes">Mes notes</h2>
           <p className="studio-help">Visibles par vous seul.</p>
-          <ActionForm action={`/api/v1/lms/offerings/${offering.id}/notes`} back={back} hidden={{ lessonId: lesson.id }} submit="Enregistrer">
+          <ActionForm action={`/api/v1/lms/offerings/${offering.id}/notes`} back={back} hidden={{ lessonId: lesson.id }} submit={t('common.save')}>
             <label className="studio-wide">Notes<textarea name="body" maxLength={20000} rows={5} defaultValue={note?.body ?? ''} /></label>
             <label className="studio-checkbox"><input type="checkbox" name="bookmarked" defaultChecked={note?.bookmarked ?? false} /> Signet</label>
           </ActionForm>

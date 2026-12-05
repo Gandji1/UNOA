@@ -19,7 +19,7 @@ export default async function Doctorat({ searchParams }: { searchParams: Promise
   const data = await doctoralSpace(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Doctorat</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Doctorat</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('common.research')}</p><h1>Doctorat</h1>
         <p>Candidature scientifique → admission → inscriptions annuelles → suivi (comité, rapports, formations, publications, éthique) → autorisation et soutenance → archive.
           Le diplôme de doctorat n’est délivré que sous habilitation vérifiée.</p></section>

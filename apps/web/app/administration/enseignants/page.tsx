@@ -36,7 +36,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Enseignants</h1>{notice}<p>{t('common.item_unreachable')}</p></section></main>;
-  const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Enseignants</a>
+  const crumbs = (...parts: [string, string?][]) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Enseignants</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
 
   const applicationId = field(search.candidature);
@@ -63,14 +63,14 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
           {profile?.publications && <><h3>Publications</h3><pre className="minutes">{profile.publications}</pre></>}
         </Panel>
         <Panel title="Pièces et qualifications" id="pieces">
-          <Table label="Pièces" head={[t('common.piece'), t('common.file'), 'Contrôle', '']}>
+          <Table label={t('common.pieces')} head={[t('common.piece'), t('common.file'), 'Contrôle', '']}>
             {data.documents.map(item => <tr key={item.id}><td>{t(documentLabels[item.kind])}</td><td><a href={`${api}documents/${item.id}`}>{item.filename}</a></td>
               <td>{item.state === 'verified' ? <Badge tone="ok">{t('state.verified_f')}</Badge> : item.state === 'deposited' ? <Badge tone="info">À contrôler</Badge>
                 : <Badge tone="danger">{item.state === 'falsified' ? 'Falsifiée' : t('state.rejected_f')}</Badge>}{item.note && <span className="muted"> {item.note}</span>}</td>
               <td>{rights?.verify && item.state === 'deposited' && (
-                <ActionForm inline action={api + 'verify'} back={back} hidden={{ ...hidden, documentId: item.id }} submit="Enregistrer">
+                <ActionForm inline action={api + 'verify'} back={back} hidden={{ ...hidden, documentId: item.id }} submit={t('common.save')}>
                   <select name="state" aria-label="Contrôle"><option value="verified">{t('state.verified_f')}</option><option value="rejected">{t('state.rejected_f')}</option><option value="falsified">Falsifiée</option></select>
-                  <input name="note" maxLength={500} placeholder="Observation" aria-label="Observation" />
+                  <input name="note" maxLength={500} placeholder={t('common.observation')} aria-label={t('common.observation')} />
                 </ActionForm>
               )}</td></tr>)}
           </Table>
@@ -91,7 +91,7 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
         </Panel>
         {rights?.decide && application.state === 'review' && (
           <Panel title="Décision collégiale" id="decision">
-            <ActionForm action={api + 'decide'} back={back} hidden={hidden} submit="Décider" confirm="Exige les deux expertises et un diplôme vérifié ; la décision revient à une autre personne que les experts.">
+            <ActionForm action={api + 'decide'} back={back} hidden={hidden} submit={t('act.decide_on')} confirm="Exige les deux expertises et un diplôme vérifié ; la décision revient à une autre personne que les experts.">
               <label>Décision<select name="decision"><option value="accepted">Recruter</option><option value="rejected">{t('hire.reject')}</option></select></label>
               <label className="studio-wide">{t('common.reason')}<textarea name="reason" required maxLength={2000} /></label>
             </ActionForm>
@@ -128,12 +128,12 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
           {data.openings.length === 0 ? <p>Aucun appel.</p> : (
             <Table label="Appels" head={['Appel', 'Discipline', t('common.level'), t('common.closing'), 'Candidatures', '']}>
               {data.openings.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.discipline}</td><td>{item.level}</td><td>{moment(item.closes_at)}</td><td>{item.applications}</td>
-                <td>{data.rights.manage && item.state === 'open' && <ActionForm inline action={api + 'close-opening'} back={back} hidden={{ openingId: item.id }} submit="Clore" />}</td></tr>)}
+                <td>{data.rights.manage && item.state === 'open' && <ActionForm inline action={api + 'close-opening'} back={back} hidden={{ openingId: item.id }} submit={t('act.close_item')} />}</td></tr>)}
             </Table>
           )}
           {data.rights.manage && (
             <Editor summary="Publier un appel à candidatures">
-              <ActionForm action={api + 'openings'} back={back} hidden={{ scopeId }} submit="Publier">
+              <ActionForm action={api + 'openings'} back={back} hidden={{ scopeId }} submit={t('common.publish')}>
                 <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} /></label>
                 <label>Discipline<input name="discipline" required maxLength={200} /></label>
                 <label>{t('common.level')}<input name="level" required maxLength={120} placeholder="ex. Licence 2" /></label>
@@ -167,16 +167,16 @@ export default async function Enseignants({ searchParams }: { searchParams: Prom
                       {data.rights.manage && item.state === 'signed' && data.offerings.length > 0 && (
                         <ActionForm inline action={api + 'assign'} back={back} hidden={hidden} submit="Affecter">
                           <select name="offeringId" aria-label="Offre de cours">{data.offerings.map(offering => <option key={offering.id} value={offering.id}>{offering.title} · {offering.label}</option>)}</select>
-                          <select name="function" defaultValue={item.function} aria-label="Fonction">{functions.map(fn => <option key={fn} value={fn}>{functionLabels[fn]}</option>)}</select>
+                          <select name="function" defaultValue={item.function} aria-label={t('common.office')}>{functions.map(fn => <option key={fn} value={fn}>{functionLabels[fn]}</option>)}</select>
                           <input name="hours" type="number" min={1} step="0.5" required placeholder="Heures" aria-label="Heures" />
                         </ActionForm>
                       )}
-                      {data.rights.manage && item.state === 'signed' && <ActionForm inline action={api + 'suspend'} back={back} hidden={hidden} submit="Suspendre">
-                        <input name="reason" required maxLength={1000} placeholder="Motif" aria-label="Motif de suspension" /></ActionForm>}
-                      {data.rights.manage && item.state === 'suspended' && <ActionForm inline action={api + 'resume'} back={back} hidden={hidden} submit="Reprendre">
-                        <input name="reason" required maxLength={1000} placeholder="Motif" aria-label="Motif de reprise" /></ActionForm>}
-                      {data.rights.manage && item.state !== 'ended' && <ActionForm inline action={api + 'end'} back={back} hidden={hidden} submit="Mettre fin">
-                        <input name="reason" required maxLength={1000} placeholder="Motif" aria-label="Motif de fin" /></ActionForm>}
+                      {data.rights.manage && item.state === 'signed' && <ActionForm inline action={api + 'suspend'} back={back} hidden={hidden} submit={t('act.suspend')}>
+                        <input name="reason" required maxLength={1000} placeholder={t('common.reason')} aria-label="Motif de suspension" /></ActionForm>}
+                      {data.rights.manage && item.state === 'suspended' && <ActionForm inline action={api + 'resume'} back={back} hidden={hidden} submit={t('act.resume')}>
+                        <input name="reason" required maxLength={1000} placeholder={t('common.reason')} aria-label="Motif de reprise" /></ActionForm>}
+                      {data.rights.manage && item.state !== 'ended' && <ActionForm inline action={api + 'end'} back={back} hidden={hidden} submit={t('act.end')}>
+                        <input name="reason" required maxLength={1000} placeholder={t('common.reason')} aria-label="Motif de fin" /></ActionForm>}
                       {data.rights.manage && ['signed', 'ended'].includes(item.state) && <ActionForm inline action={api + 'renew'} back={back} hidden={hidden} submit="Renouveler">
                         <input name="startsOn" type="date" required aria-label="Début du renouvellement" /><input name="endsOn" type="date" required aria-label="Fin du renouvellement" /></ActionForm>}
                     </div></td></tr>

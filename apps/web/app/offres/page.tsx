@@ -30,7 +30,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<S
       const back = '/offres?id=' + offer.id;
       return (
         <main id="contenu" className="studio">
-          <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/offres">Offres</a> › <span aria-current="page">{offer.title}</span></nav>
+          <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/offres">Offres</a> › <span aria-current="page">{offer.title}</span></nav>
           <section className="studio-heading"><p className="eyebrow">{kindLabels[offer.kind]} · {offer.company}</p><h1>{offer.title}</h1>
             <p>{[offer.city, offer.country].filter(Boolean).join(', ')}{offer.remote ? ' · télétravail possible' : ''} · candidatures jusqu’au {day(offer.closes_at)}</p></section>
           {notice}

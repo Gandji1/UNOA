@@ -25,7 +25,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await finOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Finances</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Finances</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Finances</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Finances</span>}</nav>;
   if (!data) {
     const scopes = await finContexts(settings, actor);
     return (
@@ -54,8 +54,8 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
             {rules.map(rule => <tr key={rule.id}><td>{rule.label}<br /><span className="muted">{kindLabels[rule.kind]} · {recurrenceLabels[rule.recurrence]}{rule.profile ? ` · profil ${rule.profile}` : ''}{rule.academic_year ? ` · ${rule.academic_year}` : ''}</span></td>
               <td>{rule.scope_label}</td><td>{money(rule.amount_minor, rule.currency)}</td><td>{rule.instalments} × tous les {rule.interval_days} j</td>
               <td>{rule.effective_from}{rule.effective_until ? ` → ${rule.effective_until}` : ''}</td><td><Badge tone={ruleStates[rule.state][1]}>{t(ruleStates[rule.state][0])}</Badge></td>
-              <td>{can.approve && rule.state === 'draft' && rule.author_id !== actor && <ActionForm inline action={api + 'publish-rule'} back={back} hidden={{ ruleId: rule.id }} submit="Approuver" />}
-                {can.approve && rule.state === 'published' && <ActionForm inline action={api + 'retire-rule'} back={back} hidden={{ ruleId: rule.id }} submit="Retirer" />}</td></tr>)}
+              <td>{can.approve && rule.state === 'draft' && rule.author_id !== actor && <ActionForm inline action={api + 'publish-rule'} back={back} hidden={{ ruleId: rule.id }} submit={t('act.approve')} />}
+                {can.approve && rule.state === 'published' && <ActionForm inline action={api + 'retire-rule'} back={back} hidden={{ ruleId: rule.id }} submit={t('common.remove')} />}</td></tr>)}
           </Table>
         )}
         {can.tariff && (
@@ -82,8 +82,8 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
         <p className="studio-help">Effets limités à une relance ou à la suspension des attestations internes, avec fondement légal ; jamais d’accès aux cours, examens ou données personnelles retiré.</p>
         {(data.holds as Row[]).length === 0 ? <p>Aucune règle.</p> : <ul>{(data.holds as Row[]).map(hold => <li key={hold.id}>{hold.label} — {holdEffects[hold.effect]} au-delà de {hold.min_overdue_days} j et {money(hold.min_amount_minor, hold.currency)} · {hold.legal_basis}{' '}
           <Badge tone={ruleStates[hold.state][1]}>{t(ruleStates[hold.state][0])}</Badge>
-          {can.approve && hold.state === 'draft' && hold.author_id !== actor && <ActionForm inline action={api + 'publish-hold'} back={back} hidden={{ ruleId: hold.id }} submit="Approuver" />}
-          {can.approve && hold.state === 'published' && <ActionForm inline action={api + 'retire-hold'} back={back} hidden={{ ruleId: hold.id }} submit="Retirer" />}</li>)}</ul>}
+          {can.approve && hold.state === 'draft' && hold.author_id !== actor && <ActionForm inline action={api + 'publish-hold'} back={back} hidden={{ ruleId: hold.id }} submit={t('act.approve')} />}
+          {can.approve && hold.state === 'published' && <ActionForm inline action={api + 'retire-hold'} back={back} hidden={{ ruleId: hold.id }} submit={t('common.remove')} />}</li>)}</ul>}
         {can.tariff && (
           <Editor summary="Nouvelle règle de retenue">
             <ActionForm action={api + 'holds'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer la règle">
@@ -99,7 +99,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
       </Panel>
 
       {can.invoice && data.scope.institution && published.length > 0 && (
-        <Panel title="Facturer" id="facturer">
+        <Panel title={t('act.invoice')} id="facturer">
           <ActionForm action={api + 'invoices'} back={back} hidden={{ scopeId: data.scope.id }} submit="Émettre la facture">
             <label>Payeur<select name="accountId">{data.payers.map(item => <option key={item.id} value={item.id}>{item.name ?? item.id.slice(0, 8)}{item.matricule ? ` · ${item.matricule}` : ''}</option>)}</select></label>
             <label>Tarif<select name="priceRuleId">{published.map(rule => <option key={rule.id} value={rule.id}>{rule.label} — {money(rule.amount_minor, rule.currency)}</option>)}</select></label>
@@ -136,7 +136,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
                       </ActionForm>
                     </Editor>
                     <Editor summary="Remise, bourse ou financement">
-                      <ActionForm action={api + 'allowances'} back={back} hidden={{ invoiceId: invoice.id }} submit="Proposer">
+                      <ActionForm action={api + 'allowances'} back={back} hidden={{ invoiceId: invoice.id }} submit={t('act.propose')}>
                         <label>{t('common.nature')}<select name="kind">{Object.entries(allowanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                         <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
                         <label>Financeur (obligatoire pour un employeur)<input name="funder" maxLength={200} /></label>
@@ -157,8 +157,8 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
             {(data.allowances as Row[]).map(item => <tr key={item.id}><td>{item.number}</td><td>{item.payer}</td><td>{allowanceLabels[item.kind]} — {item.label}{item.funder ? ` (${item.funder})` : ''}</td>
               <td>{money(item.amount_minor, item.currency)}</td><td>{item.state === 'proposed' ? t('state.to_approve') : item.state === 'approved' ? t('state.approved_f') : t('state.refused_f')}</td>
               <td>{can.approve && item.state === 'proposed' && item.proposed_by !== actor && <div className="studio-actions">
-                <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'approved' }} submit="Approuver" />
-                <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'rejected' }} submit="Refuser" /></div>}</td></tr>)}
+                <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'approved' }} submit={t('act.approve')} />
+                <ActionForm inline action={api + 'decide-allowance'} back={back} hidden={{ allowanceId: item.id, decision: 'rejected' }} submit={t('act.refuse')} /></div>}</td></tr>)}
           </Table>
         )}
       </Panel>
@@ -190,7 +190,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
               <td>{t(refundStates[item.state])}{item.failure ? ` (${item.failure})` : ''}</td>
               <td>{can.approve && item.state === 'requested' && item.requested_by !== actor && <div className="studio-actions">
                 <ActionForm inline action={api + 'decide-refund'} back={back} hidden={{ refundId: item.id, decision: 'approved' }} submit="Approuver et transmettre" />
-                <ActionForm inline action={api + 'decide-refund'} back={back} hidden={{ refundId: item.id, decision: 'rejected' }} submit="Refuser" /></div>}
+                <ActionForm inline action={api + 'decide-refund'} back={back} hidden={{ refundId: item.id, decision: 'rejected' }} submit={t('act.refuse')} /></div>}
                 {can.approve && item.state === 'sent' && data.provider === 'sandbox' && <div className="studio-actions">
                   <ActionForm inline action={api + 'sandbox'} back={back} hidden={{ refundId: item.id, outcome: 'succeeded' }} submit="Bac à sable : effectué" />
                   <ActionForm inline action={api + 'sandbox'} back={back} hidden={{ refundId: item.id, outcome: 'failed' }} submit="Bac à sable : échec" /></div>}</td></tr>)}

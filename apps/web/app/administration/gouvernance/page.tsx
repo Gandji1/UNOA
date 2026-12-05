@@ -35,7 +35,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Conseils et décisions</h1>{notice}<p>{t('common.item_unreachable')}</p></section></main>;
-  const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Conseils et décisions</a>
+  const crumbs = (...parts: [string, string?][]) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Conseils et décisions</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
 
   const meetingId = field(search.seance);
@@ -82,7 +82,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
           )}
         </Panel>
         <Panel title="Membres et mandats" id="membres">
-          <Table label="Membres" head={[t('common.member'), t('common.office'), 'Vote', 'Mandat', '']}>
+          <Table label={t('common.members')} head={[t('common.member'), t('common.office'), 'Vote', 'Mandat', '']}>
             {data.members.map(item => (
               <tr key={item.id}><td>{item.name ?? '—'}</td><td>{t(offices[item.office])}</td><td>{item.voting ? t('common.yes') : t('common.no')}</td>
                 <td>{item.starts_on} → {item.ends_on ?? 'en cours'}</td>
@@ -95,7 +95,7 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
           {rights?.manage && (
             <Editor summary="Nommer un membre">
               {data.candidates.length === 0 ? <p>Aucun compte dans ce périmètre : invitez d’abord la personne (Utilisateurs et rôles).</p> : (
-                <ActionForm action={api + 'members'} back={back} hidden={{ councilId: council.id, voting: 'true' }} submit="Nommer">
+                <ActionForm action={api + 'members'} back={back} hidden={{ councilId: council.id, voting: 'true' }} submit={t('act.appoint')}>
                   <label>{t('common.person')}<select name="accountId">{data.candidates.map(item => <option key={item.id} value={item.id}>{item.display_name ?? item.id.slice(0, 8)}</option>)}</select></label>
                   <label>{t('common.office')}<select name="office">{Object.entries(offices).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
                   <label>Début du mandat<input name="startsOn" type="date" required /></label>
@@ -111,8 +111,8 @@ export default async function Gouvernance({ searchParams }: { searchParams: Prom
           {rights?.manage && active.length > 0 && (
             <ActionForm inline action={api + 'delegations'} back={back} hidden={{ councilId: council.id }} submit="Déléguer la signature">
               <select name="memberId" aria-label="Délégataire">{active.filter(item => item.voting).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-              <input name="startsOn" type="date" required aria-label="Début" /><input name="endsOn" type="date" required aria-label="Fin" />
-              <input name="reason" required maxLength={500} placeholder="Motif" aria-label="Motif de la délégation" />
+              <input name="startsOn" type="date" required aria-label={t('common.start')} /><input name="endsOn" type="date" required aria-label={t('common.end')} />
+              <input name="reason" required maxLength={500} placeholder={t('common.reason')} aria-label="Motif de la délégation" />
             </ActionForm>
           )}
         </Panel>

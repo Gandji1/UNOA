@@ -26,7 +26,7 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await exnOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.national_exams')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.national_exams')}</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.national_exams')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.national_exams')}</span>}</nav>;
   if (!data) {
     const scopes = await exnContexts(settings, actor);
     return (
@@ -45,16 +45,16 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
       {notice}
       <Panel title="Informations publiées" id="informations">
         {data.exams.length === 0 ? <p>Aucune information.</p> : (
-          <Table label="Examens nationaux" head={[t('assess.kind.exam'), 'Autorité organisatrice', t('common.session'), 'Déclarations', t('common.state'), '']}>
+          <Table label={t('nav.national_exams')} head={[t('assess.kind.exam'), 'Autorité organisatrice', t('common.session'), 'Déclarations', t('common.state'), '']}>
             {data.exams.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.authority}</td><td>{item.session_label}</td><td>{item.declarations}</td>
               <td><Badge tone={examStates[item.state][1]}>{t(examStates[item.state][0])}</Badge></td>
-              <td>{data.rights.manage && item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ examId: item.id }} submit="Publier" />}
-                {data.rights.manage && item.state === 'published' && <ActionForm inline action={api + 'archive'} back={back} hidden={{ examId: item.id }} submit="Archiver" />}</td></tr>)}
+              <td>{data.rights.manage && item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ examId: item.id }} submit={t('common.publish')} />}
+                {data.rights.manage && item.state === 'published' && <ActionForm inline action={api + 'archive'} back={back} hidden={{ examId: item.id }} submit={t('act.archive')} />}</td></tr>)}
           </Table>
         )}
         {data.rights.manage && (
           <Editor summary="Nouvelle information">
-            <ActionForm action={api + 'exams'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer le brouillon">
+            <ActionForm action={api + 'exams'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.save_draft')}>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label>Autorité organisatrice<input name="authority" required maxLength={200} /></label>
               <label>{t('common.session')}<input name="sessionLabel" required maxLength={120} /></label>

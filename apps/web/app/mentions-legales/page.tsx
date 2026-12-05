@@ -8,6 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = 'force-dynamic';
 
-export default function Page() {
-  return <SiteTextPage field="legal_notice" title="Mentions légales" />;
+export default async function Page() {
+  const { t } = await speak();
+  return <SiteTextPage field="legal_notice" title={t('shell.legal')} />;
 }

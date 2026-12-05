@@ -26,7 +26,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await shortOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.short_programs')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.short_programs')}</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.short_programs')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.short_programs')}</span>}</nav>;
   if (!data) {
     const scopes = await shortContexts(settings, actor);
     return (
@@ -59,7 +59,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
               <ol>{modules.map(module => <li key={module.id}>{module.title} ({Number(module.hours)} h){module.content ? ` — contenu réutilisé : ${module.content}, licence : ${module.licence}` : ''}</li>)}</ol>
               {can.manage && course.state === 'draft' && (
                 <Editor summary="Ajouter un module">
-                  <ActionForm action={api + 'modules'} back={back} hidden={{ courseId: course.id }} submit="Ajouter">
+                  <ActionForm action={api + 'modules'} back={back} hidden={{ courseId: course.id }} submit={t('common.add')}>
                     <label>Module<input name="title" required maxLength={200} /></label>
                     <label>Heures<input name="hours" required inputMode="decimal" /></label>
                     <label>Compétences (séparées par des virgules)<input name="competencies" maxLength={1000} /></label>
@@ -69,15 +69,15 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
                 </Editor>
               )}
               <div className="studio-actions">
-                {can.approve && course.state === 'draft' && course.author_id !== actor && <ActionForm inline action={api + 'publish'} back={back} hidden={{ courseId: course.id }} submit="Publier" />}
-                {can.approve && course.state === 'published' && <ActionForm inline action={api + 'archive'} back={back} hidden={{ courseId: course.id }} submit="Archiver" />}
+                {can.approve && course.state === 'draft' && course.author_id !== actor && <ActionForm inline action={api + 'publish'} back={back} hidden={{ courseId: course.id }} submit={t('common.publish')} />}
+                {can.approve && course.state === 'published' && <ActionForm inline action={api + 'archive'} back={back} hidden={{ courseId: course.id }} submit={t('act.archive')} />}
               </div>
             </section>
           );
         })}
         {can.manage && (
           <Editor summary="Nouvelle formation courte">
-            <ActionForm action={api + 'courses'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer">
+            <ActionForm action={api + 'courses'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.save')}>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label>Durée totale (heures)<input name="durationHours" required inputMode="decimal" /></label>
@@ -124,7 +124,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
                   {enrolled.map(item => <tr key={item.id}><td>{item.name}{item.client ? <><br /><span className="muted">{item.client}</span></> : null}</td>
                     <td>{enrollmentStates[item.state]}{item.certificate ? <><br /><span className="muted">{item.certificate}</span></> : null}</td>
                     <td>{item.state === 'enrolled' && can.train && modules.length > 0 && (
-                      <ActionForm inline action={api + 'results'} back={back} hidden={{ enrollmentId: item.id }} submit="Enregistrer">
+                      <ActionForm inline action={api + 'results'} back={back} hidden={{ enrollmentId: item.id }} submit={t('common.save')}>
                         <label>Module<select name="moduleId">{modules.map(module => <option key={module.id} value={module.id}>{module.title}</option>)}</select></label>
                         <label>Score /100<input name="score" required inputMode="numeric" /></label>
                         <label>{t('common.evidence')}<input name="evidence" required maxLength={2000} /></label>
@@ -177,7 +177,7 @@ export default async function ShortAdmin({ searchParams }: { searchParams: Promi
             <p><strong>{item.name}</strong> — {item.target} <Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{rplStates[item.state]}</Badge></p>
             <p>{item.experience}</p>{item.decision && <p className="muted">{item.decision}</p>}
             {can.rpl && ['submitted', 'in_review'].includes(item.state) && item.account_id !== actor && (
-              <ActionForm action={api + 'decide-rpl'} back={back} hidden={{ rplId: item.id }} submit="Statuer">
+              <ActionForm action={api + 'decide-rpl'} back={back} hidden={{ rplId: item.id }} submit={t('act.decide')}>
                 <label>Décision<select name="decision"><option value="in_review">Mettre en examen</option><option value="accepted">Acquis reconnus</option><option value="partially_accepted">Reconnus en partie</option><option value="rejected">Non reconnus</option></select></label>
                 <label className="studio-wide">Motivation (obligatoire pour une décision)<textarea name="reason" maxLength={4000} /></label>
               </ActionForm>

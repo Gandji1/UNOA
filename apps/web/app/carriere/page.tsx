@@ -24,7 +24,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
   const profile = data.profile;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Ma carrière</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Ma carrière</span></nav>
       <section className="studio-heading"><p className="eyebrow">Carrière</p><h1>Ma carrière</h1>
         <p>Vos compétences prouvées, votre parcours, vos CV et vos candidatures. Rien n’est partagé avec une entreprise sans votre accord.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -54,9 +54,9 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
           </Table>
         )}
         {data.declared.length > 0 && <ul>{data.declared.map(skill => <li key={skill.id}>{skill.label} — {declaredLevels[skill.level]} <Badge tone="warn">déclarée</Badge>
-          <ActionForm inline action={api + 'undeclare'} back={back} hidden={{ skillId: skill.id }} submit="Retirer" /></li>)}</ul>}
+          <ActionForm inline action={api + 'undeclare'} back={back} hidden={{ skillId: skill.id }} submit={t('common.remove')} /></li>)}</ul>}
         <Editor summary="Déclarer une compétence">
-          <ActionForm action={api + 'declare'} back={back} submit="Ajouter">
+          <ActionForm action={api + 'declare'} back={back} submit={t('common.add')}>
             <label>Du référentiel<select name="competencyId" defaultValue=""><option value="">—</option>{data.competencies.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label>Ou libre<input name="label" maxLength={200} /></label>
             <label>{t('common.level')}<select name="level">{Object.entries(declaredLevels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -72,12 +72,12 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
             {item.description && <p>{item.description}</p>}
             <div className="studio-actions">
               <ActionForm inline action={api + 'portfolio-share'} back={back} hidden={{ itemId: item.id, shared: item.shared ? '' : 'on' }} submit={item.shared ? 'Rendre privé' : 'Partager avec les entreprises autorisées'} />
-              <ActionForm inline action={api + 'portfolio-remove'} back={back} hidden={{ itemId: item.id }} submit="Supprimer" confirm="L’élément sera retiré de votre portfolio." />
+              <ActionForm inline action={api + 'portfolio-remove'} back={back} hidden={{ itemId: item.id }} submit={t('common.delete')} confirm="L’élément sera retiré de votre portfolio." />
             </div>
           </div>
         ))}
         <Editor summary="Ajouter un élément">
-          <ActionForm action={api + 'portfolio'} back={back} submit="Ajouter">
+          <ActionForm action={api + 'portfolio'} back={back} submit={t('common.add')}>
             <label>{t('common.nature')}<select name="kind">{Object.entries(portfolioKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>{t('common.name_of')}<input name="title" required maxLength={300} /></label>
             <label>{t('common.organisation')}<input name="organisation" maxLength={300} /></label>
@@ -113,7 +113,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       <Panel title="Favoris et alertes" id="alertes">
         {data.favorites.length > 0 && <ul>{data.favorites.map(item => <li key={item.id}><a href={'/offres?id=' + item.id}>{item.title}</a> — {item.company}</li>)}</ul>}
         {data.alerts.length === 0 ? <p>Aucune alerte.</p> : <ul>{data.alerts.map(item => <li key={item.id}>{item.label} <span className="muted">({[item.kind && kindLabels[item.kind], item.country, item.language, item.keywords].filter(Boolean).join(' · ') || 'toutes les offres'})</span>
-          <ActionForm inline action={api + 'alert-remove'} back={back} hidden={{ alertId: item.id }} submit="Supprimer" /></li>)}</ul>}
+          <ActionForm inline action={api + 'alert-remove'} back={back} hidden={{ alertId: item.id }} submit={t('common.delete')} /></li>)}</ul>}
         <Editor summary="Créer une alerte (vous serez prévenu des nouvelles offres)">
           <ActionForm action={api + 'alert'} back={back} submit="Créer l’alerte">
             <label>{t('common.name')}<input name="label" required maxLength={200} /></label>
@@ -128,9 +128,9 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
       <Panel title="Partage avec les entreprises" id="partage">
         <p className="muted">Une entreprise ne voit votre profil que si vous l’y autorisez. Vous pouvez révoquer à tout moment ; chaque consultation est enregistrée ci-dessous.</p>
         {data.consents.length > 0 && <ul>{data.consents.map(item => <li key={item.id}>{item.company} — accordé le {when(item.granted_at)}{item.revoked_at ? `, révoqué le ${when(item.revoked_at)}` : ''}
-          {!item.revoked_at && <ActionForm inline action={api + 'revoke'} back={back} hidden={{ consentId: item.id }} submit="Révoquer" />}</li>)}</ul>}
+          {!item.revoked_at && <ActionForm inline action={api + 'revoke'} back={back} hidden={{ consentId: item.id }} submit={t('act.revoke')} />}</li>)}</ul>}
         {data.companies.length > 0 && (
-          <ActionForm inline action={api + 'consent'} back={back} submit="Autoriser">
+          <ActionForm inline action={api + 'consent'} back={back} submit={t('act.authorise')}>
             <label>{t('common.company')}<select name="companyId">{data.companies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label className="studio-check"><input type="checkbox" name="agree" required /> J’autorise cette entreprise à consulter mon profil carrière jusqu’à révocation</label>
           </ActionForm>

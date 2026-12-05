@@ -10,7 +10,10 @@ import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Facultés et départements' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('struct.title') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -48,9 +51,9 @@ export default async function Structures({ searchParams }: { searchParams: Promi
   if (!selected) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › Structures</nav>
-        <section className="studio-heading"><h1>Facultés et départements</h1>
-          <p>Aucun établissement ni aucune composante ne vous est attribué.</p></section>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › Structures</nav>
+        <section className="studio-heading"><h1>{t('struct.title')}</h1>
+          <p>{t('struct.none_granted')}</p></section>
       </main>
     );
   }
@@ -61,8 +64,8 @@ export default async function Structures({ searchParams }: { searchParams: Promi
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <section className="studio-panel"><h1>Facultés et départements</h1>{notice}
-          <p>Cette structure est inaccessible.</p><p><a href={path}>Choisir une structure autorisée</a></p></section>
+        <section className="studio-panel"><h1>{t('struct.title')}</h1>{notice}
+          <p>{t('struct.unreachable')}</p><p><a href={path}>{t('struct.pick_allowed')}</a></p></section>
       </main>
     );
   }
@@ -74,18 +77,18 @@ export default async function Structures({ searchParams }: { searchParams: Promi
 
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs">
+      <nav aria-label={t('common.breadcrumb')} className="crumbs">
         <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>{t('common.structures')}</a>
         {scope.parent_label && <> › {scope.parent_label}</>} › <span aria-current="page">{scope.label}</span>
       </nav>
       <section className="studio-heading">
-        <p className="eyebrow">Organisation institutionnelle</p>
+        <p className="eyebrow">{t('struct.eyebrow')}</p>
         <h1>{scope.label}</h1>
-        <p>Composantes, responsables, capacités et réorganisations. Chaque décision est datée, motivée et validée par une autre personne.</p>
+        <p>{t('struct.lead')}</p>
       </section>
       {notice}
 
-      <section className="studio-panel" aria-label="Choix de la structure">
+      <section className="studio-panel" aria-label={t('struct.pick')}>
         <form method="get" className="studio-form studio-filters">
           <label>{t('common.structure')}<select name="scope" defaultValue={scope.id}>
             {(contexts.some(item => item.id === scope.id) ? contexts : [scope, ...contexts]).map(item => (
@@ -96,29 +99,29 @@ export default async function Structures({ searchParams }: { searchParams: Promi
         </form>
       </section>
 
-      <Panel title="Identité" id="identite">
+      <Panel title={t('struct.identity')} id="identite">
         <dl className="studio-resolution">
           <div><dt>{t('common.type')}</dt><dd>{scope.type_label}</dd></div>
           <div><dt>{t('common.status')}</dt><dd><Status status={scope.status} /></dd></div>
           {unit && <div><dt>{t('common.code')}</dt><dd>{scope.code}</dd></div>}
-          <div><dt>Rattachement</dt><dd>{scope.parent_label ?? 'Racine'}</dd></div>
+          <div><dt>{t('struct.attachment')}</dt><dd>{scope.parent_label ?? t('struct.root')}</dd></div>
           {unit && <div><dt>{t('scope.level.institution')}</dt><dd>{scope.institution_label}</dd></div>}
           <div><dt>{t('attendance.one')}</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
-          {unit && <div><dt>Organigramme public</dt><dd>{scope.public ? t('state.published_m') : 'Non publié'}</dd></div>}
+          {unit && <div><dt>{t('struct.public_chart')}</dt><dd>{scope.public ? t('state.published_m') : t('common.not_published_m')}</dd></div>}
         </dl>
         {scope.mission && <p className="lead">{scope.mission}</p>}
         {unit && scope.status === 'proposed' && scope.approve && scope.proposed_by !== actor && (
           <div className="studio-actions">
-            <ActionForm inline action={`${api}units/${scope.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit="Approuver l’unité" />
-            <ActionForm inline action={`${api}units/${scope.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit="Refuser" />
+            <ActionForm inline action={`${api}units/${scope.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit={t('struct.approve_unit')} />
+            <ActionForm inline action={`${api}units/${scope.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit={t('act.refuse')} />
           </div>
         )}
         {unit && scope.status === 'proposed' && scope.proposed_by === actor &&
-          <p className="studio-help">Vous avez proposé cette unité : sa validation revient à une autre personne habilitée.</p>}
+          <p className="studio-help">{t('struct.your_proposal')}</p>}
       </Panel>
 
-      <Panel title="Organigramme" id="organigramme">
-        {children.length === 0 ? <p>Aucune composante rattachée.</p> : (
+      <Panel title={t('struct.chart')} id="organigramme">
+        {children.length === 0 ? <p>{t('struct.no_unit')}</p> : (
           <ul className="org-tree">
             {children.map(child => (
               <li key={child.id}>
@@ -131,53 +134,53 @@ export default async function Structures({ searchParams }: { searchParams: Promi
       </Panel>
 
       {scope.creates && living && (unitTypes.length === 0 ? (
-        <section className="studio-panel"><h2>Créer une composante</h2>
+        <section className="studio-panel"><h2>{t('struct.create_unit')}</h2>
           <p>Aucun type d’unité académique n’est déclaré sous « {scope.type_label} ». Déclarez-le dans
             le studio des territoires avec la nature « Unité académique ».</p></section>
       ) : (
-        <Editor summary="Proposer une composante (faculté, école, département, laboratoire…)">
-          <ActionForm action={`${api}units`} back={back} hidden={{ parentId: scope.id }} submit="Proposer"
-            confirm="La composante restera « proposée » jusqu’à sa validation par une autre personne habilitée.">
+        <Editor summary={t('struct.propose_unit')}>
+          <ActionForm action={`${api}units`} back={back} hidden={{ parentId: scope.id }} submit={t('act.propose')}
+            confirm={t('struct.proposed_help')}>
             <label>{t('common.type')}<select name="typeCode" required>
               {unitTypes.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}
             </select></label>
             <label>{t('common.code')}<input name="code" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,31}" /></label>
             <label className="studio-wide">{t('common.name_of')}<input name="label" required maxLength={160} /></label>
             <label>{t('common.start_utc')}<input type="datetime-local" name="presentFrom" required /></label>
-            <label className="studio-checkbox"><input type="checkbox" name="public" /> Publier dans l’organigramme public</label>
-            <label className="studio-wide">Mission<textarea name="mission" maxLength={2000} /></label>
+            <label className="studio-checkbox"><input type="checkbox" name="public" /> {t('struct.publish_in_chart')}</label>
+            <label className="studio-wide">{t('struct.mission')}<textarea name="mission" maxLength={2000} /></label>
           </ActionForm>
         </Editor>
       ))}
 
       {unit && scope.write && (scope.status === 'proposed' || scope.status === 'active') && (
-        <Editor summary="Modifier l’intitulé, la mission ou la publication">
-          <ActionForm action={`${api}units/${scope.id}/update`} back={back} submit="Enregistrer">
+        <Editor summary={t('struct.edit_unit')}>
+          <ActionForm action={`${api}units/${scope.id}/update`} back={back} submit={t('common.save')}>
             <label className="studio-wide">{t('common.name_of')}<input name="label" required maxLength={160} defaultValue={scope.label} /></label>
-            <label className="studio-wide">Mission<textarea name="mission" maxLength={2000} defaultValue={scope.mission ?? ''} /></label>
+            <label className="studio-wide">{t('struct.mission')}<textarea name="mission" maxLength={2000} defaultValue={scope.mission ?? ''} /></label>
             <label className="studio-checkbox"><input type="checkbox" name="public" defaultChecked={scope.public ?? false} /> {t('common.publish')}</label>
           </ActionForm>
         </Editor>
       )}
 
       {unit && (
-        <Panel title="Responsables et postes" id="postes">
+        <Panel title={t('struct.offices')} id="postes">
           {vacancies.length > 0 && <p className="studio-notice" role="status">Poste(s) vacant(s) : {vacancies.join(', ')}.</p>}
-          {positions.length === 0 ? <p>Aucun poste défini.</p> : positions.map(position => (
+          {positions.length === 0 ? <p>{t('struct.no_post')}</p> : positions.map(position => (
             <article key={position.id} className="position">
-              <h3>{position.title} {position.is_head && <Badge tone="info">Responsable de l’unité</Badge>}
+              <h3>{position.title} {position.is_head && <Badge tone="info">{t('struct.unit_lead')}</Badge>}
                 {' '}<span className="muted">{position.seats} siège(s){position.public ? ' · public' : ''}</span></h3>
-              {position.appointments.length === 0 ? <p className="muted">Aucune nomination.</p> : (
-                <Table label={'Nominations ' + position.title} head={[t('common.person'), 'Qualité', t('common.period'), t('common.reason'), t('common.action')]}>
+              {position.appointments.length === 0 ? <p className="muted">{t('struct.no_appointment')}</p> : (
+                <Table label={(t('struct.appointments') + ' ') + position.title} head={[t('common.person'), t('struct.capacity'), t('common.period'), t('common.reason'), t('common.action')]}>
                   {position.appointments.map(item => (
                     <tr key={item.id}>
-                      <td>{item.public_name ?? 'Compte ' + shortId(item.account_id)}</td>
+                      <td>{item.public_name ?? (t('acces.account') + ' ') + shortId(item.account_id)}</td>
                       <td>{t(capacityLabels[item.capacity])} {item.current && <Badge tone="ok">en fonction</Badge>}</td>
                       <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                       <td>{item.reason}</td>
                       <td>{scope.write && (item.effective_until === null || new Date(item.effective_until) > new Date()) ? (
-                        <ActionForm inline action={`${api}appointments/${item.id}/end`} back={back} submit="Mettre fin">
-                          <label className="sr" htmlFor={'end-' + item.id}>Date de fin</label>
+                        <ActionForm inline action={`${api}appointments/${item.id}/end`} back={back} submit={t('act.end')}>
+                          <label className="sr" htmlFor={'end-' + item.id}>{t('struct.end_date')}</label>
                           <input id={'end-' + item.id} type="datetime-local" name="effectiveUntil" required />
                         </ActionForm>
                       ) : '—'}</td>
@@ -186,28 +189,28 @@ export default async function Structures({ searchParams }: { searchParams: Promi
                 </Table>
               )}
               {scope.write && scope.status === 'active' && (
-                <Editor summary="Nommer sur ce poste">
-                  <ActionForm action={`${api}positions/${position.id}/appointments`} back={back} submit="Nommer">
-                    <label>Identifiant du compte<input name="accountId" required pattern="[0-9a-fA-F\-]{36}" /></label>
-                    <label>Qualité<select name="capacity">
+                <Editor summary={t('struct.appoint_to_post')}>
+                  <ActionForm action={`${api}positions/${position.id}/appointments`} back={back} submit={t('act.appoint')}>
+                    <label>{t('struct.account_id')}<input name="accountId" required pattern="[0-9a-fA-F\-]{36}" /></label>
+                    <label>{t('struct.capacity')}<select name="capacity">
                       {Object.entries(capacityLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                     </select></label>
-                    <label>Nom publié (facultatif)<input name="publicName" maxLength={160} /></label>
-                    <label>Motif ou acte<input name="reason" required maxLength={500} /></label>
+                    <label>{t('struct.published_name')}<input name="publicName" maxLength={160} /></label>
+                    <label>{t('struct.reason_or_act')}<input name="reason" required maxLength={500} /></label>
                     <label>{t('common.start_utc')}<input type="datetime-local" name="effectiveFrom" required /></label>
-                    <label>Fin (UTC, facultative)<input type="datetime-local" name="effectiveUntil" /></label>
+                    <label>{t('acces.until')}<input type="datetime-local" name="effectiveUntil" /></label>
                   </ActionForm>
                 </Editor>
               )}
             </article>
           ))}
           {scope.write && scope.status === 'active' && (
-            <Editor summary="Créer un poste">
-              <ActionForm action={`${api}units/${scope.id}/positions`} back={back} submit="Créer le poste">
+            <Editor summary={t('struct.create_post')}>
+              <ActionForm action={`${api}units/${scope.id}/positions`} back={back} submit={t('struct.create_post_submit')}>
                 <label>{t('common.name_of')}<input name="title" required maxLength={160} /></label>
-                <label>Sièges<input type="number" name="seats" min={1} max={500} defaultValue={1} /></label>
-                <label className="studio-checkbox"><input type="checkbox" name="isHead" /> Responsable de l’unité</label>
-                <label className="studio-checkbox"><input type="checkbox" name="public" /> Poste visible publiquement</label>
+                <label>{t('struct.seats')}<input type="number" name="seats" min={1} max={500} defaultValue={1} /></label>
+                <label className="studio-checkbox"><input type="checkbox" name="isHead" /> {t('struct.unit_lead')}</label>
+                <label className="studio-checkbox"><input type="checkbox" name="public" /> {t('struct.post_public')}</label>
               </ActionForm>
             </Editor>
           )}
@@ -215,9 +218,9 @@ export default async function Structures({ searchParams }: { searchParams: Promi
       )}
 
       {unit && (
-        <Panel title="Capacités et ressources" id="capacites">
-          {capacity.length === 0 ? <p>Aucune capacité enregistrée.</p> : (
-            <Table label="Capacités en vigueur" head={[t('lesson.resource'), t('common.quantity'), 'Depuis', t('common.reason')]}>
+        <Panel title={t('struct.capacities')} id="capacites">
+          {capacity.length === 0 ? <p>{t('struct.no_capacity')}</p> : (
+            <Table label={t('struct.capacities_in_force')} head={[t('lesson.resource'), t('common.quantity'), t('struct.since'), t('common.reason')]}>
               {capacity.map(item => (
                 <tr key={item.resource}>
                   <td>{item.resource}</td><td>{Number(item.quantity).toLocaleString('fr-FR')} {item.measure}</td>
@@ -227,12 +230,12 @@ export default async function Structures({ searchParams }: { searchParams: Promi
             </Table>
           )}
           {scope.write && scope.status === 'active' && (
-            <Editor summary="Enregistrer une capacité datée">
-              <ActionForm action={`${api}units/${scope.id}/capacities`} back={back} submit="Enregistrer">
+            <Editor summary={t('struct.save_capacity')}>
+              <ActionForm action={`${api}units/${scope.id}/capacities`} back={back} submit={t('common.save')}>
                 <label>{t('lesson.resource')}<input name="resource" required maxLength={120} /></label>
                 <label>{t('common.quantity')}<input type="number" name="quantity" required min={0} step="0.01" /></label>
-                <label>Unité de mesure<input name="measure" required maxLength={60} /></label>
-                <label>À compter du (UTC)<input type="datetime-local" name="effectiveFrom" required /></label>
+                <label>{t('struct.unit_of_measure')}<input name="measure" required maxLength={60} /></label>
+                <label>{t('struct.from_utc')}<input type="datetime-local" name="effectiveFrom" required /></label>
                 <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
               </ActionForm>
             </Editor>
@@ -241,25 +244,25 @@ export default async function Structures({ searchParams }: { searchParams: Promi
       )}
 
       {unit && (
-        <Panel title="Réorganisations et historique" id="reorganisations">
+        <Panel title={t('struct.reorganisations')} id="reorganisations">
           {lineage.length > 0 && (
             <ul>{lineage.map(item => (
               <li key={item.direction + item.other_id}>
-                {item.direction === 'successor' ? 'Reprise par ' : 'Reprend '}
+                {item.direction === 'successor' ? (t('struct.taken_over_by') + ' ') : (t('struct.takes_over') + ' ')}
                 <a href={`${path}?scope=${item.other_id}`}>{item.other_label}</a> ({t(changeLabels[item.kind])})
               </li>
             ))}</ul>
           )}
-          {changes.length === 0 ? <p>Aucune réorganisation demandée.</p> : (
-            <Table label="Demandes de réorganisation" head={[t('common.nature'), 'Cible', 'Effet', t('common.state'), t('common.reason'), 'Décision']}>
+          {changes.length === 0 ? <p>{t('struct.no_reorg')}</p> : (
+            <Table label={t('struct.reorg_requests')} head={[t('common.nature'), t('struct.target'), t('struct.effect'), t('common.state'), t('common.reason'), t('common.decision')]}>
               {changes.map(change => (
                 <tr key={change.id}>
                   <td>{t(changeLabels[change.kind])}</td><td>{change.target_label ?? '—'}</td>
                   <td>{moment(change.effective_at)}</td><td>{t(stateLabels[change.state])}</td><td>{change.reason}</td>
                   <td>{change.state === 'requested' && scope.approve && change.requested_by !== actor ? (
                     <div className="studio-actions">
-                      <ActionForm inline action={`${api}changes/${change.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit="Approuver" />
-                      <ActionForm inline action={`${api}changes/${change.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit="Refuser" />
+                      <ActionForm inline action={`${api}changes/${change.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit={t('act.approve')} />
+                      <ActionForm inline action={`${api}changes/${change.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit={t('act.refuse')} />
                     </div>
                   ) : change.decision_note ?? '—'}</td>
                 </tr>
@@ -267,17 +270,17 @@ export default async function Structures({ searchParams }: { searchParams: Promi
             </Table>
           )}
           {scope.write && scope.status === 'active' && (
-            <Editor summary="Demander une fermeture, une fusion ou un transfert">
-              <ActionForm action={`${api}units/${scope.id}/reorganize`} back={back} submit="Soumettre la demande"
-                confirm="Les fonctions en cours prennent fin à la date d’effet. Les composantes filles doivent être closes auparavant.">
+            <Editor summary={t('struct.ask_reorg')}>
+              <ActionForm action={`${api}units/${scope.id}/reorganize`} back={back} submit={t('struct.submit_request')}
+                confirm={t('struct.reorg_help')}>
                 <label>{t('common.nature')}<select name="kind">
                   {Object.entries(changeLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                 </select></label>
-                <label>Cible (fusion : unité absorbante ; transfert : nouvelle structure mère)<select name="targetId" defaultValue="">
+                <label>{t('struct.target_help')}<select name="targetId" defaultValue="">
                   <option value="">— aucune (fermeture) —</option>
                   {others.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select></label>
-                <label>Date d’effet (UTC)<input type="datetime-local" name="effectiveAt" required /></label>
+                <label>{t('struct.effective_utc')}<input type="datetime-local" name="effectiveAt" required /></label>
                 <label className="studio-wide">{t('common.reason')}<textarea name="reason" required maxLength={1000} /></label>
               </ActionForm>
             </Editor>

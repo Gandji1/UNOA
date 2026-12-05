@@ -38,7 +38,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Admissions</h1>{notice}
     <p>{t('common.item_denied')}</p><p><a href={path}>Revenir aux admissions</a></p></section></main>;
   const crumbs = (...parts: [string, string?][]) => (
-    <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Admissions</a>
+    <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Admissions</a>
       {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>
   );
 
@@ -63,7 +63,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           <section className="facts">{round.form.map(item => <div key={item.key}><span>{item.label}</span><strong>{application.answers[item.key] || '—'}</strong></div>)}</section>
         </Panel>
         <Panel title="Contrôle des pièces" id="pieces">
-          <Table label="Pièces" head={[t('common.piece'), t('common.file'), 'Empreinte', t('common.state'), 'Contrôle']}>
+          <Table label={t('common.pieces')} head={[t('common.piece'), t('common.file'), 'Empreinte', t('common.state'), 'Contrôle']}>
             {view.documents.map(doc => (
               <tr key={doc.id}>
                 <td>{round.documents.find(rule => rule.key === doc.document_key)?.label ?? doc.document_key}</td>
@@ -71,9 +71,9 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
                 <td><code>{doc.sha256.slice(0, 16)}…</code></td>
                 <td><Badge tone={documentStates[doc.state][1]}>{documentStates[doc.state][0]}</Badge>{doc.note && <span className="muted"> {doc.note}</span>}</td>
                 <td>{rights?.review && (
-                  <ActionForm inline action={action + 'document'} back={back} hidden={{ documentId: doc.id }} submit="Enregistrer">
+                  <ActionForm inline action={action + 'document'} back={back} hidden={{ documentId: doc.id }} submit={t('common.save')}>
                     <select name="state" aria-label="Contrôle"><option value="verified">{t('state.verified_f')}</option><option value="rejected">{t('state.rejected_f')}</option></select>
-                    <input name="note" aria-label="Observation" placeholder="Observation" maxLength={500} />
+                    <input name="note" aria-label={t('common.observation')} placeholder={t('common.observation')} maxLength={500} />
                   </ActionForm>
                 )}</td>
               </tr>
@@ -135,7 +135,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
         {view.appeals.length > 0 && <Panel title="Recours" id="recours">
           <ul>{view.appeals.map(item => <li key={item.id}>{moment(item.filed_at)} — {item.reason} — {item.state}{item.ruling && ' : ' + item.ruling}</li>)}</ul>
           {rights?.appeal && view.appeals.some(item => item.state === 'submitted') && (
-            <ActionForm action={action + 'rule'} back={back} submit="Statuer" confirm="Le recours est tranché par une personne autre que l’auteur de la décision.">
+            <ActionForm action={action + 'rule'} back={back} submit={t('act.decide')} confirm="Le recours est tranché par une personne autre que l’auteur de la décision.">
               <label>Décision<select name="ruling"><option value="upheld">{t('act.uphold')}</option><option value="granted">Accueillir (réexamen)</option></select></label>
               <label className="studio-wide">{t('common.reason')}<textarea name="note" required maxLength={2000} /></label>
             </ActionForm>
@@ -168,7 +168,7 @@ export default async function Admissions({ searchParams }: { searchParams: Promi
           <Table label="Formulaire" head={[t('common.key'), 'Champ', t('common.type'), t('common.mandatory')]}>
             {round.form.map(item => <tr key={item.key}><td><code>{item.key}</code></td><td>{item.label}</td><td>{item.type}{item.choices.length ? ' : ' + item.choices.join(', ') : ''}</td><td>{item.required ? 'oui' : 'non'}</td></tr>)}
           </Table>
-          <Table label="Pièces" head={[t('common.key'), t('common.piece'), 'Formats', 'Taille', t('common.mandatory')]}>
+          <Table label={t('common.pieces')} head={[t('common.key'), t('common.piece'), 'Formats', 'Taille', t('common.mandatory')]}>
             {round.documents.map(item => <tr key={item.key}><td><code>{item.key}</code></td><td>{item.label}</td><td>{item.formats.join(', ')}</td><td>{item.maxKb} Ko</td><td>{item.required ? 'oui' : 'non'}</td></tr>)}
           </Table>
           <Table label="Grille de sélection" head={[t('common.key'), t('common.criterion'), 'Poids', 'Barème']}>

@@ -65,7 +65,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
     const allowed = new Set((await allowedCreations(actor)).map(item => item.kind));
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">{t('common.create')}</span></nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">{t('common.create')}</span></nav>
         <section className="studio-heading"><p className="eyebrow">Assistants</p><h1>Que voulez-vous créer ?</h1>
           <p>Vous ne voyez que ce que votre fonction vous permet de créer.</p></section>
         {notice}
@@ -117,9 +117,9 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
       {data.pending.length > 0 && (
         <section className="studio-panel" aria-labelledby="valider"><h2 id="valider">À valider par vous</h2>
           <ul>{data.pending.map(item => <li key={item.id}>{item.type_label} « {item.label} » dans {item.parent_label}{' '}
-            <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit="Valider" />
-            <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit="Refuser">
-              <input name="note" required maxLength={500} placeholder="Motif" aria-label="Motif du refus" /></ActionForm></li>)}</ul>
+            <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'approve' }} submit={t('act.validate')} />
+            <ActionForm inline action={`/api/v1/org/units/${item.id}/decide`} back={back} hidden={{ decision: 'reject' }} submit={t('act.refuse')}>
+              <input name="note" required maxLength={500} placeholder={t('common.reason')} aria-label="Motif du refus" /></ActionForm></li>)}</ul>
         </section>
       )}
     </>;
@@ -127,7 +127,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
     body = data.owners.length === 0 ? empty('Aucun établissement, faculté ou département où vous pouvez créer cet élément.') : <>
       <ParentPicker kind={kind} items={data.owners} chosen={data.chosen?.id} label="Rattaché à" />
       {data.chosen && kind === 'filiere' && (data.fieldTypes.length === 0 ? empty('Aucun type de filière déclaré : le super-administrateur crée les types usuels depuis la page « Créer ».') : (
-        <ActionForm action="/api/v1/catalog/fields" back={back} hidden={{ scopeId: data.chosen.id }} submit="Créer">
+        <ActionForm action="/api/v1/catalog/fields" back={back} hidden={{ scopeId: data.chosen.id }} submit={t('common.create')}>
           <label>{t('common.type')}<select name="typeCode">{data.fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}{type.root_allowed ? '' : ' (dans ' + type.parents.join(', ') + ')'}</option>)}</select></label>
           <label>Au sein de (pour une spécialité)<select name="parentId"><option value="">—</option>{data.fields.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} placeholder="ex. Informatique" /></label>
@@ -174,7 +174,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
 
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('common.create')}</a> › <span aria-current="page">{meta.title}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>{t('common.create')}</a> › <span aria-current="page">{meta.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Assistant · {meta.who}</p><h1>{meta.title}</h1><p>{meta.help}</p></section>
       {notice}
       {field(search.message) === 'saved' && nextSteps[kind].length > 0 && (

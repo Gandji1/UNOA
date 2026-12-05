@@ -60,7 +60,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
                   {secretary && meeting.state === 'opened' && !decision && !item.withdrawn_in_version && (item.kind === 'information' || item.vote_state === 'open') && (
                     <ActionForm inline action={api + 'close-item'} back={back} hidden={{ ...hidden, itemId: item.id }} submit={item.kind === 'vote' ? 'Clore le vote et enregistrer la décision' : 'Prendre acte'}>
                       <input name="text" maxLength={4000} placeholder="Texte de la décision" aria-label={'Texte de la décision : ' + item.title} />
-                      <input name="effectiveOn" type="date" aria-label="Date d’effet" />
+                      <input name="effectiveOn" type="date" aria-label={t('common.effective_from')} />
                     </ActionForm>
                   )}
                   {member?.voting && meeting.state === 'opened' && item.vote_state === 'open' && !item.my_vote && !item.my_conflict && (['for', 'against', 'abstain'] as const).map(choice => (
@@ -71,7 +71,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
                   {item.my_conflict && <Badge tone="warn">Conflit d’intérêts déclaré : vous ne votez pas</Badge>}
                   {member && item.kind === 'vote' && !item.my_vote && !item.my_conflict && item.vote_state !== 'closed' && ['convened', 'opened'].includes(meeting.state) && (
                     <ActionForm inline action={api + 'conflict'} back={back} hidden={{ ...hidden, itemId: item.id }} submit="Déclarer un conflit d’intérêts">
-                      <input name="reason" required maxLength={1000} placeholder="Motif" aria-label={'Motif du conflit : ' + item.title} />
+                      <input name="reason" required maxLength={1000} placeholder={t('common.reason')} aria-label={'Motif du conflit : ' + item.title} />
                     </ActionForm>
                   )}
                   {decision && member && !data.appeals.some(appeal => appeal.decision_id === decision.id && appeal.state === 'submitted') && (
@@ -91,7 +91,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
         )}
         {secretary && ['draft', 'convened'].includes(meeting.state) && (
           <Editor summary="Ajouter un point à l’ordre du jour">
-            <ActionForm action={api + 'items'} back={back} hidden={hidden} submit="Ajouter" confirm={meeting.state === 'convened' ? 'La séance est convoquée : l’ajout crée une nouvelle version de l’ordre du jour, notifiée aux membres.' : undefined}>
+            <ActionForm action={api + 'items'} back={back} hidden={hidden} submit={t('common.add')} confirm={meeting.state === 'convened' ? 'La séance est convoquée : l’ajout crée une nouvelle version de l’ordre du jour, notifiée aux membres.' : undefined}>
               <label className="studio-wide">Point<input name="title" required maxLength={300} /></label>
               <label>{t('common.nature')}<select name="kind"><option value="vote">Délibération (vote)</option><option value="information">{t('common.information')}</option></select></label>
               <label className="studio-wide">Exposé<textarea name="description" maxLength={4000} /></label>
@@ -101,8 +101,8 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
         {live.length === 0 && meeting.state === 'draft' && <p className="muted">Ajoutez au moins un point avant de convoquer.</p>}
       </Panel>
 
-      <Panel title="Présences" id="presences">
-        <Table label="Présences" head={[t('common.member'), t('common.office'), 'Vote', t('attendance.one'), '']}>
+      <Panel title={t('attendance.title')} id="presences">
+        <Table label={t('attendance.title')} head={[t('common.member'), t('common.office'), 'Vote', t('attendance.one'), '']}>
           {data.attendance.map(row => (
             <tr key={row.member_id}><td>{row.name ?? '—'}</td><td>{t(offices[row.office])}</td><td>{row.voting ? t('common.yes') : t('common.no')}</td>
               <td>{row.present === null ? '—' : row.present ? t('attendance.present') : t('attendance.absent')}</td>
@@ -123,7 +123,7 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
         </> : <p>{meeting.state === 'closed' ? 'À rédiger par le secrétaire.' : 'Rédigé après la clôture de la séance.'}</p>}
         {secretary && meeting.state === 'closed' && !data.minutes?.signed_at && (
           <Editor summary={data.minutes ? 'Modifier le procès-verbal' : 'Rédiger le procès-verbal'}>
-            <ActionForm action={api + 'minutes'} back={back} hidden={hidden} submit="Enregistrer">
+            <ActionForm action={api + 'minutes'} back={back} hidden={hidden} submit={t('common.save')}>
               <label className="studio-wide">Texte<textarea name="body" required rows={10} maxLength={60000} defaultValue={data.minutes?.body ?? [
                 `${council.name} — ${meeting.title}`, `Séance du ${moment(meeting.scheduled_at)}, ${meeting.place}.`,
                 `Présents : ${data.attendance.filter(row => row.present).map(row => row.name).join(', ')}.`, '',
@@ -137,10 +137,10 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
       </Panel>
 
       {(data.documents.length > 0 || secretary) && (
-        <Panel title="Documents" id="documents">
+        <Panel title={t('common.documents')} id="documents">
           {data.documents.length === 0 ? <p>{t('empty.no_document')}</p> : <ul>{data.documents.map(item => <li key={item.id}><a href={item.url} rel="noopener noreferrer">{item.title}</a></li>)}</ul>}
           {secretary && <ActionForm inline action={api + 'documents'} back={back} hidden={hidden} submit="Ajouter le lien">
-            <input name="title" required maxLength={200} placeholder="Titre" aria-label="Titre du document" />
+            <input name="title" required maxLength={200} placeholder={t('common.title')} aria-label="Titre du document" />
             <input name="url" type="url" required maxLength={2000} placeholder="https://…" aria-label="Adresse du document" /></ActionForm>}
         </Panel>
       )}
@@ -150,9 +150,9 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
           <ul>{data.appeals.map(appeal => <li key={appeal.id}>{moment(appeal.filed_at)} — {appeal.reason} — <strong>{appeal.state === 'submitted' ? 'en attente' : appeal.state === 'granted' ? 'accueilli' : 'rejeté'}</strong>
             {appeal.ruling && ' : ' + appeal.ruling}
             {rights?.publish && appeal.state === 'submitted' && (
-              <ActionForm inline action={api + 'rule-appeal'} back={back} hidden={{ ...hidden, appealId: appeal.id }} submit="Statuer">
+              <ActionForm inline action={api + 'rule-appeal'} back={back} hidden={{ ...hidden, appealId: appeal.id }} submit={t('act.decide')}>
                 <select name="ruling" aria-label="Décision sur le recours"><option value="upheld">{t('act.uphold')}</option><option value="granted">Accueillir</option></select>
-                <input name="note" required maxLength={2000} placeholder="Motif" aria-label="Motif de la décision sur le recours" />
+                <input name="note" required maxLength={2000} placeholder={t('common.reason')} aria-label="Motif de la décision sur le recours" />
               </ActionForm>
             )}</li>)}</ul>
         </Panel>

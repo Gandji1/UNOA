@@ -23,7 +23,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await thesisOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Mémoires et thèses</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Mémoires et thèses</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Mémoires et thèses</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Mémoires et thèses</span>}</nav>;
   if (!data) {
     const scopes = await thesisContexts(settings, actor);
     return (
@@ -51,7 +51,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
         )}
         {can.manage && (
           <Editor summary="Nouveau règlement (version datée)">
-            <ActionForm action={api + 'rules'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer">
+            <ActionForm action={api + 'rules'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.save')}>
               <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Membres du jury (minimum)<input name="minJury" required inputMode="numeric" /></label>
               <label>Rapporteurs<input name="rapporteurs" inputMode="numeric" defaultValue="0" /></label>
@@ -72,21 +72,21 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
           <Table label="Sujets" head={['Sujet', t('common.level'), 'Proposé par', t('common.state'), '']}>
             {data.topics.map(topic => <tr key={topic.id}><td>{topic.title}</td><td>{levelLabels[topic.level]}</td><td>{topic.name}</td><td>{t(topicStates[topic.state])}</td>
               <td>{can.validate && topic.state === 'proposed' && topic.proposed_by !== actor && <div className="studio-actions">
-                <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'open' }} submit="Ouvrir" />
-                <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'closed' }} submit="Refuser" /></div>}</td></tr>)}
+                <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'open' }} submit={t('common.open')} />
+                <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'closed' }} submit={t('act.refuse')} /></div>}</td></tr>)}
           </Table>
         )}
         <Editor summary="Proposer un sujet">
-          <ActionForm action={api + 'topics'} back={back} hidden={{ scopeId: data.scope.id }} submit="Proposer">
+          <ActionForm action={api + 'topics'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.propose')}>
             <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="studio-wide">Sujet<input name="title" required maxLength={300} /></label>
             <label className="studio-wide">Présentation<textarea name="summary" required maxLength={6000} /></label>
           </ActionForm>
         </Editor>
       </Panel>
-      <Panel title="Projets" id="projets">
+      <Panel title={t('common.projects')} id="projets">
         {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : (
-          <Table label="Projets" head={[t('common.title'), t('common.author'), t('common.level'), t('role.director'), t('common.state')]}>
+          <Table label={t('common.projects')} head={[t('common.title'), t('common.author'), t('common.level'), t('role.director'), t('common.state')]}>
             {data.projects.map(item => <tr key={item.id}><td><a href={`/memoires/projet?id=${item.id}`}>{item.title}</a>{item.confidential && <> <Badge tone="muted">confidentiel</Badge></>}</td>
               <td>{item.author}</td><td>{levelLabels[item.level]}</td><td>{item.director ?? <Badge tone="warn">à désigner</Badge>}</td><td>{projectStates[item.state]}</td></tr>)}
           </Table>

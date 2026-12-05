@@ -29,7 +29,7 @@ export default async function Candidature({ params, searchParams }: {
   const last = view.decisions.at(-1);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/candidature">Mes candidatures</a> › <span aria-current="page">{round.program_code}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/candidature">Mes candidatures</a> › <span aria-current="page">{round.program_code}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">{round.label} · {round.owner_label}</p>
         <h1>{round.program_title}</h1>
@@ -43,7 +43,7 @@ export default async function Candidature({ params, searchParams }: {
 
       <Panel title="Formulaire" id="formulaire">
         {editable ? (
-          <ActionForm action={api + 'answers'} back={back} submit="Enregistrer le brouillon">
+          <ActionForm action={api + 'answers'} back={back} submit={t('act.save_draft')}>
             {round.form.map(field => {
               const name = 'f_' + field.key;
               const value = application.answers[field.key] ?? '';
@@ -68,7 +68,7 @@ export default async function Candidature({ params, searchParams }: {
 
       <Panel title="Pièces justificatives" id="pieces">
         {round.documents.length === 0 ? <p>Aucune pièce demandée.</p> : (
-          <Table label="Pièces" head={[t('common.piece'), 'Format', 'Dépôt', 'Contrôle', editable ? t('act.deposit') : '']}>
+          <Table label={t('common.pieces')} head={[t('common.piece'), 'Format', 'Dépôt', 'Contrôle', editable ? t('act.deposit') : '']}>
             {round.documents.map(rule => {
               const doc = view.documents.find(item => item.document_key === rule.key);
               return (

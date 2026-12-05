@@ -18,7 +18,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
   const [data, catalogue] = await Promise.all([mySpace(settings, actor), publicCatalogue(settings, null)]);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes formations courtes</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes formations courtes</span></nav>
       <section className="studio-heading"><p className="eyebrow">Formation continue</p><h1>Mes formations courtes</h1>
         <p>Progression validée par le formateur, attestation à la réussite, avis sur la formation et demande de reconnaissance des acquis.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

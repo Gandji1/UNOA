@@ -9,7 +9,10 @@ import { AttachmentClosure, AttachmentEditor, ChildEditor, isEstablishment, kind
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Pays et établissements' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('terr.title') };
+}
 export const dynamic = 'force-dynamic';
 
 const path = '/administration/territoires';
@@ -50,9 +53,9 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
       <main id="contenu">
         <a href="/espace">{t('nav.my_space')}</a>
         <section className="account-panel">
-          <h1>Pays et établissements</h1>
-          <p>{scopeAfter ? 'Aucun autre périmètre à afficher.' : 'Aucun périmètre territoriale ne vous est attribuée.'}</p>
-          {scopeAfter && <p><a href={path}>Revenir aux premiers périmètres</a></p>}
+          <h1>{t('terr.title')}</h1>
+          <p>{scopeAfter ? t('terr.no_more_scope') : t('terr.no_scope_granted')}</p>
+          {scopeAfter && <p><a href={path}>{t('terr.back_to_first')}</a></p>}
         </section>
       </main>
     );
@@ -67,9 +70,9 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
     return (
       <main id="contenu">
         <section className="account-panel">
-          <h1>Pays et établissements</h1>
+          <h1>{t('terr.title')}</h1>
           <p>{t('common.scope_unreachable')}</p>
-          <p><a href={path}>Choisir un périmètre autorisé</a></p>
+          <p><a href={path}>{t('terr.pick_allowed_scope')}</a></p>
         </section>
       </main>
     );
@@ -85,14 +88,14 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
     <main id="contenu" className="studio">
       <a href="/espace">{t('nav.my_space')}</a>
       <section className="studio-heading">
-        <h1>Pays et établissements</h1>
-        <p>Déclarez les types, la hiérarchie, les règles régionales et les rattachements des établissements.</p>
+        <h1>{t('terr.title')}</h1>
+        <p>{t('terr.lead')}</p>
       </section>
 
       {message && <p className="studio-notice" role="alert">{message}</p>}
       {!message && search.message === 'saved' && <p className="studio-notice" role="status">{t('common.saved_change')}</p>}
 
-      <section className="studio-panel" aria-label="Choix du périmètre">
+      <section className="studio-panel" aria-label={t('terr.scope_choice')}>
         <form method="get" className="studio-form studio-filters">
           <label>{t('common.scope')}<select name="scope" defaultValue={scope.id}>
             {choices.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -100,8 +103,8 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           <button type="submit" className="action">{t('common.view')}</button>
         </form>
         <div className="studio-links">
-          {scopes.length > 50 && <a href={studioUrl({ scopeAfter: options[49].id })}>Périmètres suivants</a>}
-          {scopeAfter && <a href={path}>Premiers périmètres</a>}
+          {scopes.length > 50 && <a href={studioUrl({ scopeAfter: options[49].id })}>{t('terr.next_scopes')}</a>}
+          {scopeAfter && <a href={path}>{t('terr.first_scopes')}</a>}
         </div>
       </section>
 
@@ -110,26 +113,26 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
         <dl className="studio-resolution">
           <div><dt>{t('common.type')}</dt><dd>{scope.type_label}</dd></div>
           <div><dt>{t('common.nature')}</dt><dd>{t(natureLabels[scope.nature])}</dd></div>
-          <div><dt>Périmètre mère</dt><dd>{scope.parent_label ?? 'Racine de la plateforme'}</dd></div>
-          <div><dt>{t('common.time_zone_short')}</dt><dd>{scope.time_zone ?? 'Non renseigné'}</dd></div>
-          <div><dt>{t('common.currency')}</dt><dd>{scope.currency ?? 'Non renseignée'}</dd></div>
-          <div><dt>Format régional</dt><dd>{scope.locale ?? 'Non renseigné'}</dd></div>
+          <div><dt>{t('terr.parent_scope')}</dt><dd>{scope.parent_label ?? t('terr.platform_root')}</dd></div>
+          <div><dt>{t('common.time_zone_short')}</dt><dd>{scope.time_zone ?? t('common.not_recorded_m')}</dd></div>
+          <div><dt>{t('common.currency')}</dt><dd>{scope.currency ?? t('common.not_recorded_f')}</dd></div>
+          <div><dt>{t('terr.regional_format')}</dt><dd>{scope.locale ?? t('common.not_recorded_m')}</dd></div>
           <div><dt>{t('attendance.one')}</dt><dd>{moment(scope.present_from)} → {moment(scope.present_until)}</dd></div>
         </dl>
         {isEstablishment(scope) && (
           <dl className="studio-resolution">
-            <div><dt>Identité légale</dt><dd>{scope.legal_name ?? 'Non publiée'}</dd></div>
-            <div><dt>{t('common.contacts')}</dt><dd>{scope.contact ?? 'Non publiés'}</dd></div>
+            <div><dt>{t('terr.legal_identity')}</dt><dd>{scope.legal_name ?? t('common.not_published_f')}</dd></div>
+            <div><dt>{t('common.contacts')}</dt><dd>{scope.contact ?? t('common.not_published_mp')}</dd></div>
           </dl>
         )}
       </section>
 
       <section className="studio-panel" aria-labelledby="designations-title">
-        <h2 id="designations-title">Désignations traduites</h2>
-        {labels.length === 0 ? <p>Aucune traduction enregistrée. Le libellé de travail reste affiché.</p> : (
-          <div className="studio-table" role="region" aria-label="Désignations traduites" tabIndex={0}>
+        <h2 id="designations-title">{t('terr.translated_labels')}</h2>
+        {labels.length === 0 ? <p>{t('terr.no_translation')}</p> : (
+          <div className="studio-table" role="region" aria-label={t('terr.translated_labels')} tabIndex={0}>
             <table>
-              <thead><tr><th>{t('common.language')}</th><th>Désignation</th><th>Mise à jour</th></tr></thead>
+              <thead><tr><th>{t('common.language')}</th><th>{t('terr.designation')}</th><th>{t('common.updated_at')}</th></tr></thead>
               <tbody>{labels.map(item => (
                 <tr key={item.language}>
                   <td>{item.language}</td><td>{item.label}</td><td>{moment(item.updated_at)}</td>
@@ -142,9 +145,9 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="studio-panel" aria-labelledby="sous-portees-title">
-        <h2 id="sous-portees-title">Sous-périmètres</h2>
-        {children.length === 0 ? <p>Aucune sous-périmètre visible.</p> : (
-          <div className="studio-table" role="region" aria-label="Sous-périmètres" tabIndex={0}>
+        <h2 id="sous-portees-title">{t('terr.children')}</h2>
+        {children.length === 0 ? <p>{t('terr.no_child')}</p> : (
+          <div className="studio-table" role="region" aria-label={t('terr.children')} tabIndex={0}>
             <table>
               <thead><tr><th>{t('common.scope')}</th><th>{t('common.nature')}</th><th>{t('common.time_zone_short')}</th><th>{t('common.currency')}</th><th>{t('attendance.one')}</th></tr></thead>
               <tbody>{children.map(child => (
@@ -160,21 +163,21 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
           </div>
         )}
         <div className="studio-links">
-          {data.nextChild && <a href={studioUrl({ scope: scope.id, childAfter: data.nextChild })}>Sous-périmètres suivants</a>}
-          {childAfter && <a href={studioUrl({ scope: scope.id })}>Premières sous-périmètres</a>}
+          {data.nextChild && <a href={studioUrl({ scope: scope.id, childAfter: data.nextChild })}>{t('terr.next_children')}</a>}
+          {childAfter && <a href={studioUrl({ scope: scope.id })}>{t('terr.first_children')}</a>}
         </div>
       </section>
 
       <section className="studio-panel" aria-labelledby="rattachements-title">
-        <h2 id="rattachements-title">Rattachements</h2>
+        <h2 id="rattachements-title">{t('terr.attachments')}</h2>
         {isEstablishment(scope) ? (
-          attachments.length === 0 ? <p>Cet établissement n’est rattaché à aucun territoire ni cadre réglementaire.</p> : (
-            <div className="studio-table" role="region" aria-label="Rattachements de l’établissement" tabIndex={0}>
+          attachments.length === 0 ? <p>{t('terr.no_attachment')}</p> : (
+            <div className="studio-table" role="region" aria-label={t('terr.institution_attachments')} tabIndex={0}>
               <table>
-                <thead><tr><th>Périmètre visé</th><th>{t('common.nature')}</th><th>{t('common.period')}</th><th>{t('common.justification')}</th><th>{t('common.action')}</th></tr></thead>
+                <thead><tr><th>{t('terr.target_scope')}</th><th>{t('common.nature')}</th><th>{t('common.period')}</th><th>{t('common.justification')}</th><th>{t('common.action')}</th></tr></thead>
                 <tbody>{attachments.map(item => (
                   <tr key={item.id}>
-                    <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>
+                    <td>{item.territory_label}</td><td>{t(kindLabels[item.kind])}</td>
                     <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                     <td>{item.reason}</td>
                     <td>{item.effective_until === null && scope.write
@@ -185,13 +188,13 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
             </div>
           )
         ) : (
-          hosted.length === 0 ? <p>Aucun établissement rattaché à ce périmètre.</p> : (
-            <div className="studio-table" role="region" aria-label="Établissements rattachés" tabIndex={0}>
+          hosted.length === 0 ? <p>{t('terr.no_attached_institution')}</p> : (
+            <div className="studio-table" role="region" aria-label={t('terr.attached_institutions')} tabIndex={0}>
               <table>
                 <thead><tr><th>{t('scope.level.institution')}</th><th>{t('common.nature')}</th><th>{t('common.period')}</th><th>{t('common.justification')}</th></tr></thead>
                 <tbody>{hosted.map(item => (
                   <tr key={item.id}>
-                    <td>{item.territory_label}</td><td>{kindLabels[item.kind]}</td>
+                    <td>{item.territory_label}</td><td>{t(kindLabels[item.kind])}</td>
                     <td>{moment(item.effective_from)} → {moment(item.effective_until)}</td>
                     <td>{item.reason}</td>
                   </tr>
@@ -206,7 +209,7 @@ export default async function Territoires({ searchParams }: { searchParams: Prom
       {scope.creates && <ChildEditor scope={scope} types={types} />}
       {scope.write && <TerritoryEditor scope={scope} />}
       {scope.root && scope.define && (stringField(search.avance) === '1' ? <TypeEditor scope={scope} types={types} />
-        : <p className="muted"><a href={`${path}?scope=${scope.id}&avance=1`}>Types de niveaux (réglage avancé)</a></p>)}
+        : <p className="muted"><a href={`${path}?scope=${scope.id}&avance=1`}>{t('terr.scope_types')}</a></p>)}
     </main>
   );
 }

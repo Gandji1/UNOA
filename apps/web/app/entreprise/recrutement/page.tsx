@@ -25,7 +25,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
   const { settings, actor } = await learner();
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
-  const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprise">Mon entreprise</a> › {label ? <><a href={path}>Recrutement</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Recrutement</span>}</nav>;
+  const crumbs = (label?: string) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/entreprise">Mon entreprise</a> › {label ? <><a href={path}>Recrutement</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Recrutement</span>}</nav>;
   const applicationId = field(search.application);
   if (scopeIdFormat.test(applicationId)) {
     const data = await applicationDetail(settings, actor, applicationId).catch(refusedAs(null));
@@ -53,10 +53,10 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
             <ul>{data.events.map((event, index) => <li key={index}>{applicationStates[event.state]} — {when(event.created_at)}{event.note ? ' · ' + event.note : ''}</li>)}</ul>
             {(next[data.application.state] ?? []).map(([state, label]) => <ActionForm key={state} inline action={api + 'application-status'} back={back} hidden={{ applicationId, state }} submit={label} />)}
             {data.interviews.map(interview => <p key={interview.id}>Entretien le {when(interview.starts_at)} ({interview.duration_minutes} min) · {interview.state === 'proposed' ? 'proposé' : interview.state === 'confirmed' ? 'confirmé par le candidat' : 'annulé'}
-              {interview.state !== 'cancelled' && <ActionForm inline action={api + 'cancel-interview'} back={back} hidden={{ interviewId: interview.id }} submit="Annuler"><input name="reason" required placeholder="Motif" aria-label="Motif" /></ActionForm>}</p>)}
+              {interview.state !== 'cancelled' && <ActionForm inline action={api + 'cancel-interview'} back={back} hidden={{ interviewId: interview.id }} submit={t('common.cancel')}><input name="reason" required placeholder={t('common.reason')} aria-label={t('common.reason')} /></ActionForm>}</p>)}
             {['shortlisted', 'interview'].includes(data.application.state) && (
               <Editor summary="Proposer un entretien">
-                <ActionForm action={api + 'interviews'} back={back} hidden={{ applicationId }} submit="Proposer">
+                <ActionForm action={api + 'interviews'} back={back} hidden={{ applicationId }} submit={t('act.propose')}>
                   <label>{t('common.datetime_utc')}<input type="datetime-local" name="startsAt" required /></label>
                   <label>{t('common.duration_minutes')}<input name="durationMinutes" defaultValue="45" inputMode="numeric" /></label>
                   <label>{t('common.modality')}<select name="mode"><option value="online">{t('state.online')}</option><option value="onsite">{t('state.on_site')}</option><option value="phone">{t('common.phone')}</option></select></label>
@@ -93,7 +93,7 @@ export default async function Recrutement({ searchParams }: { searchParams: Prom
           <h2 id={'r-' + company.id}>{company.name}</h2>
           {company.state === 'approved' && (
             <Editor summary="Publier une offre">
-              <ActionForm action={api + 'opportunities'} back={path} hidden={{ companyId: company.id }} submit="Publier">
+              <ActionForm action={api + 'opportunities'} back={path} hidden={{ companyId: company.id }} submit={t('common.publish')}>
                 <label>{t('common.nature')}<select name="kind">{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={300} /></label>
                 <label className="studio-wide">{t('common.description')}<textarea name="description" required rows={6} maxLength={10000} /></label>

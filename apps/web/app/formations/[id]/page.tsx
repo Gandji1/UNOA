@@ -43,7 +43,7 @@ export default async function Formation({ params, searchParams }: Params) {
   const codes = new Map(sheet.periods.flatMap(period => period.units.map(unit => [unit.id, unit.code] as const)));
   return (
     <main id="contenu" className="page sheet">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/formations">{t('nav.programs')}</a> › <span aria-current="page">{program.code}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/formations">{t('nav.programs')}</a> › <span aria-current="page">{program.code}</span></nav>
       <section className="welcome compact">
         <div>
           <p className="eyebrow">{program.kind}{program.field ? ' · ' + program.field : ''}</p>

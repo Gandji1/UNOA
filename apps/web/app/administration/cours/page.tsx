@@ -105,7 +105,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
     const action = (part: string) => `${api}course-versions/${version.id}/${part}`;
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Cours en ligne</a> ›{' '}
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Cours en ligne</a> ›{' '}
           <a href={`${path}?course=${course.id}`}>{course.code}</a> › <span aria-current="page">v{version.number} ({version.language})</span></nav>
         <section className="studio-heading">
           <p className="eyebrow">{course.code} · version {version.number} · {version.language}</p>
@@ -121,7 +121,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           {version.expected_hours && <p className="muted">Temps prévu : {Number(version.expected_hours)} h</p>}
           {editable && (
             <Editor summary="Modifier le syllabus">
-              <ActionForm action={action('update')} back={back} submit="Enregistrer">
+              <ActionForm action={action('update')} back={back} submit={t('common.save')}>
                 <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} defaultValue={version.title} /></label>
                 <label className="studio-wide">Objectifs<textarea name="objectives" required maxLength={4000} defaultValue={version.objectives} /></label>
                 <label className="studio-wide">Prérequis<textarea name="prerequisites" maxLength={2000} defaultValue={version.prerequisites ?? ''} /></label>
@@ -143,13 +143,13 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                   {moduleIndex > 0 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'module', itemId: module.id, direction: 'up' }} submit="↑" />}
                   {moduleIndex < modules.length - 1 && <ActionForm inline action={action('move')} back={back} hidden={{ kind: 'module', itemId: module.id, direction: 'down' }} submit="↓" />}
                   {!lessons.some(lesson => lesson.module_id === module.id) &&
-                    <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'module', itemId: module.id }} submit="Retirer" />}
+                    <ActionForm inline action={action('remove')} back={back} hidden={{ kind: 'module', itemId: module.id }} submit={t('common.remove')} />}
                 </span>}
               </div>
               {module.summary && <p className="muted">{module.summary}</p>}
               {editable && (
                 <Editor summary="Modifier ce module">
-                  <ActionForm action={action('update-module')} back={back} hidden={{ moduleId: module.id }} submit="Enregistrer">
+                  <ActionForm action={action('update-module')} back={back} hidden={{ moduleId: module.id }} submit={t('common.save')}>
                     <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} defaultValue={module.title} /></label>
                     <label>Accès<select name="accessMode" defaultValue={module.access_mode}><option value="free">Libre</option><option value="sequential">Séquentiel</option></select></label>
                     <label className="studio-wide">{t('common.summary')}<textarea name="summary" maxLength={2000} defaultValue={module.summary ?? ''} /></label>
@@ -192,7 +192,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
           {editable && (
             <div className="editor-grid">
               <Editor summary="Ajouter un module">
-                <ActionForm action={action('modules')} back={back} submit="Ajouter">
+                <ActionForm action={action('modules')} back={back} submit={t('common.add')}>
                   <label>{t('common.rank')}<input type="number" name="ordinal" required min={1} defaultValue={modules.length + 1} /></label>
                   <label>Accès<select name="accessMode"><option value="free">Libre</option><option value="sequential">Séquentiel</option></select></label>
                   <label className="studio-wide">{t('common.title')}<input name="title" required maxLength={200} /></label>
@@ -238,7 +238,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                       {item.extraction === 'failed' && ' · texte non extrait'}</p>
                     <p><a href={`${api}files/${item.id}`} rel="noopener noreferrer">{t('common.open')}</a></p>
                     <code>fichier:{item.id}</code>
-                    {editable && item.uses === 0 && <ActionForm inline action={api + 'files/archive-file'} back={back} hidden={{ assetId: item.id }} submit="Archiver" confirm="Le fichier ne sera plus proposé." />}
+                    {editable && item.uses === 0 && <ActionForm inline action={api + 'files/archive-file'} back={back} hidden={{ assetId: item.id }} submit={t('act.archive')} confirm="Le fichier ne sera plus proposé." />}
                   </li>
                 ))}
               </ul>
@@ -296,14 +296,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
     const back = `${path}?course=${course.id}`;
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={`${path}?scope=${course.owner_scope_id}`}>Cours en ligne</a> ›{' '}
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href={`${path}?scope=${course.owner_scope_id}`}>Cours en ligne</a> ›{' '}
           <span aria-current="page">{course.code}</span></nav>
         <section className="studio-heading"><p className="eyebrow">{course.owner_label}</p><h1>{course.title}</h1>
           <p>Le cours du catalogue est distinct de ses versions pédagogiques et de ses offres par promotion.</p></section>
         {notice}
         <Panel title="Versions pédagogiques" id="versions">
           {versions.length === 0 ? <p>{t('empty.no_version')}</p> : (
-            <Table label="Versions" head={[t('common.version'), t('common.language'), t('common.name_of'), t('common.state'), t('common.publication')]}>
+            <Table label={t('common.versions')} head={[t('common.version'), t('common.language'), t('common.name_of'), t('common.state'), t('common.publication')]}>
               {versions.map(version => (
                 <tr key={version.id}><td><a href={`${path}?version=${version.id}`}>v{version.number}</a></td><td>{version.language}</td>
                   <td>{version.title}{version.variant_of && ' (variante)'}</td><td><State state={version.state} /></td>
@@ -353,7 +353,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
   if (!data) return denied;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Cours en ligne</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Cours en ligne</span></nav>
       <section className="studio-heading"><p className="eyebrow">Studio pédagogique</p><h1>{data.scope.label}</h1>
         <p>Rédigez le syllabus, les modules, les leçons et les activités des cours du catalogue, faites-les valider puis offrez-les aux promotions.</p></section>
       {notice}
@@ -379,7 +379,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<S
                     submit="Accepter et créer le cours" confirm="Le cours sera créé au catalogue et son brouillon confié à l’enseignant.">
                     <label className="studio-wide">{t('common.observation')}<input name="note" maxLength={2000} /></label>
                   </ActionForm>
-                  <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'decline' }} submit="Refuser">
+                  <ActionForm action={`${api}course-requests/decide-request`} back={`${path}?scope=${data.scope.id}`} hidden={{ requestId: request.id, decision: 'decline' }} submit={t('act.refuse')}>
                     <label className="studio-wide">{t('common.reason')}<textarea name="note" required maxLength={2000} /></label>
                   </ActionForm>
                 </div>

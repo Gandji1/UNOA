@@ -32,12 +32,12 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
   const plan = simulate ? simulatePlan(model, choices) : null;
   const electives = units.filter(unit => unit.option_group_id);
   const remove = (kind: string, itemId: string, extra: Record<string, string> = {}) => editable ? (
-    <ActionForm inline action={action('remove')} back={back} hidden={{ kind, itemId, ...extra }} submit="Retirer" />
+    <ActionForm inline action={action('remove')} back={back} hidden={{ kind, itemId, ...extra }} submit={t('common.remove')} />
   ) : null;
 
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs">
+      <nav aria-label={t('common.breadcrumb')} className="crumbs">
         <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Catalogue</a> ›{' '}
         <a href={`${path}?scope=${program.owner_scope_id}`}>{program.owner_label}</a> ›{' '}
         <a href={`${path}?program=${program.id}`}>{program.code}</a> › <span aria-current="page">v{version.number}</span>
@@ -64,7 +64,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
           {editable && issues.length === 0 && <ActionForm inline action={action('submit')} back={back} submit="Soumettre à la revue" />}
           {version.state === 'review' && scope?.review && version.author_id !== actor && (
             <>
-              <ActionForm inline action={action('review')} back={back} hidden={{ decision: 'approve' }} submit="Approuver" />
+              <ActionForm inline action={action('review')} back={back} hidden={{ decision: 'approve' }} submit={t('act.approve')} />
               <ActionForm inline action={action('review')} back={back} hidden={{ decision: 'reject' }} submit="Renvoyer en brouillon">
                 <label className="sr" htmlFor="note-reject">{t('common.reason')}</label>
                 <input id="note-reject" name="note" required maxLength={1000} placeholder="Motif du renvoi" />
@@ -100,7 +100,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
         {version.admission && <p><strong>Admission :</strong> {version.admission}</p>}
         {editable && (
           <Editor summary="Modifier les caractéristiques">
-            <ActionForm action={action('update')} back={back} submit="Enregistrer">
+            <ActionForm action={action('update')} back={back} submit={t('common.save')}>
               <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} defaultValue={version.title} /></label>
               <label>{t('common.organisation')}<input name="organisation" required maxLength={120} defaultValue={version.organisation} /></label>
               <label>{t('common.duration')}<input name="duration" required maxLength={120} defaultValue={version.duration} /></label>
@@ -157,14 +157,14 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
         {editable && (
           <div className="editor-grid">
             <Editor summary="Ajouter une période">
-              <ActionForm action={action('periods')} back={back} submit="Ajouter">
+              <ActionForm action={action('periods')} back={back} submit={t('common.add')}>
                 <label>{t('common.rank')}<input type="number" name="ordinal" required min={1} max={100} defaultValue={periods.length + 1} /></label>
                 <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
               </ActionForm>
             </Editor>
             {periods.length > 0 && (
               <Editor summary="Ajouter un groupe d’options">
-                <ActionForm action={action('groups')} back={back} submit="Ajouter">
+                <ActionForm action={action('groups')} back={back} submit={t('common.add')}>
                   <label>{t('common.period')}<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
                   <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
                   <label>Minimum<input type="number" name="minChoices" required min={0} defaultValue={1} /></label>
@@ -174,7 +174,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
             )}
             {periods.length > 0 && (
               <Editor summary="Ajouter une UE">
-                <ActionForm action={action('units')} back={back} submit="Ajouter">
+                <ActionForm action={action('units')} back={back} submit={t('common.add')}>
                   <label>{t('common.period')}<select name="periodId">{periods.map(period => <option key={period.id} value={period.id}>{period.label}</option>)}</select></label>
                   <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
                   <label className="studio-wide">{t('common.name_of')}<input name="title" required maxLength={200} /></label>
@@ -189,7 +189,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
             )}
             {units.length > 0 && (
               <Editor summary="Volume horaire d’une UE">
-                <ActionForm action={action('volumes')} back={back} submit="Enregistrer">
+                <ActionForm action={action('volumes')} back={back} submit={t('common.save')}>
                   <label>UE<select name="unitId">{units.map(unit => <option key={unit.id} value={unit.id}>{unit.code}</option>)}</select></label>
                   <label>{t('common.activity')}<input name="activity" required maxLength={60} placeholder="cours, TD, TP, projet…" /></label>
                   <label>Heures<input type="number" name="hours" required min={0.01} step="0.01" /></label>
@@ -208,7 +208,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
             )}
             {units.length > 1 && (
               <Editor summary="Ajouter un prérequis">
-                <ActionForm action={action('prerequisites')} back={back} submit="Ajouter"
+                <ActionForm action={action('prerequisites')} back={back} submit={t('common.add')}
                   confirm="Un prérequis appartient à une période antérieure ; un cycle est refusé.">
                   <label>UE<select name="unitId">{units.map(unit => <option key={unit.id} value={unit.id}>{unit.code}</option>)}</select></label>
                   <label>Exige<select name="requiredUnitId">{units.map(unit => <option key={unit.id} value={unit.id}>{unit.code}</option>)}</select></label>
@@ -244,7 +244,7 @@ export async function VersionView({ data, actor, notice, choices, simulate }: {
         )}
         {editable && (
           <Editor summary="Ajouter un stage, un mémoire ou une soutenance">
-            <ActionForm action={action('requirements')} back={back} submit="Ajouter">
+            <ActionForm action={action('requirements')} back={back} submit={t('common.add')}>
               <label>{t('common.nature')}<select name="kind">{Object.entries(requirementLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
               <label>{t('common.label')}<input name="label" required maxLength={200} /></label>
               <label>{t('common.period')}<select name="periodId" defaultValue=""><option value="">Toute la formation</option>

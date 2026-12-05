@@ -39,7 +39,7 @@ export default async function Offering({ params, searchParams }: Props) {
   const done = new Set(completed);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <span aria-current="page">{offering.title}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <span aria-current="page">{offering.title}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">{offering.course_code} · {offering.label} · {offering.role ? roleLabels[offering.role] : 'Gestion'}</p>
         <h1>{offering.title}</h1>
@@ -86,7 +86,7 @@ export default async function Offering({ params, searchParams }: Props) {
                     <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
                   </ActionForm>
                 </Editor>
-                <Editor summary="Annuler">
+                <Editor summary={t('common.cancel')}>
                   <ActionForm action={`/api/v1/live/sessions/${item.id}/cancel`} back={back} submit="Annuler et prévenir"
                     confirm="L’annulation est définitive et notifiée à tous les participants.">
                     <label className="studio-wide">{t('common.reason')}<input name="reason" required maxLength={500} /></label>
@@ -170,7 +170,7 @@ export default async function Offering({ params, searchParams }: Props) {
         ))}
         {teach && lessons.length > 0 && (
           <Editor summary="Fixer une échéance">
-            <ActionForm action={`/api/v1/lms/offerings/${offering.id}/dues`} back={back} submit="Enregistrer">
+            <ActionForm action={`/api/v1/lms/offerings/${offering.id}/dues`} back={back} submit={t('common.save')}>
               <label>Leçon ou activité<select name="lessonId">{lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>
               <label>Échéance ({zone})<input type="datetime-local" name="dueAt" required /></label>
             </ActionForm>
@@ -187,7 +187,7 @@ export default async function Offering({ params, searchParams }: Props) {
         )}
         {offering.role && offering.state === 'open' && (
           <Editor summary="Ouvrir une discussion">
-            <ActionForm action={`/api/v1/lms/offerings/${offering.id}/threads`} back={back} submit="Publier">
+            <ActionForm action={`/api/v1/lms/offerings/${offering.id}/threads`} back={back} submit={t('common.publish')}>
               <label className="studio-wide">Sujet<input name="title" required maxLength={200} /></label>
               <label className="studio-wide">{t('common.message')}<textarea name="body" required maxLength={10000} /></label>
             </ActionForm>
@@ -200,15 +200,15 @@ export default async function Offering({ params, searchParams }: Props) {
           <Table label="Participants" head={[t('common.person'), t('common.role'), t('common.action')]}>
             {members.map(member => (
               <tr key={member.account_id + member.role}>
-                <td>{member.display_name ?? 'Compte ' + shortId(member.account_id)}</td><td>{roleLabels[member.role]}</td>
+                <td>{member.display_name ?? (t('acces.account') + ' ') + shortId(member.account_id)}</td><td>{roleLabels[member.role]}</td>
                 <td>{offering.manage && <ActionForm inline action={`/api/v1/lms/offerings/${offering.id}/members`} back={back}
-                  hidden={{ accountId: member.account_id, role: member.role, remove: 'true' }} submit="Retirer" />}</td>
+                  hidden={{ accountId: member.account_id, role: member.role, remove: 'true' }} submit={t('common.remove')} />}</td>
               </tr>
             ))}
           </Table>
           {offering.manage && offering.state === 'open' && (
             <Editor summary="Inscrire un participant">
-              <ActionForm action={`/api/v1/lms/offerings/${offering.id}/members`} back={back} submit="Inscrire">
+              <ActionForm action={`/api/v1/lms/offerings/${offering.id}/members`} back={back} submit={t('act.enrol')}>
                 <label>Identifiant du compte<input name="accountId" required pattern="[0-9a-fA-F\-]{36}" /></label>
                 <label>{t('common.role')}<select name="role">{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label className="studio-wide">Nom affiché<input name="displayName" maxLength={160} /></label>

@@ -19,7 +19,7 @@ export default async function Etudiant({ searchParams }: { searchParams: Promise
   const records = await myStudentRecords(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon dossier étudiant</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon dossier étudiant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Espace étudiant</p><h1>Mon tableau de bord</h1>
         <p>Matricule, inscriptions, unités d’enseignement, crédits, calendrier et historique de votre dossier.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

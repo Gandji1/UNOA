@@ -19,7 +19,7 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
   const places = await establishments(settings);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprises">{t('nav.companies')}</a> › <span aria-current="page">{t('company.event.registered')}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/entreprises">{t('nav.companies')}</a> › <span aria-current="page">{t('company.event.registered')}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Inscrire mon entreprise</h1>
         <p>Après l’inscription, déposez l’immatriculation et le mandat du représentant. L’établissement vérifie puis approuve l’entreprise.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

@@ -28,20 +28,20 @@ export async function DoctoralFile({ item, back, actor, manage, authorize, ethic
       <p>Éthique : {item.ethics.map(review => `${ethicsLabels[review.decision]} — ${review.committee}, réf. ${review.reference} (${moment(review.recorded_at)})`).join(' ; ') || 'aucun avis'}</p>
       {own && <div className="studio-actions">
         <Editor summary="Déposer le rapport annuel">
-          <ActionForm action={api + 'annual-report'} back={back} hidden={hidden} submit="Déposer">
+          <ActionForm action={api + 'annual-report'} back={back} hidden={hidden} submit={t('act.deposit')}>
             <label>Année universitaire<input name="academicYear" required defaultValue={item.active?.academic_year ?? ''} /></label>
             <label className="studio-wide">{t('common.report')}<textarea name="report" required rows={5} maxLength={20000} /></label>
           </ActionForm>
         </Editor>
         <Editor summary="Déclarer une formation">
-          <ActionForm action={api + 'trainings'} back={back} hidden={hidden} submit="Déclarer">
+          <ActionForm action={api + 'trainings'} back={back} hidden={hidden} submit={t('act.declare')}>
             <label>{t('common.nature')}<select name="kind"><option value="course">Cours</option><option value="seminar">Séminaire</option><option value="school">École thématique</option><option value="other">{t('common.other')}</option></select></label>
             <label>{t('common.name_of')}<input name="title" required maxLength={300} /></label><label>Heures<input name="hours" required inputMode="numeric" /></label>
             <label className="studio-wide">Justificatif<input name="evidence" required maxLength={1000} /></label>
           </ActionForm>
         </Editor>
         <Editor summary="Déclarer une publication">
-          <ActionForm action={api + 'publications'} back={back} hidden={hidden} submit="Déclarer">
+          <ActionForm action={api + 'publications'} back={back} hidden={hidden} submit={t('act.declare')}>
             <label>{t('common.nature')}<select name="kind"><option value="article">Article</option><option value="conference">Communication</option><option value="poster">Poster</option><option value="book">Ouvrage</option><option value="other">{t('common.other')}</option></select></label>
             <label>{t('common.title')}<input name="title" required maxLength={400} /></label><label>Revue ou manifestation<input name="venue" required maxLength={300} /></label>
             <label>Année<input name="year" required inputMode="numeric" /></label>
@@ -67,7 +67,7 @@ export async function DoctoralFile({ item, back, actor, manage, authorize, ethic
       </div>}
       {ethics && (
         <Editor summary="Enregistrer un avis éthique">
-          <ActionForm action={api + 'ethics'} back={back} hidden={hidden} submit="Enregistrer">
+          <ActionForm action={api + 'ethics'} back={back} hidden={hidden} submit={t('common.save')}>
             <label>Comité<input name="committee" required maxLength={200} /></label><label>{t('common.reference')}<input name="reference" required maxLength={120} /></label>
             <label>Avis<select name="decision">{Object.entries(ethicsLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="studio-wide">Observations<textarea name="note" required maxLength={4000} /></label>

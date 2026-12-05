@@ -33,16 +33,16 @@ export default async function Roster({ params, searchParams }: Props) {
   const started = new Date(session.starts_at).getTime() <= Date.now();
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> › Présences</nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> › Présences</nav>
       <section className="studio-heading"><h1>{session.title}</h1><p>{formatInZone(session.starts_at, offering.time_zone)}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <section className="studio-panel">
         <h2>{t('attendance.title')}</h2>
         <p className="studio-help">Seuls le premier accès et le nombre de connexions sont conservés ; aucun suivi continu de l’activité.</p>
-        <Table label="Présences" head={[t('role.participant'), t('common.role'), 'Premier accès', 'Connexions', 'Pointage']}>
+        <Table label={t('attendance.title')} head={[t('role.participant'), t('common.role'), 'Premier accès', 'Connexions', 'Pointage']}>
           {attendance.map(row => (
             <tr key={row.account_id + row.role}>
-              <td>{row.display_name ?? 'Compte ' + shortId(row.account_id)}</td><td>{roleLabels[row.role]}</td>
+              <td>{row.display_name ?? (t('acces.account') + ' ') + shortId(row.account_id)}</td><td>{roleLabels[row.role]}</td>
               <td>{row.first_joined_at ? moment(row.first_joined_at) : '—'}</td><td>{row.joins ?? 0}</td>
               <td>{started ? (
                 <ActionForm inline action={`/api/v1/live/sessions/${session.id}/attendance`} back={back} hidden={{ accountId: row.account_id }} submit="Pointer">

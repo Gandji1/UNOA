@@ -72,9 +72,9 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
 
   return (
     <div className="room-grid">
-      <section className="studio-panel room-stage" aria-label="Conférence">
+      <section className="studio-panel room-stage" aria-label={t('room.conference')}>
         {joined
-          ? <iframe ref={frame} className="room-frame" src={joined} title="Conférence en direct"
+          ? <iframe ref={frame} className="room-frame" src={joined} title={t('room.live')}
               allow="camera; microphone; display-capture; fullscreen; speaker-selection" />
           : (
             <div className="room-placeholder">
@@ -98,7 +98,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
         </div>
       </section>
 
-      <section className="studio-panel" aria-label="Participants et demandes de parole">
+      <section className="studio-panel" aria-label={t('room.people')}>
         <h2>{t('room.in_room')}</h2>
         {room.hands.length === 0 ? <p className="muted">{t('room.no_hand')}</p> : (
           <ul className="room-list">
@@ -135,7 +135,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
         )}
       </section>
 
-      <section className="studio-panel" aria-label="Questions">
+      <section className="studio-panel" aria-label={t('room.questions')}>
         <h2>{t('room.questions')}</h2>
         {room.session.questions_open && !room.session.ended_at && (
           <form className="studio-inline" onSubmit={async event => {
@@ -177,7 +177,7 @@ export async function RoomLive({ sessionId, offeringId, initial, back, said }: {
         )}
       </section>
 
-      <section className="studio-panel" aria-label="Échanges écrits">
+      <section className="studio-panel" aria-label={t('room.chat')}>
         <h2>{t('room.exchanges')}</h2>
         <ol className="room-chat" aria-live="polite">
           {room.messages.length === 0 && <li className="muted">{t('empty.no_message')}</li>}

@@ -3,12 +3,14 @@ import type { Definition, Version } from '@/lib/config/store';
 import type { Key } from '@unoa/domain/i18n';
 import { speak } from '@/lib/i18n/locale';
 
-export const kindLabels = { text: 'Texte', boolean: 'Oui / Non', number: 'Nombre', choice: 'Liste' };
+export const kindLabels: Record<string, Key> = {
+  text: 'conf.kind.text', boolean: 'conf.kind.boolean', number: 'conf.kind.number', choice: 'conf.kind.choice',
+};
 export const stateLabels: Record<string, Key> = { draft: 'state.draft', review: 'state.review', approved: 'state.approved_m', published: 'state.published_m' };
 
 export async function formatValue(value: string | boolean | number | null) {
   const { t } = await speak();
-  if (value === null) return 'Aucune valeur';
+  if (value === null) return t('conf.no_value');
   if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
   return String(value);
 }
@@ -18,7 +20,7 @@ export async function DefinitionEditor({ scopeId, types }: { scopeId: string; ty
   const { t } = await speak();
   return (
     <details className="studio-panel">
-      <summary>Créer une définition</summary>
+      <summary>{t('conf.create_definition')}</summary>
       <form method="post" action="/api/v1/config/definitions" className="studio-form">
         <input type="hidden" name="scopeId" value={scopeId} />
         <label>{t('common.key')}<input name="key" required maxLength={96} placeholder="exemple.parametre" /></label>
@@ -27,27 +29,27 @@ export async function DefinitionEditor({ scopeId, types }: { scopeId: string; ty
         <label>{t('common.type')}<select name="kind">{Object.entries(kindLabels).map(([key, label]) =>
           <option key={key} value={key}>{label}</option>
         )}</select></label>
-        <label>Défaut facultatif<input name="defaultValue" maxLength={1000} aria-describedby="default-format" /></label>
-        <p id="default-format" className="studio-wide">Pour Oui / Non, saisir true ou false.</p>
+        <label>{t('conf.optional_default')}<input name="defaultValue" maxLength={1000} aria-describedby="default-format" /></label>
+        <p id="default-format" className="studio-wide">{t('conf.boolean_help')}</p>
         <fieldset className="studio-wide">
-          <legend>Types de périmètres autorisés</legend>
+          <legend>{t('conf.allowed_scope_types')}</legend>
           {types.map(type => (
             <label className="studio-checkbox" key={type.code}>
               <input type="checkbox" name="allowedTypes" value={type.code} />{type.label}
             </label>
           ))}
         </fieldset>
-        <label className="studio-checkbox"><input type="checkbox" name="inherits" defaultChecked />Autoriser l’héritage</label>
-        <label className="studio-checkbox"><input type="checkbox" name="allowOverride" />Autoriser les surcharges locales</label>
+        <label className="studio-checkbox"><input type="checkbox" name="inherits" defaultChecked />{t('conf.allow_inheritance')}</label>
+        <label className="studio-checkbox"><input type="checkbox" name="allowOverride" />{t('conf.allow_overrides')}</label>
         <details className="studio-wide">
-          <summary>Bornes ou options</summary>
+          <summary>{t('conf.bounds')}</summary>
           <div className="studio-form">
-            <label>Minimum numérique<input name="minimum" type="number" step="any" /></label>
-            <label>Maximum numérique<input name="maximum" type="number" step="any" /></label>
-            <label className="studio-wide">Choix de liste, un par ligne<textarea name="choices" maxLength={3900} /></label>
+            <label>{t('conf.minimum')}<input name="minimum" type="number" step="any" /></label>
+            <label>{t('conf.maximum')}<input name="maximum" type="number" step="any" /></label>
+            <label className="studio-wide">{t('conf.choices')}<textarea name="choices" maxLength={3900} /></label>
           </div>
         </details>
-        <div className="studio-wide"><button className="action" type="submit">Créer la définition</button></div>
+        <div className="studio-wide"><button className="action" type="submit">{t('conf.create_definition_submit')}</button></div>
       </form>
     </details>
   );
@@ -57,7 +59,7 @@ export async function DraftEditor({ def, scopeId }: { def: Definition; scopeId: 
   const { t } = await speak();
   return (
     <details className="studio-panel">
-      <summary>Proposer une valeur</summary>
+      <summary>{t('conf.propose_value')}</summary>
       <form method="post" action="/api/v1/config/values" className="studio-form">
         <input type="hidden" name="scopeId" value={scopeId} />
         <input type="hidden" name="key" value={def.key} />
@@ -70,9 +72,9 @@ export async function DraftEditor({ def, scopeId }: { def: Definition; scopeId: 
               : def.kind === 'number' ? <input name="value" type="number" step="any" min={def.minimum ?? undefined} max={def.maximum ?? undefined} required />
                 : <input name="value" maxLength={1000} required />}
         </label>
-        <label>Date et heure d’effet (UTC)<input type="datetime-local" name="effectiveFrom" required /></label>
+        <label>{t('conf.effective_datetime')}<input type="datetime-local" name="effectiveFrom" required /></label>
         <label className="studio-wide">{t('common.justification')}<textarea name="reason" maxLength={500} required /></label>
-        <div className="studio-wide"><button className="action" type="submit">Créer le brouillon</button></div>
+        <div className="studio-wide"><button className="action" type="submit">{t('conf.create_draft')}</button></div>
       </form>
     </details>
   );

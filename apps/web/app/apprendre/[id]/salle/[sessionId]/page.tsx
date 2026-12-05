@@ -30,7 +30,7 @@ export default async function Salle({ params, searchParams }: Props) {
   const ended = !!session.ended_at;
   return (
     <main id="contenu" className="studio room">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}`}>{offering.title}</a> ›{' '}
         <span aria-current="page">{session.title}</span></nav>
       <section className="studio-heading">
         <p className="eyebrow">Conférence · {offering.title}</p>
@@ -51,7 +51,7 @@ export default async function Salle({ params, searchParams }: Props) {
             {session.started_at && !ended && <ActionForm inline action={api + 'end'} back={back} submit="Clore la séance" confirm="Les demandes de parole en cours seront closes." />}
           </div>
           <Editor summary="Réglages de la salle">
-            <ActionForm action={api + 'settings'} back={back} submit="Enregistrer">
+            <ActionForm action={api + 'settings'} back={back} submit={t('common.save')}>
               <label className="studio-checkbox"><input type="checkbox" name="lobby" defaultChecked={session.lobby} /> Salle d’attente : j’autorise chaque entrée</label>
               <label className="studio-checkbox"><input type="checkbox" name="questionsOpen" defaultChecked={session.questions_open} /> Questions ouvertes</label>
               <label className="studio-checkbox"><input type="checkbox" name="chatOpen" defaultChecked={session.chat_open} /> Échanges écrits ouverts</label>

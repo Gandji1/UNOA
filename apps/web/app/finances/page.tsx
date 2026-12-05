@@ -17,7 +17,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
   const invoices = data.invoices.filter(item => item.kind === 'invoice');
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes finances</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes finances</span></nav>
       <section className="studio-heading"><p className="eyebrow">Finances</p><h1>Mes finances</h1>
         <p>Factures, échéances, remises et bourses, paiements et reçus. Un paiement n’est enregistré qu’après confirmation par le prestataire.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

@@ -24,13 +24,13 @@ export default async function Classe({ searchParams }: { searchParams: Promise<S
   const behind = learners.filter(item => item.done < offering.lessons / 2).length;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/enseignement">Studio enseignant</a> › <span aria-current="page">{offering.label}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/enseignement">Studio enseignant</a> › <span aria-current="page">{offering.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{offering.course}</p><h1>Mes étudiants — {offering.label}</h1>
         <p>{learners.length} étudiant(s) · {offering.lessons} leçon(s) au programme · {behind} en retard de plus de la moitié du cours.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Suivi individuel" id="suivi">
         {learners.length === 0 ? <p>Aucun étudiant inscrit.</p> : (
-          <Table label="Étudiants" head={[t('role.student'), 'Leçons terminées', 'Dernière activité', 'Copies rendues', 'Copies corrigées', '']}>
+          <Table label={t('role.students')} head={[t('role.student'), 'Leçons terminées', 'Dernière activité', 'Copies rendues', 'Copies corrigées', '']}>
             {learners.map(item => {
               const share = offering.lessons ? Math.round(item.done / offering.lessons * 100) : 0;
               return (

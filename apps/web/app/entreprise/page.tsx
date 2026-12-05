@@ -20,7 +20,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
   const back = '/entreprise';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon entreprise</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon entreprise</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Mon entreprise</h1>
         <p>Profil, pièces justificatives, équipe, conventions avec l’établissement et stagiaires accueillis.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -54,10 +54,10 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
 
             <Panel title="Équipe" id={'e-' + company.id}>
               <ul>{company.members.map(member => <li key={member.id}>{member.name} — {memberRoles[member.role]}{member.job_title ? ` (${member.job_title})` : ''}
-                {owner && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ companyId: company.id, memberId: member.id }} submit="Retirer" confirm="Cette personne perdra l’accès à l’entreprise." />}</li>)}</ul>
+                {owner && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ companyId: company.id, memberId: member.id }} submit={t('common.remove')} confirm="Cette personne perdra l’accès à l’entreprise." />}</li>)}</ul>
               {owner && company.state === 'approved' && (
                 <Editor summary="Ajouter un membre">
-                  <ActionForm action={api + 'members'} back={back} hidden={{ companyId: company.id }} submit="Ajouter">
+                  <ActionForm action={api + 'members'} back={back} hidden={{ companyId: company.id }} submit={t('common.add')}>
                     <label>Identifiant de son compte<input name="login" required maxLength={120} /></label>
                     <label>{t('common.role')}<select name="role">{Object.entries(memberRoles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                     <label>{t('common.office')}<input name="jobTitle" maxLength={200} /></label>
@@ -72,7 +72,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
                   {company.partnerships.map(deal => <tr key={deal.id}><td>{deal.title}</td><td>{deal.starts_on} → {deal.ends_on}</td>
                     <td>{deal.company_signed_at ? 'signée' : 'à signer'}</td><td>{deal.institution_signed_at ? 'signée' : 'à signer'}</td>
                     <td>{deal.state === 'active' ? t('state.active_f') : deal.state === 'ended' ? t('state.ended_f') : 'En signature'}</td>
-                    <td>{owner && deal.state === 'draft' && !deal.company_signed_at && <ActionForm inline action={api + 'partnership-sign'} back={back} hidden={{ partnershipId: deal.id, party: 'company' }} submit="Signer" />}</td></tr>)}
+                    <td>{owner && deal.state === 'draft' && !deal.company_signed_at && <ActionForm inline action={api + 'partnership-sign'} back={back} hidden={{ partnershipId: deal.id, party: 'company' }} submit={t('act.sign')} />}</td></tr>)}
                 </Table>
               )}
             </Panel>
@@ -88,7 +88,7 @@ export default async function Entreprise({ searchParams }: { searchParams: Promi
 
             {owner && open && (
               <Editor summary="Modifier le profil">
-                <ActionForm action={api + 'update'} back={back} hidden={{ companyId: company.id }} submit="Enregistrer">
+                <ActionForm action={api + 'update'} back={back} hidden={{ companyId: company.id }} submit={t('common.save')}>
                   <label>Raison sociale<input name="name" required defaultValue={company.name} maxLength={200} /></label>
                   <label>Forme juridique<input name="legalForm" defaultValue={company.legal_form ?? ''} maxLength={100} /></label>
                   <label>Secteur<input name="sector" defaultValue={company.sector ?? ''} maxLength={200} /></label>

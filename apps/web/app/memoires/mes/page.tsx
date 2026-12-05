@@ -19,7 +19,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
   const back = '/memoires/mes';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mémoires et thèses</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mémoires et thèses</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('common.research')}</p><h1>Mes mémoires et thèses</h1>
         <p>Sujet → validation du protocole → encadrement et versions successives → contrôle d’intégrité → jury et soutenance → dépôt définitif.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

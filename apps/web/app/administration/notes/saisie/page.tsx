@@ -20,7 +20,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Saisie</span></nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Saisie</span></nav>
         <section className="studio-heading"><h1>Saisie des notes</h1></section>
         <p className="studio-notice" role="alert">Cohorte ou période introuvable, ou hors de vos habilitations.</p>
       </main>
@@ -32,7 +32,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   const shown = (item: ReturnType<typeof entry>) => !item ? '—' : item.absence !== 'none' ? t(absenceLabels[item.absence]) : String(Number(item.mark));
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort.label}</p><h1>Notes — {data.period.label}</h1>
         <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : 'Aucune règle de notation publiée : la saisie est impossible.'}
           {' '}Une note saisie est provisoire jusqu’à sa validation par une autre personne ; toute modification garde l’historique et son motif.</p></section>
@@ -51,9 +51,9 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
                   return (
                     <tr key={student.id}><td>{student.name}<br /><span className="muted">{student.matricule}</span></td>
                       <td>{shown(first)} {first && <Badge tone={first.state === 'validated' ? 'ok' : 'warn'}>{first.state === 'validated' ? 'validée' : 'provisoire'}</Badge>}
-                        {data.rights?.validate && first?.state === 'provisional' && first.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'first' }} submit="Valider" />}</td>
+                        {data.rights?.validate && first?.state === 'provisional' && first.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'first' }} submit={t('act.validate')} />}</td>
                       <td>{shown(resit)} {resit && <Badge tone={resit.state === 'validated' ? 'ok' : 'warn'}>{resit.state === 'validated' ? 'validée' : 'provisoire'}</Badge>}
-                        {data.rights?.validate && resit?.state === 'provisional' && resit.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'resit' }} submit="Valider" />}</td>
+                        {data.rights?.validate && resit?.state === 'provisional' && resit.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'resit' }} submit={t('act.validate')} />}</td>
                       <td>{canEnter(unit.id) && data.policy && (
                         <Editor summary="Saisir une note">
                           <ActionForm action={api + 'grade'} back={back} hidden={{ registrationId: student.id, unitId: unit.id }} submit="Enregistrer (provisoire)">

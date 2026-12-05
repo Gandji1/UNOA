@@ -39,7 +39,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const denied = <main id="contenu" className="studio"><section className="studio-panel"><h1>Scolarité</h1>{notice}<p>{t('common.item_denied')}</p></section></main>;
-  const crumbs = (...parts: [string, string?][]) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Scolarité</a>
+  const crumbs = (...parts: [string, string?][]) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={path}>Scolarité</a>
     {parts.map(([label, href], index) => <span key={index}> › {href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</span>)}</nav>;
 
   // ------------------------------------------------------------- student
@@ -67,12 +67,12 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
               <tr key={item.id}><td>{item.academic_year}</td><td>{t(kinds[item.kind])}</td><td>{item.program_title}</td><td>{item.cohort}</td>
                 <td><Badge tone={registrationStates[item.state][1]}>{t(registrationStates[item.state][0])}</Badge>{item.conditions && <p className="muted">{item.conditions}</p>}</td>
                 <td>{data.rights?.validate && item.state === 'pending' && item.created_by !== actor && (
-                  <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: item.id }} submit="Valider">
-                    <input name="conditions" maxLength={1000} placeholder="Conditions (facultatif)" aria-label="Conditions" />
+                  <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: item.id }} submit={t('act.validate')}>
+                    <input name="conditions" maxLength={1000} placeholder="Conditions (facultatif)" aria-label={t('common.conditions')} />
                   </ActionForm>
                 )}{data.rights?.validate && item.state !== 'cancelled' && item.created_by !== actor && (
-                  <ActionForm inline action={api + 'cancel'} back={back} hidden={{ registrationId: item.id }} submit="Annuler">
-                    <input name="reason" required maxLength={1000} placeholder="Motif" aria-label="Motif d’annulation" />
+                  <ActionForm inline action={api + 'cancel'} back={back} hidden={{ registrationId: item.id }} submit={t('common.cancel')}>
+                    <input name="reason" required maxLength={1000} placeholder={t('common.reason')} aria-label="Motif d’annulation" />
                   </ActionForm>
                 )}{item.state === 'pending' && item.created_by === actor && <span className="muted">Validation par une autre personne</span>}</td></tr>
             ))}
@@ -102,7 +102,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
           )}
         </Panel>
         {data.rights?.status && (
-          <Panel title="Statut" id="statut">
+          <Panel title={t('common.status')} id="statut">
             <div className="studio-actions">
               {statusActions.filter(([, , from]) => from.includes(student.status)).map(([action, label]) => (
                 <ActionForm key={action} inline action={api + action} back={back} hidden={{ studentId: student.id }} submit={t(label)}>
@@ -112,7 +112,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
             </div>
           </Panel>
         )}
-        <Panel title="Historique" id="historique">
+        <Panel title={t('common.history')} id="historique">
           <ul>{data.events.map((item, index) => <li key={index}>{moment(item.occurred_at)} — <code>{item.kind}</code> {item.detail} {item.actor && <span className="muted">· {item.actor}</span>}</li>)}</ul>
           <p><a href={`${api}students/${student.id}/export`}>Exporter le dossier (JSON)</a></p>
         </Panel>
@@ -152,7 +152,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
                     <ActionForm inline action={api + 'groups'} back={back} hidden={{ cohortId: item.id }} submit="Ajouter un groupe">
                       <input name="label" required maxLength={120} placeholder="Groupe" aria-label={'Nouveau groupe de ' + item.label} />
                     </ActionForm>
-                    <ActionForm inline action={api + 'close-cohort'} back={back} hidden={{ cohortId: item.id }} submit="Clore" />
+                    <ActionForm inline action={api + 'close-cohort'} back={back} hidden={{ cohortId: item.id }} submit={t('act.close_item')} />
                   </>}</td></tr>
               ))}
             </Table>
@@ -175,11 +175,11 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
         </Panel>
         <Panel title="Admis à inscrire" id="admis">
           {data.admitted.length === 0 ? <p>Aucune admission acceptée en attente d’inscription.</p> : (
-            <Table label="Admis" head={[t('role.candidate'), 'Accusé', 'Formation', t('company.event.registered')]}>
+            <Table label={t('state.admitted')} head={[t('role.candidate'), 'Accusé', 'Formation', t('company.event.registered')]}>
               {data.admitted.map(item => (
                 <tr key={item.id}><td>{item.name ?? '—'}</td><td>{item.receipt}</td><td>{item.program_title}</td>
                   <td>{data.rights.enrol && (openCohorts.filter(cohort => cohort.version_id === item.version_id).length === 0 ? <span className="muted">Aucune cohorte ouverte pour cette formation</span> : (
-                    <ActionForm inline action={api + 'enrol'} back={back} hidden={{ applicationId: item.id }} submit="Inscrire">
+                    <ActionForm inline action={api + 'enrol'} back={back} hidden={{ applicationId: item.id }} submit={t('act.enrol')}>
                       <select name="cohortId" aria-label="Cohorte">{openCohorts.filter(cohort => cohort.version_id === item.version_id).map(cohort => <option key={cohort.id} value={cohort.id}>{cohort.label} · {cohort.academic_year}</option>)}</select>
                     </ActionForm>
                   ))}</td></tr>
@@ -189,17 +189,17 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
         </Panel>
         {data.pending.length > 0 && (
           <Panel title="Inscriptions à valider" id="a-valider">
-            <Table label="À valider" head={['Matricule', t('role.student'), 'Cohorte', 'Année', t('common.nature')]}>
+            <Table label={t('state.to_validate')} head={['Matricule', t('role.student'), 'Cohorte', 'Année', t('common.nature')]}>
               {data.pending.map(item => <tr key={item.id}><td>{item.matricule}</td><td>{item.name ?? '—'}</td><td>{item.cohort}</td><td>{item.academic_year}</td><td>{t(kinds[item.kind])}</td></tr>)}
             </Table>
           </Panel>
         )}
-        <Panel title="Étudiants" id="etudiants" actions={
+        <Panel title={t('role.students')} id="etudiants" actions={
           <form method="get" action={path} className="studio-inline"><input type="hidden" name="etablissement" value={institutionId} />
             <input name="q" defaultValue={field(search.q)} placeholder="Matricule ou nom" aria-label="Rechercher un étudiant" maxLength={80} />
             <button className="secondary" type="submit">{t('common.search')}</button></form>}>
           {data.students.length === 0 ? <p>Aucun étudiant.</p> : (
-            <Table label="Étudiants" head={['Matricule', t('common.name'), t('common.status'), 'Ouvert le']}>
+            <Table label={t('role.students')} head={['Matricule', t('common.name'), t('common.status'), 'Ouvert le']}>
               {data.students.map(item => <tr key={item.id}><td><a href={`${path}?etudiant=${item.id}`}>{item.matricule}</a></td><td>{item.name ?? '—'}</td><td>{item.status}</td><td>{moment(item.created_at)}</td></tr>)}
             </Table>
           )}

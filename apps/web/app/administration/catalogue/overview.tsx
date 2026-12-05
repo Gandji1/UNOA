@@ -17,7 +17,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
   const activeFields = fields.filter(item => item.status === 'active');
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs">
+      <nav aria-label={t('common.breadcrumb')} className="crumbs">
         <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Catalogue</a> › <span aria-current="page">{scope.label}</span>
       </nav>
       <section className="studio-heading">
@@ -87,7 +87,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
                 <td>{item.owner_label}</td>
                 <td>{item.status === 'active' ? <Badge tone="ok">{t('state.active_m')}</Badge> : <Badge tone="muted">{t('state.archived_m')}</Badge>}
                   {item.status === 'active' && scope.write && (
-                    <ActionForm inline action={`${api}fields/${item.id}/archive`} back={back} hidden={{ scopeId: scope.id }} submit="Archiver" />
+                    <ActionForm inline action={`${api}fields/${item.id}/archive`} back={back} hidden={{ scopeId: scope.id }} submit={t('act.archive')} />
                   )}</td>
               </tr>
             ))}
@@ -95,7 +95,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         )}
         {scope.creates && fieldTypes.length > 0 && (
           <Editor summary="Ajouter un domaine, une filière, une mention, une spécialité ou un parcours">
-            <ActionForm action={`${api}fields`} back={back} hidden={{ scopeId: scope.id }} submit="Ajouter">
+            <ActionForm action={`${api}fields`} back={back} hidden={{ scopeId: scope.id }} submit={t('common.add')}>
               <label>{t('common.type')}<select name="typeCode" required>
                 {fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}
               </select></label>
@@ -120,7 +120,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         )}
         {scope.creates && (
           <Editor summary="Créer un cours">
-            <ActionForm action={`${api}courses`} back={back} hidden={{ scopeId: scope.id }} submit="Créer">
+            <ActionForm action={`${api}courses`} back={back} hidden={{ scopeId: scope.id }} submit={t('common.create')}>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={2000} /></label>
@@ -161,7 +161,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         {scope.define && (
           <>
             <Editor summary="Déclarer une nature de programme">
-              <ActionForm action={`${api}program-kinds`} back={back} submit="Déclarer">
+              <ActionForm action={`${api}program-kinds`} back={back} submit={t('act.declare')}>
                 <label>Code technique<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
                 <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
                 <label className="studio-checkbox"><input type="checkbox" name="degreeAwarding" /> Conduit à un diplôme</label>
@@ -169,7 +169,7 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
               </ActionForm>
             </Editor>
             <Editor summary="Déclarer un type de taxonomie (domaine, filière, spécialité…)">
-              <ActionForm action={`${api}field-types`} back={back} submit="Déclarer">
+              <ActionForm action={`${api}field-types`} back={back} submit={t('act.declare')}>
                 <label>Code technique<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
                 <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
                 <label className="studio-checkbox"><input type="checkbox" name="rootAllowed" /> Peut être à la racine</label>

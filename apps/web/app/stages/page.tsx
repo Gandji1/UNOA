@@ -30,7 +30,7 @@ export default async function Stages({ searchParams }: { searchParams: Promise<S
   const space = await internshipSpace(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes stages</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes stages</span></nav>
       <section className="studio-heading"><p className="eyebrow">Stages</p><h1>Mes stages</h1>
         <p>Demande → acceptation → convention signée → journal et échanges → rapport → évaluations → validation.</p></section>
       {notice}
@@ -78,7 +78,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
   const manage = !!data.rights?.manage;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/stages">Mes stages</a> › <span aria-current="page">{item.title}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/stages">Mes stages</a> › <span aria-current="page">{item.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t(relations[party])} · {data.scope}</p><h1>{item.title}</h1>
         <p>{data.student} chez {data.company} · {item.starts_on} → {item.ends_on} · {item.weekly_hours} h par semaine · <Badge tone={item.state === 'validated' ? 'ok' : item.state === 'broken' ? 'danger' : 'info'}>{internshipStates[item.state]}</Badge></p></section>
       {notice}
@@ -130,7 +130,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
       {!['requested', 'rejected', 'cancelled'].includes(item.state) && (
         <Panel title="Journal de bord" id="journal">
           {running && ['student', 'tutor', 'academic'].includes(party) && (
-            <ActionForm action={api + 'log'} back={back} hidden={{ internshipId: item.id }} submit="Ajouter">
+            <ActionForm action={api + 'log'} back={back} hidden={{ internshipId: item.id }} submit={t('common.add')}>
               <label>{t('common.date')}<input type="date" name="entryOn" required defaultValue={today()} /></label>
               <label>{t('common.nature')}<select name="kind"><option value="log">{t('internship.log')}</option><option value="milestone">{t('internship.milestone')}</option>{party !== 'student' && <option value="absence">Absence du stagiaire</option>}</select></label>
               <label className="studio-wide">Contenu<textarea name="body" required rows={3} maxLength={8000} /></label>
@@ -143,7 +143,7 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
       {!['requested', 'rejected', 'cancelled'].includes(item.state) && (
         <Panel title="Échanges" id="echanges">
           {data.messages.length === 0 ? <p>{t('empty.no_message')}</p> : <ul>{data.messages.map((row, index) => <li key={index}><strong>{row.author}</strong> : {row.body}</li>)}</ul>}
-          <ActionForm inline action={api + 'message'} back={back} hidden={{ internshipId: item.id }} submit="Envoyer">
+          <ActionForm inline action={api + 'message'} back={back} hidden={{ internshipId: item.id }} submit={t('common.send')}>
             <label className="studio-wide">{t('common.message')}<input name="body" required maxLength={8000} /></label>
           </ActionForm>
         </Panel>
@@ -182,11 +182,11 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
         </Panel>
       )}
 
-      <Panel title="Événements" id="evenements">
+      <Panel title={t('common.events')} id="evenements">
         {data.events.length === 0 ? <p>Aucun événement.</p> : <ul>{data.events.map((row, index) => <li key={index}>{eventLabels[row.kind]} — {row.reason}{row.new_end ? ` (nouvelle fin : ${row.new_end})` : ''} <span className="muted">({row.actor})</span></li>)}</ul>}
         {!['rejected', 'cancelled', 'validated', 'broken'].includes(item.state) && (
           <Editor summary="Signaler un événement">
-            <ActionForm action={api + 'event'} back={back} hidden={{ internshipId: item.id }} submit="Enregistrer">
+            <ActionForm action={api + 'event'} back={back} hidden={{ internshipId: item.id }} submit={t('common.save')}>
               <label>{t('common.event')}<select name="kind">
                 <option value="dispute">Litige</option>
                 {party !== 'tutor' && <option value="tutor_absent">Maître de stage absent</option>}

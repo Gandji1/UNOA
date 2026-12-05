@@ -30,7 +30,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
   const held = data.defenses.find(item => item.state === 'held');
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/memoires/mes">Mémoires et thèses</a> › <span aria-current="page">{project.title}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/memoires/mes">Mémoires et thèses</a> › <span aria-current="page">{project.title}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{levelLabels[project.level]} · {data.author}{project.confidential ? ' · confidentiel' : ''}</p><h1>{project.title}</h1>
         <p><Badge tone={project.state === 'archived' ? 'ok' : project.state === 'rejected' ? 'danger' : 'info'}>{projectStates[project.state]}</Badge>{data.validation_note ? ` ${data.validation_note}` : ''}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -45,7 +45,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
           {project.protocol && <ActionForm inline action={api + 'submit'} back={back} hidden={hidden} submit="Soumettre pour validation" />}
         </>}
         {can?.validate && project.state === 'submitted' && !data.own && !supervisor && (
-          <ActionForm action={api + 'validate-project'} back={back} hidden={hidden} submit="Statuer">
+          <ActionForm action={api + 'validate-project'} back={back} hidden={hidden} submit={t('act.decide')}>
             <label>Décision<select name="decision"><option value="validated">Valider sujet et protocole</option><option value="rejected">À reprendre</option></select></label>
             <label className="studio-wide">Observation (motif obligatoire si à reprendre)<textarea name="note" maxLength={2000} /></label>
           </ActionForm>
@@ -54,7 +54,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
 
       <Panel title="Encadrement et jalons" id="encadrement">
         <ul>{data.supervision.map(item => <li key={item.account_id + String(item.ended_at)}>{item.name} — {item.role === 'director' ? t('role.director') : 'Codirecteur'} ({item.qualification})
-          {item.ended_at ? <> <Badge tone="muted">fin : {item.end_reason}</Badge></> : can?.manage && <ActionForm inline action={api + 'end-supervision'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit="Mettre fin">
+          {item.ended_at ? <> <Badge tone="muted">fin : {item.end_reason}</Badge></> : can?.manage && <ActionForm inline action={api + 'end-supervision'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit={t('act.end')}>
             <label>{t('common.reason')}<input name="reason" required maxLength={500} /></label></ActionForm>}</li>)}</ul>
         {!data.director && project.state !== 'draft' && <p className="studio-notice" role="alert">Aucun directeur en fonction : le dépôt des versions est suspendu.</p>}
         {can?.manage && (
@@ -107,7 +107,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
         ))}
       </Panel>
 
-      <Panel title="Soutenance" id="soutenance">
+      <Panel title={t('common.defense')} id="soutenance">
         {can?.manage && !active && project.state === 'validated' && (
           <Editor summary="Planifier la soutenance">
             <ActionForm action={api + 'defenses'} back={back} hidden={hidden} submit="Planifier">
@@ -136,7 +136,7 @@ export default async function Projet({ searchParams }: { searchParams: Promise<{
                   <label className="studio-check"><input type="checkbox" name="external" /> Extérieur</label>
                 </ActionForm>
                 <ActionForm inline action={api + 'convene'} back={back} hidden={{ defenseId: defense.id }} submit="Convoquer le jury" />
-                <ActionForm inline action={api + 'cancel'} back={back} hidden={{ defenseId: defense.id }} submit="Annuler" />
+                <ActionForm inline action={api + 'cancel'} back={back} hidden={{ defenseId: defense.id }} submit={t('common.cancel')} />
               </div>}
               {me?.role === 'rapporteur' && defense.state === 'planned' && !defense.reports.some(report => report.account_id === actor) && (
                 <ActionForm action={api + 'reports'} back={back} hidden={{ defenseId: defense.id }} submit="Déposer mon rapport">

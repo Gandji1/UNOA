@@ -25,7 +25,7 @@ export default async function DoctoratAdmin({ searchParams }: { searchParams: Pr
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await phdOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>École doctorale</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">École doctorale</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>École doctorale</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">École doctorale</span>}</nav>;
   if (!data) {
     const scopes = await phdContexts(settings, actor);
     return (
@@ -52,7 +52,7 @@ export default async function DoctoratAdmin({ searchParams }: { searchParams: Pr
           </section>
         ))}
         {can.manage && <Editor summary="Nouvelle école doctorale">
-          <ActionForm action={api + 'schools'} back={back} hidden={{ scopeId: data.scope.id }} submit="Créer">
+          <ActionForm action={api + 'schools'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.create')}>
             <label>{t('common.name')}<input name="name" required maxLength={200} /></label>
             <label>{t('role.director')}<select name="directorId"><option value="">—</option>{data.people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
           </ActionForm>
@@ -65,7 +65,7 @@ export default async function DoctoratAdmin({ searchParams }: { searchParams: Pr
             <p className="muted">Directeur pressenti : {item.director}{item.funding ? ` · financement : ${item.funding} (${t(funding[item.funding_status])})` : ''}</p>
             <pre className="minutes">{item.dossier}</pre>
             {can.decide && item.state === 'submitted' && item.account_id !== actor && item.proposed_director_id !== actor && (
-              <ActionForm action={api + 'decide'} back={back} hidden={{ applicationId: item.id }} submit="Décider">
+              <ActionForm action={api + 'decide'} back={back} hidden={{ applicationId: item.id }} submit={t('act.decide_on')}>
                 <label>Décision<select name="decision"><option value="accepted">Admettre</option><option value="rejected">{t('hire.reject')}</option></select></label>
                 {item.funding && <label>Financement<select name="fundingStatus"><option value="validated">Validé</option><option value="refused">{t('state.refused_m')}</option></select></label>}
                 <label>Première inscription (AAAA-AAAA)<input name="academicYear" /></label>

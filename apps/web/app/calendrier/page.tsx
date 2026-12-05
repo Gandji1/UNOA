@@ -25,7 +25,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
   const today = new Date().toISOString().slice(0, 10);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon calendrier</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mon calendrier</span></nav>
       <section className="studio-heading"><p className="eyebrow">Calendrier universitaire</p><h1>{view.label}</h1>
         <p>Séances en direct, leçons à terminer, épreuves, soutenances et fins de stage : tout ce qui vous concerne, à sa date.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

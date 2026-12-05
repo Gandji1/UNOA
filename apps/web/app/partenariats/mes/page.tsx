@@ -17,7 +17,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
   const back = '/partenariats/mes';
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes partenariats</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes partenariats</span></nav>
       <section className="studio-heading"><p className="eyebrow">Partenariats</p><h1>Mes partenariats</h1><p>Formations offertes par votre employeur, projets avec des entreprises, bourses et forums.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Formations offertes par mon employeur" id="formations">
@@ -26,7 +26,7 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ er
             {item.accepted_at ? <Badge tone="ok">Acceptée : votre entreprise voit votre avancement</Badge> : item.declined_at ? <Badge tone="muted">{t('state.refused_f')}</Badge> : (
               <>
                 <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id, accept: 'on' }} submit="Accepter (mon entreprise suivra mon avancement)" />
-                <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id }} submit="Refuser" />
+                <ActionForm inline action="/api/v1/b2b/participant-answer" back={back} hidden={{ participantId: item.id }} submit={t('act.refuse')} />
               </>
             )}</p>
         ))}

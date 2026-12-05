@@ -35,7 +35,7 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   if (!selected) {
     return <main id="contenu" className="studio"><section className="studio-heading"><h1>{t('nav.public')}</h1>
-      <p>Aucun périmètre ne vous est attribué pour la gestion d’un site public.</p></section></main>;
+      <p>{t('site.no_scope')}</p></section></main>;
   }
   const data = await siteDetails(settings, actor, selected).catch(error => { if (error instanceof Problem) return null; throw error; });
   if (!data) return <main id="contenu" className="studio"><section className="studio-panel"><h1>{t('nav.public')}</h1>{notice}<p>{t('common.scope_denied')}</p></section></main>;
@@ -44,12 +44,11 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
   const latest = texts.find(item => item.language === site?.default_language);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('nav.public')}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('nav.public')}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Site public · {scope.label}</p><h1>{latest?.name ?? t('nav.public')}</h1>
-        <p>Nom, accroche, textes d’accueil, présentation, contacts, mentions légales et confidentialité sont publiés ici, par langue.
-          Le site n’affiche que les formations et les structures de sa périmètre.</p></section>
+        <p>{t('site.lead')}</p></section>
       {notice}
-      <section className="studio-panel" aria-label="Choix du périmètre">
+      <section className="studio-panel" aria-label={t('terr.scope_choice')}>
         <form method="get" className="studio-form studio-filters">
           <label>{t('common.scope')}<select name="scope" defaultValue={scope.id}>
             {contexts.map(item => <option key={item.id} value={item.id}>{item.label}{item.site_id ? ' · site' : ''}</option>)}
@@ -58,74 +57,74 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
         </form>
       </section>
       {!site ? (
-        <Panel title="Créer le site" id="creer">
-          <p>Aucun site n’est encore déclaré pour ce périmètre.</p>
+        <Panel title={t('site.create')} id="creer">
+          <p>{t('site.none_yet')}</p>
           {rights.write && (
-            <ActionForm action={`${api}sites`} back={back} hidden={{ scopeId: scope.id }} submit="Créer le site">
-              <label>Langue par défaut<input name="defaultLanguage" required maxLength={6} defaultValue="fr" /></label>
+            <ActionForm action={`${api}sites`} back={back} hidden={{ scopeId: scope.id }} submit={t('site.create')}>
+              <label>{t('site.default_language')}<input name="defaultLanguage" required maxLength={6} defaultValue="fr" /></label>
             </ActionForm>
           )}
         </Panel>
       ) : (
         <>
-          <Panel title="Mise en ligne" id="statut">
-            <p>{site.online ? <Badge tone="ok">{t('state.online')}</Badge> : <Badge tone="muted">Hors ligne</Badge>} · langue par défaut : {site.default_language}</p>
+          <Panel title={t('site.publication')} id="statut">
+            <p>{site.online ? <Badge tone="ok">{t('state.online')}</Badge> : <Badge tone="muted">{t('site.offline')}</Badge>} · langue par défaut : {site.default_language}</p>
             {rights.publish && (
               <ActionForm inline action={`${api}sites/${site.id}/online`} back={back} hidden={{ online: site.online ? 'false' : 'true' }}
-                submit={site.online ? 'Mettre hors ligne' : 'Mettre en ligne'} />
+                submit={site.online ? t('site.take_offline') : t('site.put_online')} />
             )}
-            <p className="studio-help">La mise en ligne exige des textes publiés dans la langue par défaut.</p>
-            <p>Création de compte en libre accès (candidats, apprenants) : {site.open_registration ? <Badge tone="ok">ouverte</Badge> : <Badge tone="muted">fermée</Badge>}</p>
+            <p className="studio-help">{t('site.online_needs_texts')}</p>
+            <p>Création de compte en libre accès (candidats, apprenants) : {site.open_registration ? <Badge tone="ok">ouverte</Badge> : <Badge tone="muted">{t('site.signup_closed_lc')}</Badge>}</p>
             {rights.publish && (
               <ActionForm inline action={`${api}sites/${site.id}/registration`} back={back} hidden={{ open: site.open_registration ? 'false' : 'true' }}
-                submit={site.open_registration ? 'Fermer la création de compte' : 'Ouvrir la création de compte'} />
+                submit={site.open_registration ? t('site.close_signup') : t('site.open_signup')} />
             )}
-            <p className="studio-help">Fermée, seuls les comptes invités par l’administration peuvent se connecter. Un compte créé ne reçoit aucun rôle.</p>
+            <p className="studio-help">{t('site.signup_help')}</p>
           </Panel>
-          <Panel title="Noms d’hôte" id="hotes">
-            {hosts.length === 0 ? <p>Aucun nom d’hôte : le site n’est joignable à aucune adresse.</p> : (
+          <Panel title={t('site.hostnames')} id="hotes">
+            {hosts.length === 0 ? <p>{t('site.no_hostname')}</p> : (
               <ul>{hosts.map(item => (
                 <li key={item.host}><code>{item.host}</code>
-                  {rights.write && <ActionForm inline action={`${api}sites/${site.id}/hosts`} back={back} hidden={{ host: item.host, remove: 'true' }} submit="Retirer" />}</li>
+                  {rights.write && <ActionForm inline action={`${api}sites/${site.id}/hosts`} back={back} hidden={{ host: item.host, remove: 'true' }} submit={t('common.remove')} />}</li>
               ))}</ul>
             )}
             {rights.write && (
-              <ActionForm action={`${api}sites/${site.id}/hosts`} back={back} submit="Ajouter">
-                <label>Nom d’hôte (avec le port si besoin)<input name="host" required maxLength={260} placeholder="campus.exemple.org" /></label>
+              <ActionForm action={`${api}sites/${site.id}/hosts`} back={back} submit={t('common.add')}>
+                <label>{t('site.hostname_field')}<input name="host" required maxLength={260} placeholder="campus.exemple.org" /></label>
               </ActionForm>
             )}
           </Panel>
-          <Panel title="Textes publiés et versions" id="textes">
-            {texts.length === 0 ? <p>Aucun texte.</p> : (
-              <Table label="Versions des textes" head={[t('common.language'), t('common.name'), t('common.state'), t('state.created_f'), t('state.published_f'), t('common.action')]}>
+          <Panel title={t('site.texts')} id="textes">
+            {texts.length === 0 ? <p>{t('site.no_text')}</p> : (
+              <Table label={t('site.text_versions')} head={[t('common.language'), t('common.name'), t('common.state'), t('state.created_f'), t('state.published_f'), t('common.action')]}>
                 {texts.map(item => (
                   <tr key={item.id}>
                     <td>{item.language}</td><td>{item.name}</td>
                     <td><Badge tone={states[item.state][1]}>{t(states[item.state][0])}</Badge></td>
                     <td>{moment(item.created_at)}</td><td>{item.published_at ? moment(item.published_at) : '—'}</td>
                     <td>{item.state === 'draft' && rights.publish && item.author_id !== actor
-                      ? <ActionForm inline action={`${api}sites/${site.id}/publish`} back={back} hidden={{ textId: item.id }} submit="Publier" />
-                      : item.state === 'draft' ? <span className="muted">À publier par une autre personne</span> : '—'}</td>
+                      ? <ActionForm inline action={`${api}sites/${site.id}/publish`} back={back} hidden={{ textId: item.id }} submit={t('common.publish')} />
+                      : item.state === 'draft' ? <span className="muted">{t('site.to_publish_by_other')}</span> : '—'}</td>
                   </tr>
                 ))}
               </Table>
             )}
             {rights.write && (
-              <Editor summary="Rédiger une nouvelle version des textes">
-                <ActionForm action={`${api}sites/${site.id}/texts`} back={back} submit="Enregistrer le brouillon"
-                  confirm="Mise en forme : # titre, - liste, **gras**, [lien](https://…). Le HTML n’est jamais interprété.">
+              <Editor summary={t('site.write_version')}>
+                <ActionForm action={`${api}sites/${site.id}/texts`} back={back} submit={t('act.save_draft')}
+                  confirm={t('site.markup_help')}>
                   <label>{t('common.language')}<input name="language" required maxLength={6} defaultValue={latest?.language ?? site.default_language} /></label>
                   <label>{t('common.name')}<input name="name" required maxLength={160} defaultValue={latest?.name} /></label>
-                  <label>Nom court (marque)<input name="shortName" required maxLength={24} defaultValue={latest?.short_name} /></label>
-                  <label>Accroche<input name="tagline" maxLength={200} defaultValue={latest?.tagline ?? ''} /></label>
-                  <label>Titre d’accueil<input name="heroTitle" maxLength={160} defaultValue={latest?.hero_title ?? ''} /></label>
-                  <label>Illustration (HTTPS)<input type="url" name="heroImageUrl" maxLength={2000} defaultValue={latest?.hero_image_url ?? ''} /></label>
-                  <label className="studio-wide">Texte d’accueil<textarea name="heroText" maxLength={1000} defaultValue={latest?.hero_text ?? ''} /></label>
-                  <label className="studio-wide">Présentation<textarea name="about" maxLength={20000} rows={6} defaultValue={latest?.about ?? ''} /></label>
+                  <label>{t('site.short_name')}<input name="shortName" required maxLength={24} defaultValue={latest?.short_name} /></label>
+                  <label>{t('site.tagline')}<input name="tagline" maxLength={200} defaultValue={latest?.tagline ?? ''} /></label>
+                  <label>{t('site.home_title')}<input name="heroTitle" maxLength={160} defaultValue={latest?.hero_title ?? ''} /></label>
+                  <label>{t('site.illustration')}<input type="url" name="heroImageUrl" maxLength={2000} defaultValue={latest?.hero_image_url ?? ''} /></label>
+                  <label className="studio-wide">{t('site.home_text')}<textarea name="heroText" maxLength={1000} defaultValue={latest?.hero_text ?? ''} /></label>
+                  <label className="studio-wide">{t('site.about')}<textarea name="about" maxLength={20000} rows={6} defaultValue={latest?.about ?? ''} /></label>
                   <label className="studio-wide">{t('common.contacts')}<textarea name="contact" maxLength={2000} defaultValue={latest?.contact ?? ''} /></label>
                   <label className="studio-wide">{t('shell.legal')}<textarea name="legalNotice" maxLength={40000} rows={6} defaultValue={latest?.legal_notice ?? ''} /></label>
-                  <label className="studio-wide">Confidentialité<textarea name="privacyNotice" maxLength={40000} rows={6} defaultValue={latest?.privacy_notice ?? ''} /></label>
-                  <label className="studio-wide">Pied de page<input name="footer" maxLength={500} defaultValue={latest?.footer ?? ''} /></label>
+                  <label className="studio-wide">{t('site.privacy')}<textarea name="privacyNotice" maxLength={40000} rows={6} defaultValue={latest?.privacy_notice ?? ''} /></label>
+                  <label className="studio-wide">{t('site.footer')}<input name="footer" maxLength={500} defaultValue={latest?.footer ?? ''} /></label>
                 </ActionForm>
               </Editor>
             )}

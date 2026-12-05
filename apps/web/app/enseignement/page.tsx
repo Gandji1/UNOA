@@ -24,7 +24,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
   const nothing = data.offerings.length === 0 && data.drafts.length === 0 && data.requests.length === 0;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Studio enseignant</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Studio enseignant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Studio enseignant</h1>
         <p>Vos cours, vos étudiants, les copies à corriger, vos séances en direct et vos propositions de cours, réunis sur une seule page.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -104,7 +104,7 @@ export default async function Enseignement({ searchParams }: { searchParams: Pro
               <tr key={item.id}><td>{item.code}</td><td>{item.title}</td><td>{item.scope}</td>
                 <td><Badge tone={item.state === 'accepted' ? 'ok' : item.state === 'submitted' ? 'info' : 'muted'}>{requestStates[item.state]}</Badge>
                   {item.decision_note && <span className="muted"> — {item.decision_note}</span>}</td>
-                <td>{item.state === 'submitted' && <ActionForm inline action={api + 'withdraw-request'} back={back} hidden={{ requestId: item.id }} submit="Retirer" />}
+                <td>{item.state === 'submitted' && <ActionForm inline action={api + 'withdraw-request'} back={back} hidden={{ requestId: item.id }} submit={t('common.remove')} />}
                   {item.state === 'accepted' && item.course_id && <a className="secondary" href={`/administration/cours?course=${item.course_id}`}>Rédiger</a>}</td></tr>
             ))}
           </Table>

@@ -34,7 +34,7 @@ export default async function Guide() {
   const roles = await roleGuide(settings);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Qui fait quoi</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Qui fait quoi</span></nav>
       <section className="studio-heading"><p className="eyebrow">Guide</p><h1>Qui fait quoi, et où</h1>
         <p><strong>Super-administrateur</strong> → crée les pays et nomme les <strong>administrateurs pays</strong> → qui créent les établissements et leurs campus
           et nomment les <strong>administrateurs d’établissement</strong> → qui créent facultés et départements et nomment <strong>doyens</strong> et
@@ -54,7 +54,7 @@ export default async function Guide() {
         <h2 id="roles">Rôles disponibles</h2>
         <p className="studio-help">Rôles types fournis avec la plateforme ; le super-administrateur peut les modifier ou en composer d’autres (Utilisateurs et rôles → Rôles et permissions).
           Un rôle s’attribue au niveau indiqué : plateforme, pays, établissement (ou campus, faculté, département), faculté ou département.</p>
-        <Table label="Rôles" head={[t('common.role'), t('common.level'), 'Mission', t('common.permissions')]}>
+        <Table label={t('common.roles')} head={[t('common.role'), t('common.level'), 'Mission', t('common.permissions')]}>
           {roles.map(role => (
             <tr key={role.code}><td><strong>{role.label ?? role.code}</strong></td>
               <td><Badge tone="info">{t(levelLabels[role.level]) ?? role.level}</Badge></td>

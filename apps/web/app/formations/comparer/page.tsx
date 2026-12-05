@@ -33,7 +33,7 @@ export default async function Comparer({ searchParams }: { searchParams: Promise
   ];
   return (
     <main id="contenu" className="page">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/formations">{t('nav.programs')}</a> › Comparer</nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/formations">{t('nav.programs')}</a> › Comparer</nav>
       <section className="page-heading"><h1>Comparer des formations</h1></section>
       {sheets.length < 2 ? <p className="card-note">Sélectionnez au moins deux formations publiées dans le catalogue.</p> : (
         <div className="studio-table" role="region" aria-label="Comparaison" tabIndex={0}>

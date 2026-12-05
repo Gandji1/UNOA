@@ -15,7 +15,7 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
   const back = `${path}?program=${program.id}`;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs">
+      <nav aria-label={t('common.breadcrumb')} className="crumbs">
         <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Catalogue</a> ›{' '}
         <a href={`${path}?scope=${program.owner_scope_id}`}>{program.owner_label}</a> › <span aria-current="page">{program.code}</span>
       </nav>
@@ -28,7 +28,7 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
       {notice}
 
       <Panel title="Versions de la maquette" id="versions">
-        <Table label="Versions" head={[t('common.version'), t('common.name_of'), t('common.state'), t('common.publication'), 'Candidatures']}>
+        <Table label={t('common.versions')} head={[t('common.version'), t('common.name_of'), t('common.state'), t('common.publication'), 'Candidatures']}>
           {versions.map(version => (
             <tr key={version.id}>
               <td><a href={`${path}?version=${version.id}`}>v{version.number}</a></td>
@@ -62,7 +62,7 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
         )}
         {scope?.authorize && (
           <Editor summary="Enregistrer une pièce réglementaire">
-            <ActionForm action={`${api}programs/${program.id}/authorizations`} back={back} submit="Enregistrer"
+            <ActionForm action={`${api}programs/${program.id}/authorizations`} back={back} submit={t('common.save')}
               confirm="Renseignez la référence exacte de l’acte officiel. Une donnée fictive ne doit jamais remplacer une donnée officielle.">
               <label>{t('common.status')}<select name="status">
                 {Object.entries(regulatoryLabels).filter(([key]) => key !== 'unverified').map(([value, label]) =>
@@ -89,7 +89,7 @@ export async function ProgramView({ data, actor, notice }: { data: Data; actor: 
         )}
         {scope?.write && (
           <Editor summary="Ajouter ou remplacer une traduction">
-            <ActionForm action={`${api}programs/${program.id}/labels`} back={back} submit="Enregistrer">
+            <ActionForm action={`${api}programs/${program.id}/labels`} back={back} submit={t('common.save')}>
               <label>{t('common.language')}<input name="language" required maxLength={6} placeholder="en" /></label>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
               <label className="studio-wide">{t('common.summary')}<textarea name="summary" maxLength={2000} /></label>

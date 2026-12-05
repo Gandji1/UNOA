@@ -24,7 +24,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
   const open = exams.filter(exam => !declarations.some(item => item.exam_id === exam.id && !item.withdrawn_at));
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('nav.national_exams')}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">{t('nav.national_exams')}</span></nav>
       <section className="studio-heading"><p className="eyebrow">Suivi documentaire</p><h1>Mes examens nationaux</h1>
         <p>Déclaration volontaire, dépôt de la copie officielle (relevé ou diplôme délivré par l’autorité) et état de sa vérification.
           Sans document vérifié, aucun résultat n’est présumé.</p></section>
@@ -58,7 +58,7 @@ export default async function Suivi({ searchParams }: { searchParams: Promise<{ 
             </form>
             <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ participationId: item.id }} submit="Retirer ma déclaration" />
           </>}
-          <Editor summary="Historique">
+          <Editor summary={t('common.history')}>
             <ul>{item.history.map((entry, index) => <li key={index}>{moment(entry.at)} — {t(eventLabels[entry.kind]) ?? entry.kind}{entry.detail ? ` (${entry.detail})` : ''}</li>)}</ul>
           </Editor>
         </Panel>

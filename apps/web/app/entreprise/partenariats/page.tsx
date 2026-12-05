@@ -19,7 +19,7 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
   const { companies } = await companyPartnerships(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/entreprise">Mon entreprise</a> › <span aria-current="page">Partenariats</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/entreprise">Mon entreprise</a> › <span aria-current="page">Partenariats</span></nav>
       <section className="studio-heading"><p className="eyebrow">{t('common.company')}</p><h1>Partenariats avec l’établissement</h1>
         <p>Demande → proposition et devis → convention signée → formation, projet ou recherche → évaluation.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -51,8 +51,8 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
                       {proposal.state === 'sent' && <>
                         <p style={{ whiteSpace: 'pre-wrap' }}>{proposal.program}</p>
                         <ul>{proposal.lines.map((line, index) => <li key={index}>{line.label} : {line.quantity} × {money(line.unit_minor, proposal.currency)}</li>)}</ul>
-                        {owner && <><ActionForm inline action={api + 'accept-proposal'} back={back} hidden={{ proposalId: proposal.id }} submit="Accepter" />
-                          <ActionForm inline action={api + 'decline-proposal'} back={back} hidden={{ proposalId: proposal.id }} submit="Refuser" /></>}
+                        {owner && <><ActionForm inline action={api + 'accept-proposal'} back={back} hidden={{ proposalId: proposal.id }} submit={t('act.accept')} />
+                          <ActionForm inline action={api + 'decline-proposal'} back={back} hidden={{ proposalId: proposal.id }} submit={t('act.refuse')} /></>}
                       </>}
                     </div>
                   ))}
@@ -79,10 +79,10 @@ export default async function Partenariats({ searchParams }: { searchParams: Pro
                 </div>
               ))}
             </Panel>
-            {company.projects.length > 0 && <Panel title="Projets" id={'j-' + company.id}><ul>{company.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {projectStates[item.state]} · {item.deliverables} livrable(s)</li>)}</ul></Panel>}
+            {company.projects.length > 0 && <Panel title={t('common.projects')} id={'j-' + company.id}><ul>{company.projects.map(item => <li key={item.id}><a href={'/partenariats/projet?id=' + item.id}>{item.title}</a> — {projectStates[item.state]} · {item.deliverables} livrable(s)</li>)}</ul></Panel>}
             {company.sponsorships.length > 0 && <Panel title="Mécénat et bourses" id={'m-' + company.id}><ul>{company.sponsorships.map(item => <li key={item.id}>{sponsorshipKinds[item.kind]} — {item.title} : {money(item.amount_minor, item.currency)}, attribué {money(item.awarded ?? 0, item.currency)}
               {item.state === 'interrupted' && <Badge tone="warn">interrompu</Badge>}{!item.confirmed && owner && <ActionForm inline action={api + 'sponsor-confirm'} back={back} hidden={{ sponsorshipId: item.id }} submit="Confirmer l’engagement" />}</li>)}</ul></Panel>}
-            <Panel title="Forums emplois" id={'f-' + company.id}>
+            <Panel title={t('nav.forums')} id={'f-' + company.id}>
               {company.stands.map(stand => <div key={stand.id}><p><strong>{stand.event}</strong> — stand {stand.state === 'approved' ? t('state.validated_lc') : stand.state === 'pending' ? 'en attente de validation' : t('state.refused_lc')}</p>
                 {stand.contacts.length > 0 && <ul>{stand.contacts.map((contact, index) => <li key={index}>{contact.name} : {contact.message}</li>)}</ul>}</div>)}
               {company.events.map(event => (

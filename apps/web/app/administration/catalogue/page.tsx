@@ -60,7 +60,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   if (!selected) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › Catalogue</nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › Catalogue</nav>
         <section className="studio-heading"><h1>Filières et formations</h1>
           <p>Aucun établissement ni aucune composante active ne vous est attribué pour le catalogue.</p></section>
       </main>

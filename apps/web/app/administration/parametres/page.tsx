@@ -10,7 +10,10 @@ import { DefinitionEditor, DraftEditor, formatValue, kindLabels, stateLabels, Ve
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Réglages' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('conf.title') };
+}
 export const dynamic = 'force-dynamic';
 
 const path = '/administration/parametres';
@@ -62,9 +65,9 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
       <main id="contenu">
         <a href="/espace">{t('nav.my_space')}</a>
         <section className="account-panel">
-          <h1>Réglages</h1>
-          <p>{scopeAfter ? 'Aucun autre périmètre à afficher.' : 'Aucun périmètre de configuration ne vous est attribuée.'}</p>
-          {scopeAfter && <p><a href={path}>Revenir aux premières périmètres</a></p>}
+          <h1>{t('conf.title')}</h1>
+          <p>{scopeAfter ? t('terr.no_more_scope') : t('conf.no_scope')}</p>
+          {scopeAfter && <p><a href={path}>{t('terr.back_to_first')}</a></p>}
         </section>
       </main>
     );
@@ -80,9 +83,9 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
     return (
       <main id="contenu">
         <section className="account-panel">
-          <h1>Réglages</h1>
+          <h1>{t('conf.title')}</h1>
           <p>{t('common.scope_unreachable')}</p>
-          <p><a href={path}>Choisir un périmètre autorisé</a></p>
+          <p><a href={path}>{t('terr.pick_allowed_scope')}</a></p>
         </section>
       </main>
     );
@@ -114,14 +117,14 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
     <main id="contenu" className="studio">
       <a href="/espace">{t('nav.my_space')}</a>
       <section className="studio-heading">
-        <h1>Réglages</h1>
-        <p>Consultez la valeur applicable et sa provenance par périmètre.</p>
+        <h1>{t('conf.title')}</h1>
+        <p>{t('conf.lead')}</p>
       </section>
 
       {message && <p className="studio-notice" role="alert">{message}</p>}
       {!message && search.message === 'saved' && <p className="studio-notice" role="status">{t('common.saved_change')}</p>}
 
-      <section className="studio-panel" aria-label="Filtres de consultation">
+      <section className="studio-panel" aria-label={t('conf.filters')}>
         <form method="get" className="studio-form studio-filters">
           <input type="hidden" name="scopeAfter" value={scopeAfter} />
           <input type="hidden" name="keyAfter" value={keyAfter} />
@@ -129,17 +132,17 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
             {scopeChoices.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select></label>
           <label>{t('common.datetime_utc')}<input name="at" type="datetime-local" defaultValue={at.slice(0, 16)} required /></label>
-          <label>Paramètre<select name="key" defaultValue={current?.key ?? ''}>
-            {!current && <option value="">Aucun paramètre</option>}
+          <label>{t('conf.setting')}<select name="key" defaultValue={current?.key ?? ''}>
+            {!current && <option value="">{t('conf.no_setting')}</option>}
             {keyChoices.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select></label>
           <button type="submit" className="action">{t('common.view')}</button>
         </form>
         <div className="studio-links">
-          {scopes.length > 50 && <a href={studioUrl({ at, scopeAfter: scopeOptions[49].id })}>Périmètres suivants</a>}
-          {scopeAfter && <a href={studioUrl({ at })}>Premiers périmètres</a>}
-          {definitions.length > 24 && <a href={studioUrl({ ...queryFields, keyAfter: items[23].key })}>Paramètres suivants</a>}
-          {keyAfter && <a href={studioUrl({ ...queryFields, keyAfter: '' })}>Premiers paramètres</a>}
+          {scopes.length > 50 && <a href={studioUrl({ at, scopeAfter: scopeOptions[49].id })}>{t('terr.next_scopes')}</a>}
+          {scopeAfter && <a href={studioUrl({ at })}>{t('terr.first_scopes')}</a>}
+          {definitions.length > 24 && <a href={studioUrl({ ...queryFields, keyAfter: items[23].key })}>{t('conf.next_settings')}</a>}
+          {keyAfter && <a href={studioUrl({ ...queryFields, keyAfter: '' })}>{t('conf.first_settings')}</a>}
         </div>
       </section>
 
@@ -149,10 +152,10 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
             <h2 id="resolved-title">{data.definition.label}</h2>
             <p>{data.definition.description}</p>
             <dl className="studio-resolution">
-              <div><dt>Valeur applicable</dt><dd>{formatValue(data.result.value)}</dd></div>
-              <div><dt>Provenance</dt><dd>{data.result.source ? data.result.source.scope : data.result.value === null ? '—' : 'Valeur par défaut'}</dd></div>
+              <div><dt>{t('conf.effective_value')}</dt><dd>{formatValue(data.result.value)}</dd></div>
+              <div><dt>{t('conf.provenance')}</dt><dd>{data.result.source ? data.result.source.scope : data.result.value === null ? '—' : t('conf.default_value')}</dd></div>
               <div><dt>{t('common.version')}</dt><dd>{data.result.source?.version ?? '—'}</dd></div>
-              <div><dt>{t('common.type')}</dt><dd>{kindLabels[data.definition.kind]}</dd></div>
+              <div><dt>{t('common.type')}</dt><dd>{t(kindLabels[data.definition.kind])}</dd></div>
             </dl>
             {data.result.source && <p>Depuis le {moment(data.result.source.effectiveFrom)} · {data.result.source.reason}</p>}
           </section>
@@ -165,20 +168,20 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
                 <h2 id="preview-title">Prévisualiser la version {proposal.version}</h2>
                 <p>{scope.label} · {moment(proposal.effective_from)}</p>
                 <dl className="studio-resolution">
-                  <div><dt>Valeur de référence</dt><dd>{formatValue(previous.value)}</dd></div>
-                  <div><dt>Valeur proposée</dt><dd>{formatValue(proposal.value)}</dd></div>
+                  <div><dt>{t('conf.reference_value')}</dt><dd>{formatValue(previous.value)}</dd></div>
+                  <div><dt>{t('conf.proposed_value')}</dt><dd>{formatValue(proposal.value)}</dd></div>
                   <div><dt>{t('common.state')}</dt><dd>{t(stateLabels[proposal.state])}</dd></div>
                 </dl>
                 <p>{proposal.reason}</p>
                 <div className="studio-links">
                   {proposal.state === 'draft' && scope.write &&
-                    <VersionAction version={proposal} action="submit" label="Soumettre à la revue" baseline={baseline} />}
+                    <VersionAction version={proposal} action="submit" label={t('conf.submit_review')} baseline={baseline} />}
                   {proposal.state === 'review' && scope.review && proposal.author_id !== actor &&
-                    <VersionAction version={proposal} action="approve" label="Approuver la proposition" baseline={baseline} />}
+                    <VersionAction version={proposal} action="approve" label={t('conf.approve')} baseline={baseline} />}
                   {proposal.state === 'approved' && scope.publish &&
-                    <VersionAction version={proposal} action="reopen" label="Renvoyer en revue" baseline={baseline} />}
+                    <VersionAction version={proposal} action="reopen" label={t('conf.reopen')} baseline={baseline} />}
                   {proposal.state === 'approved' && scope.publish && proposal.reviewed_against === baseline &&
-                    <VersionAction version={proposal} action="publish" label="Confirmer la publication" baseline={baseline} />}
+                    <VersionAction version={proposal} action="publish" label={t('conf.confirm_publish')} baseline={baseline} />}
                 </div>
               </section>
             );
@@ -186,9 +189,9 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
 
           {mayDraft && <DraftEditor def={data.definition} scopeId={scope.id} />}
           <section className="studio-panel" aria-labelledby="versions-title">
-            <h2 id="versions-title">Versions de ce périmètre</h2>
-            {data.versions.length === 0 ? <p>Aucune version locale.</p> : (
-              <div className="studio-table" role="region" aria-label="Historique des versions" tabIndex={0}>
+            <h2 id="versions-title">{t('conf.scope_versions')}</h2>
+            {data.versions.length === 0 ? <p>{t('conf.no_local_version')}</p> : (
+              <div className="studio-table" role="region" aria-label={t('conf.history')} tabIndex={0}>
                 <table>
                   <thead><tr><th>{t('common.version')}</th><th>{t('common.value')}</th><th>{t('common.effective_from')}</th><th>{t('common.state')}</th><th>{t('common.action')}</th></tr></thead>
                   <tbody>
@@ -197,9 +200,9 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
                         <td>{version.version}</td><td>{formatValue(version.value)}</td>
                         <td>{moment(version.effective_from)}</td>
                         <td>{version.state === 'published' && version.effective_from.getTime() > Date.now()
-                          ? 'Programmée' : t(stateLabels[version.state])}</td>
+                          ? t('conf.scheduled') : t(stateLabels[version.state])}</td>
                         <td>{version.state !== 'published'
-                          ? <a href={studioUrl({ ...queryFields, key: current.key, preview: version.id, before: String(historyCursor ?? '') })}>Prévisualiser</a>
+                          ? <a href={studioUrl({ ...queryFields, key: current.key, preview: version.id, before: String(historyCursor ?? '') })}>{t('conf.preview')}</a>
                           : '—'}</td>
                       </tr>
                     ))}
@@ -208,13 +211,13 @@ export default async function Configuration({ searchParams }: { searchParams: Pr
               </div>
             )}
             <div className="studio-links">
-              {data.next && <a href={studioUrl({ ...queryFields, key: current.key, before: String(data.next) })}>Versions précédentes</a>}
-              {historyCursor && <a href={studioUrl({ ...queryFields, key: current.key })}>Versions récentes</a>}
+              {data.next && <a href={studioUrl({ ...queryFields, key: current.key, before: String(data.next) })}>{t('conf.previous_versions')}</a>}
+              {historyCursor && <a href={studioUrl({ ...queryFields, key: current.key })}>{t('conf.recent_versions')}</a>}
             </div>
           </section>
         </>
       ) : (
-        <section className="studio-panel"><h2>Catalogue</h2><p>Aucune définition disponible pour ce périmètre.</p></section>
+        <section className="studio-panel"><h2>{t('conf.catalogue')}</h2><p>{t('conf.no_definition')}</p></section>
       )}
       {scope.root && scope.define && <DefinitionEditor scopeId={scope.id} types={await scopeTypes(settings)} />}
     </main>

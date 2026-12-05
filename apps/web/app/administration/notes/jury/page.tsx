@@ -20,7 +20,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Jury</span></nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Jury</span></nav>
         <section className="studio-heading"><h1>Jury</h1></section>
         <p className="studio-notice" role="alert">Jury introuvable ou réservé à ses membres.</p>
       </main>
@@ -35,7 +35,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   const current = data.decisions.filter(item => !item.superseded);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {sessionLabels[jury.session]}</p><h1>{jury.label}</h1>
         <p><Badge tone={states[jury.state][1]}>{t(states[jury.state][0])}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -44,7 +44,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
         <Table label="Membres du jury" head={[t('common.member'), t('common.role'), t('attendance.one'), 'Signature du PV', '']}>
           {data.members.map(item => <tr key={item.account_id}><td>{item.name}</td><td>{item.role === 'president' ? t('office.chair') : t('common.member')}</td>
             <td>{item.present === null ? '—' : item.present ? t('attendance.present') : t('attendance.absent')}</td><td>{item.present ? (signed(item.account_id) ? <Badge tone="ok">signé</Badge> : <Badge tone="warn">en attente</Badge>) : '—'}</td>
-            <td>{data.rights?.jury && jury.state === 'constituted' && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit="Retirer" />}</td></tr>)}
+            <td>{data.rights?.jury && jury.state === 'constituted' && <ActionForm inline action={api + 'remove-member'} back={back} hidden={{ ...hidden, accountId: item.account_id }} submit={t('common.remove')} />}</td></tr>)}
         </Table>
         {data.rights?.jury && jury.state === 'constituted' && (
           <ActionForm inline action={api + 'members'} back={back} hidden={hidden} submit="Ajouter au jury">

@@ -21,7 +21,7 @@ export default async function Resultats({ searchParams }: { searchParams: Promis
   const unit = (id: string) => data.units.find(item => item.id === id);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes résultats</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes résultats</span></nav>
       <section className="studio-heading"><p className="eyebrow">Notes et crédits</p><h1>Mes résultats</h1>
         <p>Résultats publiés par les jurys, crédits acquis (capitalisés d’une année à l’autre), contestation dans le délai et relevé de notes scellé.</p></section>
       <Notice t={t} error={search.error} message={search.message} />

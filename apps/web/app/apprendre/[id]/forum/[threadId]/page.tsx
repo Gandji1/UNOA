@@ -24,7 +24,7 @@ export default async function Thread({ params, searchParams }: Props) {
   const api = `/api/v1/lms/offerings/${offering.id}/`;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}#forum`}>{offering.title}</a> › Forum</nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/apprendre">{t('nav.my_courses')}</a> › <a href={`/apprendre/${offering.id}#forum`}>{offering.title}</a> › Forum</nav>
       <section className="studio-panel"><h1>{thread.title}</h1>{thread.locked_at && <Badge tone="muted">Discussion verrouillée</Badge>}</section>
       <Notice t={t} error={search.error} message={search.message} />
       <ol className="posts">
@@ -34,7 +34,7 @@ export default async function Thread({ params, searchParams }: Props) {
             {post.hidden && <p><Badge tone="warn">Message masqué par la modération{post.hidden_reason && moderator ? ' : ' + post.hidden_reason : ''}</Badge></p>}
             {post.body && <p className="post-body">{post.body}</p>}
             {moderator && !post.hidden && (
-              <ActionForm inline action={api + 'hide'} back={back} hidden={{ threadId: thread.id, postId: post.id }} submit="Masquer">
+              <ActionForm inline action={api + 'hide'} back={back} hidden={{ threadId: thread.id, postId: post.id }} submit={t('common.hide')}>
                 <label className="sr" htmlFor={'reason-' + post.id}>{t('common.reason')}</label>
                 <input id={'reason-' + post.id} name="reason" required maxLength={500} placeholder="Motif de modération" />
               </ActionForm>
@@ -43,7 +43,7 @@ export default async function Thread({ params, searchParams }: Props) {
         ))}
       </ol>
       {!thread.locked_at && offering.state === 'open' && (
-        <ActionForm action={api + 'posts'} back={back} hidden={{ threadId: thread.id }} submit="Répondre">
+        <ActionForm action={api + 'posts'} back={back} hidden={{ threadId: thread.id }} submit={t('act.reply')}>
           <label className="studio-wide">Réponse<textarea name="body" required maxLength={10000} /></label>
         </ActionForm>
       )}

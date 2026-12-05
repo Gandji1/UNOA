@@ -23,7 +23,7 @@ export default async function Conseils({ searchParams }: { searchParams: Promise
     const data = await meetingDetails(settings, actor, search.seance).catch(error => { if (error instanceof Problem) return null; throw error; });
     return (
       <main id="contenu" className="studio">
-        <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/conseils">Mes conseils</a> › <span aria-current="page">{t('common.sitting')}</span></nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/conseils">Mes conseils</a> › <span aria-current="page">{t('common.sitting')}</span></nav>
         {notice}
         {data ? <MeetingView data={data} back={`/conseils?seance=${search.seance}`} /> : <p>Séance inaccessible.</p>}
       </main>
@@ -32,7 +32,7 @@ export default async function Conseils({ searchParams }: { searchParams: Promise
   const councils = await myCouncils(settings, actor);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes conseils</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <span aria-current="page">Mes conseils</span></nav>
       <section className="studio-heading"><p className="eyebrow">Gouvernance</p><h1>Mes conseils</h1>
         <p>Convocations, ordres du jour, votes, conflits d’intérêts, procès-verbaux et recours des conseils dont vous êtes membre.</p></section>
       {notice}

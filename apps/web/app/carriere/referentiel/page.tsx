@@ -19,13 +19,13 @@ export default async function Referentiel({ searchParams }: { searchParams: Prom
   const label = (id: string) => data.competencies.find(item => item.id === id)?.label ?? id;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Référentiel de compétences</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Référentiel de compétences</span></nav>
       <section className="studio-heading"><p className="eyebrow">Compétences</p><h1>Référentiel de compétences</h1>
         <p>Les compétences se créent dans le catalogue de chaque formation. Ici, traduisez-les et reliez-les aux cours et aux évaluations : les niveaux des étudiants en découlent.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
       <Panel title="Compétences et traductions" id="competences">
         {data.competencies.length === 0 ? <p>Aucune compétence dans le catalogue.</p> : <ul>{data.competencies.map(item => <li key={item.id}><strong>{item.code}</strong> — {item.label} <span className="muted">({item.scope}{item.labels.length ? ' · ' + item.labels.map(row => `${row.language} : ${row.label}`).join(' · ') : ''})</span>
-          {item.editable && <ActionForm inline action={api + 'competency-label'} back={back} hidden={{ competencyId: item.id }} submit="Traduire"><input name="language" required maxLength={6} placeholder="en" aria-label="Langue" /><input name="label" required maxLength={200} placeholder="Libellé" aria-label="Libellé traduit" /></ActionForm>}</li>)}</ul>}
+          {item.editable && <ActionForm inline action={api + 'competency-label'} back={back} hidden={{ competencyId: item.id }} submit="Traduire"><input name="language" required maxLength={6} placeholder="en" aria-label={t('common.language')} /><input name="label" required maxLength={200} placeholder={t('common.label')} aria-label="Libellé traduit" /></ActionForm>}</li>)}</ul>}
       </Panel>
       {data.courses.length > 0 && data.competencies.length > 0 && (
         <Panel title="Cours" id="cours">

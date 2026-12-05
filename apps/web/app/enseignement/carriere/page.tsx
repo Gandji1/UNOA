@@ -24,7 +24,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
   const profile = data.profile as Record<string, string | null> | null;
   return (
     <main id="contenu" className="studio">
-      <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href="/enseignement">Studio enseignant</a> › <span aria-current="page">Dossier d’enseignant</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › <a href="/enseignement">Studio enseignant</a> › <span aria-current="page">Dossier d’enseignant</span></nav>
       <section className="studio-heading"><p className="eyebrow">Enseigner</p><h1>Dossier d’enseignant</h1>
         <p>Profil, appels à candidatures, candidature (syllabus, proposition pédagogique, diplôme, CV), contrats, affectations et obligations.
           Vos cours et vos étudiants sont dans le <a href="/enseignement">studio enseignant</a>.</p></section>
@@ -43,7 +43,7 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
           <ul className="program-grid">{data.openings.map(item => (
             <li key={item.id} className="program-card"><p className="eyebrow">{item.scope_label} · {item.level}{item.region ? ' · ' + item.region : ''}</p>
               <h3>{item.title}</h3><p className="muted">{item.discipline} — clôture le {moment(item.closes_at)}</p><p>{item.description}</p>
-              <ActionForm action={api + 'apply'} back={back} hidden={{ openingId: item.id }} submit="Candidater">
+              <ActionForm action={api + 'apply'} back={back} hidden={{ openingId: item.id }} submit={t('act.apply')}>
                 <label className="studio-wide">Cours proposé<input name="courseTitle" required maxLength={200} /></label>
               </ActionForm></li>
           ))}</ul>
@@ -71,13 +71,13 @@ export default async function Carriere({ searchParams }: { searchParams: Promise
               </ActionForm>
               <form method="post" action={api + 'documents'} encType="multipart/form-data" className="studio-inline">
                 <Hidden values={{ return: back, applicationId: item.id }} />
-                <select name="kind" aria-label="Pièce"><option value="diploma">{t('doc.diploma')}</option><option value="cv">CV</option><option value="reference">{t('common.reference')}</option><option value="publication">{t('common.publication')}</option></select>
-                <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label="Fichier" />
+                <select name="kind" aria-label={t('common.piece')}><option value="diploma">{t('doc.diploma')}</option><option value="cv">CV</option><option value="reference">{t('common.reference')}</option><option value="publication">{t('common.publication')}</option></select>
+                <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" aria-label={t('common.file')} />
                 <button className="secondary" type="submit">Déposer la pièce</button>
               </form>
               <div className="studio-actions">
                 <ActionForm inline action={api + 'submit'} back={back} hidden={{ applicationId: item.id }} submit="Déposer la candidature" />
-                <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ applicationId: item.id }} submit="Retirer" />
+                <ActionForm inline action={api + 'withdraw'} back={back} hidden={{ applicationId: item.id }} submit={t('common.remove')} />
               </div>
             </>}
           </section>

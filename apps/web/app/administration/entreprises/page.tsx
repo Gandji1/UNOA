@@ -34,7 +34,7 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await companiesOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.companies')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.companies')}</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('nav.companies')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('nav.companies')}</span>}</nav>;
   if (!data) {
     const scopes = await companyContexts(settings, actor);
     return (
@@ -89,7 +89,7 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
           <Table label="Conventions" head={[t('common.company'), t('common.name_of'), t('common.period'), t('common.company'), t('scope.level.institution'), '']}>
             {data.partnerships.map(deal => <tr key={deal.id}><td>{deal.company}</td><td>{deal.title}</td><td>{deal.starts_on} → {deal.ends_on}</td>
               <td>{deal.company_signed_at ? 'signée' : 'à signer'}</td><td>{deal.institution_signed_at ? 'signée' : 'à signer'}</td>
-              <td>{can.manage && deal.state === 'draft' && !deal.institution_signed_at ? <ActionForm inline action={api + 'partnership-sign'} back={back} hidden={{ partnershipId: deal.id, party: 'institution' }} submit="Signer" /> : deal.state === 'active' ? t('state.active_f') : ''}</td></tr>)}
+              <td>{can.manage && deal.state === 'draft' && !deal.institution_signed_at ? <ActionForm inline action={api + 'partnership-sign'} back={back} hidden={{ partnershipId: deal.id, party: 'institution' }} submit={t('act.sign')} /> : deal.state === 'active' ? t('state.active_f') : ''}</td></tr>)}
           </Table>
         )}
       </Panel>
@@ -104,14 +104,14 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
           <div key={offer.id}><p><a href={'/offres?id=' + offer.id}>{offer.title}</a> — {offer.company} ({kindLabels[offer.kind]}) <Badge tone={offer.state === 'review' ? 'warn' : offer.state === 'published' ? 'ok' : 'muted'}>{offerStates[offer.state]}</Badge>
             {offer.risk_flags.length > 0 && <span className="muted"> · alertes : {offer.risk_flags.join(', ')}</span>}</p>
             {jobs.rights.verify && !offer.own && ['review', 'published', 'suspended'].includes(offer.state) && (
-              <ActionForm inline action="/api/v1/car/moderate" back={back} hidden={{ opportunityId: offer.id }} submit="Enregistrer">
+              <ActionForm inline action="/api/v1/car/moderate" back={back} hidden={{ opportunityId: offer.id }} submit={t('common.save')}>
                 <select name="decision" aria-label="Décision">{offer.state !== 'published' && <option value="published">{t('common.publish')}</option>}{offer.state !== 'suspended' && <option value="suspended">{t('act.suspend')}</option>}</select>
-                <input name="note" maxLength={2000} placeholder="Motif (requis pour suspendre)" aria-label="Motif" />
+                <input name="note" maxLength={2000} placeholder="Motif (requis pour suspendre)" aria-label={t('common.reason')} />
               </ActionForm>
             )}</div>
         ))}
         {jobs.reports.length > 0 && <><h3>Signalements d’offres</h3>{jobs.reports.map(report => <p key={report.id}>{report.title} — {report.reason} {report.state === 'closed' ? <Badge tone="muted">Traité : {report.outcome}</Badge> : jobs.rights.manage
-          ? <ActionForm inline action="/api/v1/car/handle-opportunity-report" back={back} hidden={{ reportId: report.id }} submit="Clore"><input name="outcome" required maxLength={2000} placeholder="Suite donnée" aria-label="Suite donnée" /></ActionForm> : <Badge tone="warn">{t('state.open_m')}</Badge>}</p>)}</>}
+          ? <ActionForm inline action="/api/v1/car/handle-opportunity-report" back={back} hidden={{ reportId: report.id }} submit={t('act.close_item')}><input name="outcome" required maxLength={2000} placeholder="Suite donnée" aria-label="Suite donnée" /></ActionForm> : <Badge tone="warn">{t('state.open_m')}</Badge>}</p>)}</>}
       </Panel>
       <Panel title="Insertion (statistiques anonymisées)" id="insertion">
         <p className="muted">Les effectifs inférieurs à 5 sont masqués pour éviter toute identification.</p>
@@ -123,7 +123,7 @@ export default async function EntreprisesAdmin({ searchParams }: { searchParams:
       </Panel>
       <Panel title="Activité des entreprises" id="activite">
         {data.activity.length === 0 ? <p>Aucune activité.</p> : (
-          <Table label="Activité" head={[t('common.date'), t('common.company'), t('common.person'), t('common.action'), 'Détail']}>
+          <Table label={t('common.activity')} head={[t('common.date'), t('common.company'), t('common.person'), t('common.action'), 'Détail']}>
             {data.activity.map((row, index) => <tr key={index}><td>{new Date(row.created_at).toLocaleString('fr-FR')}</td><td>{row.company}</td><td>{row.actor}</td><td>{t(actions[row.action]) ?? row.action}</td><td>{row.detail}</td></tr>)}
           </Table>
         )}

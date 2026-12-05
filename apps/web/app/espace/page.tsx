@@ -97,7 +97,7 @@ export default async function Espace({ searchParams }: { searchParams: Promise<{
       )}
       <section className="account-panel" aria-labelledby="contact">
         <h2 id="contact">Langue, coordonnées et notifications</h2>
-        <ActionForm action="/api/v1/notifications/contact" back="/espace" submit="Enregistrer">
+        <ActionForm action="/api/v1/notifications/contact" back="/espace" submit={t('common.save')}>
           <label>Langue des messages<select name="language" defaultValue={contact.language ?? ''}><option value="">Langue du site</option>
             <option value="fr">{t('language.fr')}</option><option value="en">{t('language.en')}</option></select></label>
           <label>Téléphone (format international)<input name="phone" type="tel" defaultValue={contact.phone ?? ''} placeholder="+229…" maxLength={20} /></label>

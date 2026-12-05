@@ -22,7 +22,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
   const { settings, actor } = await learner();
   const search = await searchParams;
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
-  const crumbs = (label?: string) => <nav aria-label="Fil d’Ariane" className="crumbs"><a href="/administration">{t('common.administration')}</a> › {label ? <><a href={path}>Notes et jurys</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Notes et jurys</span>}</nav>;
+  const crumbs = (label?: string) => <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {label ? <><a href={path}>Notes et jurys</a> › <span aria-current="page">{label}</span></> : <span aria-current="page">Notes et jurys</span>}</nav>;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await grdOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
   if (!data) {
@@ -55,13 +55,13 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
               <td>sur {Number(item.scale_max)} · moyenne {Number(item.pass_mark)} · unité {Number(item.unit_pass_mark)}<br /><span className="muted">{roundingLabels[item.rounding]}, {item.decimals} déc.</span></td>
               <td>{item.compensation ? `oui (plancher ${Number(item.compensation_floor)})` : 'non'}</td><td>{item.resit ? (item.resit_rule === 'best' ? 'oui, meilleure note' : 'oui, remplace') : 'non'}</td>
               <td>quorum {item.jury_quorum} · contestation {item.appeal_days} j</td><td>{item.effective_from}</td><td><Badge tone={policyStates[item.state][1]}>{t(policyStates[item.state][0])}</Badge></td>
-              <td>{data.rights.policy && item.state === 'draft' && <ActionForm inline action={api + 'publish-policy'} back={back} hidden={{ policyId: item.id }} submit="Publier" />}
-                {data.rights.policy && item.state === 'published' && <ActionForm inline action={api + 'retire-policy'} back={back} hidden={{ policyId: item.id }} submit="Retirer" />}</td></tr>)}
+              <td>{data.rights.policy && item.state === 'draft' && <ActionForm inline action={api + 'publish-policy'} back={back} hidden={{ policyId: item.id }} submit={t('common.publish')} />}
+                {data.rights.policy && item.state === 'published' && <ActionForm inline action={api + 'retire-policy'} back={back} hidden={{ policyId: item.id }} submit={t('common.remove')} />}</td></tr>)}
           </Table>
         )}
         {data.rights.policy && (
           <Editor summary="Nouvelle règle de notation">
-            <ActionForm action={api + 'policy'} back={back} hidden={{ scopeId: data.scope.id }} submit="Enregistrer le brouillon">
+            <ActionForm action={api + 'policy'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.save_draft')}>
               <label>{t('common.label')}<input name="label" required maxLength={160} /></label>
               <label>Formation (facultatif)<select name="programVersionId"><option value="">Toutes les formations de la portée</option>
                 {data.versions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
@@ -119,7 +119,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
             <p>{item.reason}</p>{item.response && <p className="muted">Réponse : {item.response}</p>}
             {item.state === 'upheld' && <p><a href={`${path}/jury?id=${item.jury_id}#rectifier`}>Rectifier par avenant</a></p>}
             {data.rights.appeal && item.state === 'filed' && (
-              <ActionForm action={api + 'decide-appeal'} back={back} hidden={{ appealId: item.id }} submit="Statuer">
+              <ActionForm action={api + 'decide-appeal'} back={back} hidden={{ appealId: item.id }} submit={t('act.decide')}>
                 <label>Issue<select name="outcome"><option value="rejected">Rejeter</option><option value="upheld">Fondée (rectification)</option></select></label>
                 <label className="studio-wide">Réponse motivée<textarea name="response" required maxLength={4000} /></label>
               </ActionForm>
