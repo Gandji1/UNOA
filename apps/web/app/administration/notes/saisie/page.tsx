@@ -6,7 +6,10 @@ import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Saisie des notes' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('entry.title') };
+}
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/grd/';
@@ -20,9 +23,9 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Saisie</span></nav>
-        <section className="studio-heading"><h1>Saisie des notes</h1></section>
-        <p className="studio-notice" role="alert">Cohorte ou période introuvable, ou hors de vos habilitations.</p>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">{t('entry.eyebrow')}</span></nav>
+        <section className="studio-heading"><h1>{t('entry.title')}</h1></section>
+        <p className="studio-notice" role="alert">{t('entry.not_found')}</p>
       </main>
     );
   }
@@ -34,33 +37,33 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort.label}</p><h1>Notes — {data.period.label}</h1>
-        <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : 'Aucune règle de notation publiée : la saisie est impossible.'}
+        <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : t('entry.no_policy')}
           {' '}Une note saisie est provisoire jusqu’à sa validation par une autre personne ; toute modification garde l’historique et son motif.</p></section>
       <Notice t={t} error={search.error} message={search.message} />
-      {data.units.length === 0 ? <p>Aucune unité dans cette période.</p> : data.units.map(unit => {
+      {data.units.length === 0 ? <p>{t('entry.no_unit')}</p> : data.units.map(unit => {
         const registered = data.registrations.filter(item => item.units.includes(unit.id));
         return (
           <Panel key={unit.id} title={`${unit.code} — ${unit.title}`} id={'u' + unit.id.slice(0, 8)}
-            actions={data.rights?.validate ? <ActionForm inline action={api + 'validate-all'} back={back} hidden={{ cohortId: data.cohort.id, unitId: unit.id, session: 'first' }} submit="Valider les notes provisoires" /> : undefined}>
+            actions={data.rights?.validate ? <ActionForm inline action={api + 'validate-all'} back={back} hidden={{ cohortId: data.cohort.id, unitId: unit.id, session: 'first' }} submit={t('entry.validate_provisional')} /> : undefined}>
             <p className="muted">{Number(unit.credits)} crédit(s) · coefficient {Number(unit.coefficient)}</p>
-            {registered.length === 0 ? <p>Aucun étudiant inscrit à cette unité.</p> : (
-              <Table label={'Notes de ' + unit.code} head={[t('role.student'), sessionLabels.first, sessionLabels.resit, 'Saisir']}>
+            {registered.length === 0 ? <p>{t('entry.no_student')}</p> : (
+              <Table label={'Notes de ' + unit.code} head={[t('role.student'), sessionLabels.first, sessionLabels.resit, t('entry.enter')]}>
                 {registered.map(student => {
                   const first = entry(student.id, unit.id, 'first');
                   const resit = entry(student.id, unit.id, 'resit');
                   return (
                     <tr key={student.id}><td>{student.name}<br /><span className="muted">{student.matricule}</span></td>
-                      <td>{shown(first)} {first && <Badge tone={first.state === 'validated' ? 'ok' : 'warn'}>{first.state === 'validated' ? 'validée' : 'provisoire'}</Badge>}
+                      <td>{shown(first)} {first && <Badge tone={first.state === 'validated' ? 'ok' : 'warn'}>{first.state === 'validated' ? t('entry.validated_lc') : 'provisoire'}</Badge>}
                         {data.rights?.validate && first?.state === 'provisional' && first.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'first' }} submit={t('act.validate')} />}</td>
-                      <td>{shown(resit)} {resit && <Badge tone={resit.state === 'validated' ? 'ok' : 'warn'}>{resit.state === 'validated' ? 'validée' : 'provisoire'}</Badge>}
+                      <td>{shown(resit)} {resit && <Badge tone={resit.state === 'validated' ? 'ok' : 'warn'}>{resit.state === 'validated' ? t('entry.validated_lc') : 'provisoire'}</Badge>}
                         {data.rights?.validate && resit?.state === 'provisional' && resit.author_id !== actor && <ActionForm inline action={api + 'validate'} back={back} hidden={{ registrationId: student.id, unitId: unit.id, session: 'resit' }} submit={t('act.validate')} />}</td>
                       <td>{canEnter(unit.id) && data.policy && (
-                        <Editor summary="Saisir une note">
-                          <ActionForm action={api + 'grade'} back={back} hidden={{ registrationId: student.id, unitId: unit.id }} submit="Enregistrer (provisoire)">
+                        <Editor summary={t('entry.enter_mark')}>
+                          <ActionForm action={api + 'grade'} back={back} hidden={{ registrationId: student.id, unitId: unit.id }} submit={t('entry.save_provisional')}>
                             <label>{t('common.session')}<select name="session"><option value="first">{sessionLabels.first}</option><option value="resit">{sessionLabels.resit}</option></select></label>
                             <label>Note (sur {Number(data.policy.scale_max)})<input name="mark" inputMode="decimal" /></label>
                             <label>{t('attendance.absence')}<select name="absence"><option value="none">{t('attendance.present')}</option><option value="justified">{t('marks.absence_justified')}</option><option value="unjustified">{t('marks.absence_unjustified')}</option></select></label>
-                            <label className="studio-wide">Motif (obligatoire pour une modification)<input name="reason" maxLength={1000} /></label>
+                            <label className="studio-wide">{t('entry.reason_required')}<input name="reason" maxLength={1000} /></label>
                           </ActionForm>
                         </Editor>
                       )}</td></tr>

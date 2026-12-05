@@ -6,7 +6,10 @@ import { Badge, Table } from '../forms';
 import type { Key } from '@unoa/domain/i18n';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Qui fait quoi' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('guide.title') };
+}
 export const dynamic = 'force-dynamic';
 
 const creations: [Key, Key, Key][] = [
@@ -34,27 +37,30 @@ export default async function Guide() {
   const roles = await roleGuide(settings);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">Qui fait quoi</span></nav>
-      <section className="studio-heading"><p className="eyebrow">Guide</p><h1>Qui fait quoi, et où</h1>
-        <p><strong>Super-administrateur</strong> → crée les pays et nomme les <strong>administrateurs pays</strong> → qui créent les établissements et leurs campus
-          et nomment les <strong>administrateurs d’établissement</strong> → qui créent facultés et départements et nomment <strong>doyens</strong> et
-          <strong>chefs de département</strong> → qui créent filières, formations et matières et nomment les <strong>enseignants</strong> → qui créent les cours
-          et animent les séances en direct. Chacun n’agit que dans son périmètre ; une décision sensible revient à une autre personne que son auteur.</p></section>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <span aria-current="page">{t('guide.title')}</span></nav>
+      <section className="studio-heading"><p className="eyebrow">{t('guide.eyebrow')}</p><h1>{t('guide.heading')}</h1>
+        <ol className="guide-chain">
+          <li>{t('guide.chain.super')}</li>
+          <li>{t('guide.chain.country')}</li>
+          <li>{t('guide.chain.institution')}</li>
+          <li>{t('guide.chain.unit')}</li>
+          <li>{t('guide.chain.teacher')}</li>
+        </ol>
+        <p>{t('guide.chain.rule')}</p></section>
       <section className="studio-panel" aria-labelledby="creations">
-        <h2 id="creations">Qui crée quoi</h2>
-        <Table label="Qui crée quoi" head={['Élément', 'Écran', 'Responsable']}>
+        <h2 id="creations">{t('guide.creations')}</h2>
+        <Table label={t('guide.creations')} head={[t('guide.col.what'), t('guide.col.where'), t('guide.col.who')]}>
           {creations.map(([what, where, who]) => <tr key={what}><td>{t(what)}</td><td>{t(where)}</td><td>{t(who)}</td></tr>)}
         </Table>
       </section>
       <section className="studio-panel" aria-labelledby="ordre">
-        <h2 id="ordre">Ordre de mise en route</h2>
+        <h2 id="ordre">{t('guide.setup_order')}</h2>
         <ol>{setupSteps.map(step => <li key={step.key}><a href={step.href}>{step.title}</a> — {step.detail}</li>)}</ol>
       </section>
       <section className="studio-panel" aria-labelledby="roles">
-        <h2 id="roles">Rôles disponibles</h2>
-        <p className="studio-help">Rôles types fournis avec la plateforme ; le super-administrateur peut les modifier ou en composer d’autres (Utilisateurs et rôles → Rôles et permissions).
-          Un rôle s’attribue au niveau indiqué : plateforme, pays, établissement (ou campus, faculté, département), faculté ou département.</p>
-        <Table label={t('common.roles')} head={[t('common.role'), t('common.level'), 'Mission', t('common.permissions')]}>
+        <h2 id="roles">{t('guide.roles')}</h2>
+        <p className="studio-help">{t('guide.roles_help')}</p>
+        <Table label={t('common.roles')} head={[t('common.role'), t('common.level'), t('guide.col.mission'), t('common.permissions')]}>
           {roles.map(role => (
             <tr key={role.code}><td><strong>{role.label ?? role.code}</strong></td>
               <td><Badge tone="info">{t(levelLabels[role.level]) ?? role.level}</Badge></td>
