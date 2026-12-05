@@ -18,28 +18,27 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
   return (
     <main id="contenu" className="studio">
       <nav aria-label={t('common.breadcrumb')} className="crumbs">
-        <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>Catalogue</a> › <span aria-current="page">{scope.label}</span>
+        <a href="/espace">{t('nav.my_space')}</a> › <a href={path}>{t('cat.title')}</a> › <span aria-current="page">{scope.label}</span>
       </nav>
       <section className="studio-heading">
         <p className="eyebrow">Catalogue académique · {scope.type_label}</p>
         <h1>{scope.label}</h1>
-        <p>Domaines, filières, spécialités, programmes, maquettes, UE et cours sont créés ici par l’administration habilitée.
-          Aucune formation n’est fournie par le logiciel.</p>
+        <p>{t('cat.lead')}</p>
       </section>
       {notice}
 
-      <section className="studio-panel" aria-label="Choix de la structure">
+      <section className="studio-panel" aria-label={t('cat.pick_unit')}>
         <form method="get" className="studio-form studio-filters">
-          <label>Établissement ou composante<select name="scope" defaultValue={scope.id}>
+          <label>{t('cat.institution_or_unit')}<select name="scope" defaultValue={scope.id}>
             {contexts.map(item => <option key={item.id} value={item.id}>{item.nature === 'institution' ? '◆ ' : ''}{item.label}</option>)}
           </select></label>
           <button className="action" type="submit">{t('common.view')}</button>
         </form>
       </section>
 
-      <Panel title="Programmes" id="programmes">
-        {programs.length === 0 ? <p>Aucun programme dans cette structure.</p> : (
-          <Table label="Programmes" head={[t('common.code'), t('common.name_of'), t('common.nature'), 'Filière', 'Dernière version', 'Statut réglementaire']}>
+      <Panel title={t('cat.programs')} id="programmes">
+        {programs.length === 0 ? <p>{t('cat.no_program')}</p> : (
+          <Table label={t('cat.programs')} head={[t('common.code'), t('common.name_of'), t('common.nature'), t('cat.stream'), t('cat.last_version'), t('cat.legal_status')]}>
             {programs.map(item => (
               <tr key={item.id}>
                 <td>{item.code}</td>
@@ -52,34 +51,34 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
           </Table>
         )}
         {scope.creates && (kinds.length === 0 ? (
-          <p className="studio-help">Déclarez d’abord une nature de programme (licence, master, formation courte…) à la racine.</p>
+          <p className="studio-help">{t('cat.declare_kind_first')}</p>
         ) : (
-          <Editor summary="Créer un programme et sa première version">
-            <ActionForm action={`${api}programs`} back={back} hidden={{ scopeId: scope.id }} submit="Créer le brouillon"
-              confirm="La création ne vaut pas ouverture légale : la publication et l’ouverture des candidatures restent soumises à revue et à autorisation vérifiée.">
+          <Editor summary={t('cat.create_program')}>
+            <ActionForm action={`${api}programs`} back={back} hidden={{ scopeId: scope.id }} submit={t('cat.create_draft')}
+              confirm={t('cat.create_warning')}>
               <label>{t('common.nature')}<select name="kindCode" required>
-                {kinds.map(kind => <option key={kind.code} value={kind.code}>{kind.label}{kind.degree_awarding ? ' · diplômant' : ''}</option>)}
+                {kinds.map(kind => <option key={kind.code} value={kind.code}>{kind.label}{kind.degree_awarding ? t('cat.awarding_suffix') : ''}</option>)}
               </select></label>
-              <label>Domaine, filière ou spécialité<select name="fieldId" defaultValue="">
+              <label>{t('cat.taxonomy_entry')}<select name="fieldId" defaultValue="">
                 <option value="">— aucun —</option>
                 {activeFields.map(item => <option key={item.id} value={item.id}>{item.type_label} · {item.label}</option>)}
               </select></label>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
-              <label>Organisation des périodes<input name="organisation" required maxLength={120} placeholder="semestrielle, trimestrielle, modulaire…" /></label>
+              <label>{t('cat.period_organisation')}<input name="organisation" required maxLength={120} placeholder="semestrielle, trimestrielle, modulaire…" /></label>
               <label>{t('common.duration')}<input name="duration" required maxLength={120} /></label>
-              <label>{t('common.modality')}<input name="deliveryMode" required maxLength={120} placeholder="à distance, hybride…" /></label>
-              <label>Unité de crédit<input name="creditUnit" required maxLength={60} /></label>
-              <label>Total de crédits attendu<input type="number" name="expectedCredits" min={0} step="0.01" /></label>
-              <label>Langues (codes séparés par des espaces)<input name="languages" maxLength={120} placeholder="fr en" /></label>
+              <label>{t('common.modality')}<input name="deliveryMode" required maxLength={120} placeholder={t('cat.modality_hint')} /></label>
+              <label>{t('cat.credit_unit')}<input name="creditUnit" required maxLength={60} /></label>
+              <label>{t('cat.total_credits')}<input type="number" name="expectedCredits" min={0} step="0.01" /></label>
+              <label>{t('cat.languages')}<input name="languages" maxLength={120} placeholder="fr en" /></label>
             </ActionForm>
           </Editor>
         ))}
       </Panel>
 
-      <Panel title="Domaines, filières, mentions et spécialités" id="domaines">
-        {fields.length === 0 ? <p>Aucune entrée de taxonomie.</p> : (
-          <Table label="Taxonomie académique" head={[t('common.code'), t('common.label'), t('common.type'), 'Rattachement', t('common.structure'), t('common.state')]}>
+      <Panel title={t('cat.taxonomy')} id="domaines">
+        {fields.length === 0 ? <p>{t('cat.no_taxonomy')}</p> : (
+          <Table label={t('cat.taxonomy_short')} head={[t('common.code'), t('common.label'), t('common.type'), t('cat.attachment'), t('common.structure'), t('common.state')]}>
             {fields.map(item => (
               <tr key={item.id}>
                 <td>{item.code}</td><td>{item.label}</td><td>{item.type_label}</td>
@@ -94,12 +93,12 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
           </Table>
         )}
         {scope.creates && fieldTypes.length > 0 && (
-          <Editor summary="Ajouter un domaine, une filière, une mention, une spécialité ou un parcours">
+          <Editor summary={t('cat.add_taxonomy')}>
             <ActionForm action={`${api}fields`} back={back} hidden={{ scopeId: scope.id }} submit={t('common.add')}>
               <label>{t('common.type')}<select name="typeCode" required>
                 {fieldTypes.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}
               </select></label>
-              <label>Rattacher à<select name="parentId" defaultValue="">
+              <label>{t('cat.attach_to')}<select name="parentId" defaultValue="">
                 <option value="">— racine de la taxonomie —</option>
                 {activeFields.map(item => <option key={item.id} value={item.id}>{item.type_label} · {item.label}</option>)}
               </select></label>
@@ -111,15 +110,15 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         )}
       </Panel>
 
-      <Panel title="Cours du catalogue" id="cours">
-        <p className="studio-help">Un cours peut être mutualisé entre plusieurs programmes de l’établissement.</p>
-        {courses.length === 0 ? <p>Aucun cours.</p> : (
-          <Table label="Cours" head={[t('common.code'), t('common.name_of'), 'Programmes utilisateurs']}>
+      <Panel title={t('cat.courses')} id="cours">
+        <p className="studio-help">{t('cat.shared_course')}</p>
+        {courses.length === 0 ? <p>{t('cat.no_course')}</p> : (
+          <Table label={t('cat.course')} head={[t('common.code'), t('common.name_of'), t('cat.using_programs')]}>
             {courses.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.title}</td><td>{item.programs}</td></tr>)}
           </Table>
         )}
         {scope.creates && (
-          <Editor summary="Créer un cours">
+          <Editor summary={t('cat.create_course')}>
             <ActionForm action={`${api}courses`} back={back} hidden={{ scopeId: scope.id }} submit={t('common.create')}>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
@@ -129,15 +128,15 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         )}
       </Panel>
 
-      <Panel title="Compétences et résultats d’apprentissage" id="competences">
-        {competencies.length === 0 ? <p>Aucune compétence.</p> : (
-          <Table label="Compétences" head={[t('common.code'), t('common.label'), t('common.description')]}>
+      <Panel title={t('cat.competences')} id="competences">
+        {competencies.length === 0 ? <p>{t('cat.no_competence')}</p> : (
+          <Table label={t('cat.competences_short')} head={[t('common.code'), t('common.label'), t('common.description')]}>
             {competencies.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.label}</td><td>{item.description ?? '—'}</td></tr>)}
           </Table>
         )}
         {scope.creates && (
-          <Editor summary="Définir une compétence">
-            <ActionForm action={`${api}competencies`} back={back} hidden={{ scopeId: scope.id }} submit="Définir">
+          <Editor summary={t('cat.define_competence')}>
+            <ActionForm action={`${api}competencies`} back={back} hidden={{ scopeId: scope.id }} submit={t('cat.define')}>
               <label>{t('common.code')}<input name="code" required maxLength={32} /></label>
               <label>{t('common.label')}<input name="label" required maxLength={200} /></label>
               <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={2000} /></label>
@@ -146,35 +145,35 @@ export async function Overview({ data, contexts, notice, advanced = false }: { d
         )}
       </Panel>
 
-      {!advanced && scope.define && <p className="muted"><a href={`?scope=${scope.id}&avance=1`}>Types de filières et natures de formation (réglage avancé)</a></p>}
-      {advanced && <Panel title="Référentiels de la plateforme" id="referentiels">
+      {!advanced && scope.define && <p className="muted"><a href={`?scope=${scope.id}&avance=1`}>{t('cat.reference_types')}</a></p>}
+      {advanced && <Panel title={t('cat.references')} id="referentiels">
         <div className="two-columns">
-          <div><h3>Natures de programme</h3>
-            {kinds.length === 0 ? <p>Aucune nature déclarée.</p> : <ul>{kinds.map(kind => (
-              <li key={kind.code}>{kind.label} {kind.degree_awarding ? <Badge tone="info">diplômant</Badge> : <Badge tone="muted">non diplômant</Badge>}</li>
+          <div><h3>{t('cat.program_kinds')}</h3>
+            {kinds.length === 0 ? <p>{t('cat.no_program_kind')}</p> : <ul>{kinds.map(kind => (
+              <li key={kind.code}>{kind.label} {kind.degree_awarding ? <Badge tone="info">{t('cat.awarding')}</Badge> : <Badge tone="muted">{t('cat.not_awarding')}</Badge>}</li>
             ))}</ul>}</div>
-          <div><h3>Types de taxonomie</h3>
-            {fieldTypes.length === 0 ? <p>Aucun type déclaré.</p> : <ul>{fieldTypes.map(type => (
+          <div><h3>{t('cat.taxonomy_types')}</h3>
+            {fieldTypes.length === 0 ? <p>{t('cat.no_taxonomy_type')}</p> : <ul>{fieldTypes.map(type => (
               <li key={type.code}>{type.label}<span className="muted"> · {type.root_allowed ? 'racine' : ''}{type.parents.length ? ' sous ' + type.parents.join(', ') : ''}</span></li>
             ))}</ul>}</div>
         </div>
         {scope.define && (
           <>
-            <Editor summary="Déclarer une nature de programme">
+            <Editor summary={t('cat.declare_program_kind')}>
               <ActionForm action={`${api}program-kinds`} back={back} submit={t('act.declare')}>
-                <label>Code technique<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
+                <label>{t('cat.technical_code')}<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
                 <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
-                <label className="studio-checkbox"><input type="checkbox" name="degreeAwarding" /> Conduit à un diplôme</label>
+                <label className="studio-checkbox"><input type="checkbox" name="degreeAwarding" /> {t('cat.leads_to_degree')}</label>
                 <label className="studio-wide">{t('common.description')}<textarea name="description" maxLength={1000} /></label>
               </ActionForm>
             </Editor>
-            <Editor summary="Déclarer un type de taxonomie (domaine, filière, spécialité…)">
+            <Editor summary={t('cat.declare_taxonomy_type')}>
               <ActionForm action={`${api}field-types`} back={back} submit={t('act.declare')}>
-                <label>Code technique<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
+                <label>{t('cat.technical_code')}<input name="code" required maxLength={63} pattern="[a-z][a-z0-9_]*" /></label>
                 <label>{t('common.label')}<input name="label" required maxLength={120} /></label>
-                <label className="studio-checkbox"><input type="checkbox" name="rootAllowed" /> Peut être à la racine</label>
-                <fieldset className="studio-wide"><legend>Peut se placer sous</legend>
-                  {fieldTypes.length === 0 ? <p>Aucun type existant.</p> : fieldTypes.map(type => (
+                <label className="studio-checkbox"><input type="checkbox" name="rootAllowed" /> {t('cat.may_be_root')}</label>
+                <fieldset className="studio-wide"><legend>{t('cat.may_stand_under')}</legend>
+                  {fieldTypes.length === 0 ? <p>{t('cat.no_existing_type')}</p> : fieldTypes.map(type => (
                     <label key={type.code} className="studio-checkbox"><input type="checkbox" name="parentTypes" value={type.code} /> {type.label}</label>
                   ))}
                 </fieldset>

@@ -21,7 +21,7 @@ async function AttributeFields({ scope, defaults }: { scope: TerritoryScope; def
       <label>{t('common.label')}<input name="label" required maxLength={160} defaultValue={defaults?.label} /></label>
       <label>{t('terr.iana_zone')}<input name="timeZone" maxLength={64} placeholder="Africa/Porto-Novo"
         defaultValue={defaults?.time_zone ?? ''} /></label>
-      <label>{t('terr.currency_iso')}<input name="currency" maxLength={3} placeholder="XOF"
+      <label>{t('terr.currency_iso')}<input name="currency" maxLength={3} placeholder={t('terr.hint_currency')}
         defaultValue={defaults?.currency ?? ''} /></label>
       <label>{t('terr.regional_format')}<input name="locale" maxLength={35} placeholder="fr-BJ"
         defaultValue={defaults?.locale ?? ''} /></label>

@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = 'force-dynamic';
 
-const capacityLabels: Record<string, Key> = { titular: 'office.titular_lc', deputy: 'office.deputy_lc', interim: 'office.interim_lc' };
+// A titular holder needs no mention; a deputy or an interim one does.
+const capacityLabels: Record<string, Key> = { deputy: 'office.deputy_lc', interim: 'office.interim_lc' };
 type Organisation = Awaited<ReturnType<typeof publicOrganisation>>;
 
 async function Branch({ parent, data }: { parent: string; data: Organisation }) {
@@ -26,7 +27,7 @@ async function Branch({ parent, data }: { parent: string; data: Organisation }) 
           <strong>{unit.label}</strong> <span className="muted">· {unit.type_label}</span>
           {unit.mission && <p>{unit.mission}</p>}
           {data.positions.filter(position => position.unit_id === unit.id).map((position, index) => (
-            <p key={index} className="muted">{position.title} : {position.holder}{t(capacityLabels[position.capacity]) ? ` (${t(capacityLabels[position.capacity])})` : ''}</p>
+            <p key={index} className="muted">{position.title} : {position.holder}{capacityLabels[position.capacity] ? ` (${t(capacityLabels[position.capacity])})` : ''}</p>
           ))}
           <Branch parent={unit.id} data={data} />
         </li>

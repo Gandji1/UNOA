@@ -6,7 +6,10 @@ import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Jury' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('thes.jury') };
+}
 export const dynamic = 'force-dynamic';
 
 const api = '/api/v1/grd/';
@@ -20,8 +23,8 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">Jury</span></nav>
-        <section className="studio-heading"><h1>Jury</h1></section>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">{t('marks.title')}</a> › <span aria-current="page">{t('thes.jury')}</span></nav>
+        <section className="studio-heading"><h1>{t('thes.jury')}</h1></section>
         <p className="studio-notice" role="alert">{t('jury.not_found')}</p>
       </main>
     );
@@ -35,7 +38,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
   const current = data.decisions.filter(item => !item.superseded);
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>Notes et jurys</a> › <span aria-current="page">{jury.label}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${jury.scope_id}`}>{t('marks.title')}</a> › <span aria-current="page">{jury.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort} · {data.period} · {sessionLabels[jury.session]}</p><h1>{jury.label}</h1>
         <p><Badge tone={states[jury.state][1]}>{t(states[jury.state][0])}</Badge> Règle : {data.policy.label} · quorum {jury.quorum} · publication prévue le {moment(jury.publish_at)}</p></section>
       <Notice t={t} error={search.error} message={search.message} />
@@ -60,7 +63,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
       </Panel>
 
       {isPresident && jury.state === 'constituted' && (
-        <Panel title="Délibération" id="deliberer">
+        <Panel title={t('jury.deliberation')} id="deliberer">
           <p className="studio-help">{t('jury.decisions_help')}</p>
           <ActionForm action={api + 'deliberate'} back={back} hidden={hidden} submit={t('jury.deliberate')}>
             <fieldset className="studio-wide"><legend>{t('jury.members_present')}</legend>
@@ -71,19 +74,19 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
       )}
 
       {jury.minutes && (
-        <Panel title="Procès-verbal" id="pv" actions={<a className="secondary" href={`${api}jury-minutes/${jury.id}`}>{t('jury.download_minutes')}</a>}>
+        <Panel title={t('jury.minutes')} id="pv" actions={<a className="secondary" href={`${api}jury-minutes/${jury.id}`}>{t('jury.download_minutes')}</a>}>
           <pre className="minutes">{jury.minutes}</pre>
-          <p className="muted">Empreinte : <code>{jury.minutes_sha256}</code></p>
+          <p className="muted">{t('jury.fingerprint')} <code>{jury.minutes_sha256}</code></p>
           <div className="studio-actions">
-            {data.member?.present && jury.state === 'deliberated' && !signed(actor) && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit="Signer le procès-verbal" />}
+            {data.member?.present && jury.state === 'deliberated' && !signed(actor) && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit={t('jury.sign_minutes')} />}
             {isPresident && jury.state === 'deliberated' && <ActionForm inline action={api + 'publish'} back={back} hidden={hidden} submit={t('jury.publish_results')} />}
           </div>
         </Panel>
       )}
 
       {data.decisions.length > 0 && (
-        <Panel title="Décisions" id="decisions">
-          <Table label={t('jury.decisions')} head={[t('role.student'), t('jury.average'), t('common.outcome'), 'Crédits', 'Unités', '']}>
+        <Panel title={t('marks.decisions')} id="decisions">
+          <Table label={t('jury.decisions')} head={[t('role.student'), t('jury.average'), t('common.outcome'), t('scol.credits'), t('scol.units'), '']}>
             {data.decisions.map(item => <tr key={item.id}><td>{item.name}<br /><span className="muted">{item.matricule}</span></td><td>{item.average ?? '—'}</td>
               <td>{outcomeLabels[item.outcome as keyof typeof outcomeLabels]}</td><td>{Number(item.credits)}</td>
               <td>{item.units.map(row => `${unit(row.unitId)?.code ?? '?'} ${row.mark ?? '—'}${row.compensated ? (' ' + t('jury.compensated')) : row.passed ? '' : (' ' + t('jury.not_passed'))}`).join(' · ')}</td>
@@ -100,7 +103,7 @@ export default async function Jury({ searchParams }: { searchParams: Promise<{ i
       )}
 
       {isPresident && jury.state !== 'constituted' && current.length > 0 && (
-        <Panel title="Rectifier par avenant" id="rectifier">
+        <Panel title={t('marks.correct_by_amendment')} id="rectifier">
           <Editor summary={t('jury.correct_result')}>
             <ActionForm action={api + 'rectify'} back={back} hidden={hidden} submit={t('jury.issue_amendment')}>
               <label>{t('role.student')}<select name="registrationId">{current.map(item => <option key={item.registration_id} value={item.registration_id}>{item.name} · {item.matricule}</option>)}</select></label>

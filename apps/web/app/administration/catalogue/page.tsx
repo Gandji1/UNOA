@@ -14,7 +14,10 @@ import { VersionView } from './version';
 import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 
-export const metadata: Metadata = { title: 'Filières et formations' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('cat.heading') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -38,9 +41,9 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const inaccessible = (
     <main id="contenu" className="studio">
-      <section className="studio-panel"><h1>Filières et formations</h1>{notice}
-        <p>Cet élément est inaccessible avec vos habilitations.</p>
-        <p><a href="/administration/catalogue">Revenir au catalogue</a></p></section>
+      <section className="studio-panel"><h1>{t('cat.heading')}</h1>{notice}
+        <p>{t('cat.forbidden')}</p>
+        <p><a href="/administration/catalogue">{t('cat.back')}</a></p></section>
     </main>
   );
 
@@ -61,8 +64,8 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
     return (
       <main id="contenu" className="studio">
         <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/espace">{t('nav.my_space')}</a> › Catalogue</nav>
-        <section className="studio-heading"><h1>Filières et formations</h1>
-          <p>Aucun établissement ni aucune composante active ne vous est attribué pour le catalogue.</p></section>
+        <section className="studio-heading"><h1>{t('cat.heading')}</h1>
+          <p>{t('cat.no_scope')}</p></section>
       </main>
     );
   }

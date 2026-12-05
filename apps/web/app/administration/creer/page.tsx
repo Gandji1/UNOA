@@ -103,9 +103,9 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
           <ActionForm action="/api/v1/territories/scopes" back={back} hidden={{ scopeId: data.chosen.id, parentId: data.chosen.id }} submit={meta.title}>
             <label>{t('common.type')}<select name="typeCode">{data.types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}</select></label>
             <label className="studio-wide">{t('common.name')}<input name="label" required maxLength={200} /></label>
-            <label>{t('common.time_zone')}<input name="timeZone" defaultValue="Africa/Porto-Novo" maxLength={60} /></label>
-            <label>{t('creer.currency_iso')}<input name="currency" defaultValue="XOF" maxLength={3} pattern="[A-Z]{3}" /></label>
-            <label>{t('creer.language_format')}<input name="locale" defaultValue="fr-BJ" maxLength={20} /></label>
+            <label>{t('common.time_zone')}<input name="timeZone" maxLength={60} placeholder={t('creer.hint_time_zone')} /></label>
+            <label>{t('creer.currency_iso')}<input name="currency" maxLength={3} pattern="[A-Z]{3}" /></label>
+            <label>{t('creer.language_format')}<input name="locale" maxLength={20} placeholder={t('creer.hint_locale')} /></label>
           </ActionForm>
         ) : (
           <ActionForm action="/api/v1/org/units" back={back} hidden={{ parentId: data.chosen.id, public: 'true' }} submit={meta.title}
@@ -116,7 +116,7 @@ export default async function Creer({ searchParams }: { searchParams: Promise<Se
             <label className="studio-wide">{t('creer.mission_optional')}<textarea name="mission" maxLength={2000} /></label>
           </ActionForm>
         )))}
-      {data.mine.length > 0 && <p className="muted">En attente de validation : {data.mine.map(item => item.label).join(', ')}.</p>}
+      {data.mine.length > 0 && <p className="muted">{t('creer.awaiting_validation')} {data.mine.map(item => item.label).join(', ')}.</p>}
       {data.pending.length > 0 && (
         <section className="studio-panel" aria-labelledby="valider"><h2 id="valider">{t('creer.you_validate')}</h2>
           <ul>{data.pending.map(item => <li key={item.id}>{item.type_label} « {item.label} » dans {item.parent_label}{' '}

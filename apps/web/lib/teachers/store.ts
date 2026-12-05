@@ -303,7 +303,7 @@ export async function staffTeaAction(settings: IamSettings, actor: string, actio
       const { rows: created } = await store.query<{ id: string }>(`INSERT INTO unoa.teacher_contract(account_id, scope_id, application_id, function, starts_on, ends_on,
         hours, hourly_rate, currency, terms, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
         [rows[0].applicant_id, rows[0].scope_id, input.applicationId, fn, day(input.startsOn, 'Début'), day(input.endsOn, 'Fin'), amount(input.hours, 'Heures', true),
-          amount(input.hourlyRate, 'Taux horaire'), boundedText(input.currency ?? 'XOF', 3, 'Monnaie').toUpperCase(), optional(input.terms, text(6000, 'Clauses')), actor]);
+          amount(input.hourlyRate, 'Taux horaire'), boundedText(input.currency, 3, 'Monnaie').toUpperCase(), optional(input.terms, text(6000, 'Clauses')), actor]);
       const { rows: scope } = await store.query<{ label: string }>('SELECT label FROM unoa.scope WHERE id = $1', [rows[0].scope_id]);
       await dispatch(store, { event: 'tea.contract_ready', scopeId: rows[0].scope_id, recipients: [rows[0].applicant_id],
         values: { scope: scope[0].label, function: functionLabels[fn] }, link: '/enseignement', correlation });

@@ -31,7 +31,7 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
     const scopes = await exnContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('nav.national_exams')}</h1><p>Choisissez un pays ou un établissement.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('nav.national_exams')}</h1><p>{t('fin.pick_scope')}</p></section>
         {notice}
         {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
@@ -40,12 +40,12 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
   const back = `${path}?scope=${data.scope.id}`;
   return (
     <main id="contenu" className="studio">{crumbs}
-      <section className="studio-heading"><p className="eyebrow">Suivi documentaire</p><h1>Examens nationaux — {data.scope.label}</h1>
-        <p>Information officielle, déclarations des étudiants, pièces déposées et vérification auprès de l’autorité. La plateforme n’organise pas ces examens et ne produit aucun résultat ni diplôme d’État.</p></section>
+      <section className="studio-heading"><p className="eyebrow">{t('exn.eyebrow')}</p><h1>Examens nationaux — {data.scope.label}</h1>
+        <p>{t('exn.lead')}</p></section>
       {notice}
-      <Panel title="Informations publiées" id="informations">
-        {data.exams.length === 0 ? <p>Aucune information.</p> : (
-          <Table label={t('nav.national_exams')} head={[t('assess.kind.exam'), 'Autorité organisatrice', t('common.session'), 'Déclarations', t('common.state'), '']}>
+      <Panel title={t('exn.published')} id="informations">
+        {data.exams.length === 0 ? <p>{t('exn.no_information')}</p> : (
+          <Table label={t('nav.national_exams')} head={[t('assess.kind.exam'), t('exn.authority'), t('common.session'), t('exn.declarations'), t('common.state'), '']}>
             {data.exams.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.authority}</td><td>{item.session_label}</td><td>{item.declarations}</td>
               <td><Badge tone={examStates[item.state][1]}>{t(examStates[item.state][0])}</Badge></td>
               <td>{data.rights.manage && item.state === 'draft' && <ActionForm inline action={api + 'publish'} back={back} hidden={{ examId: item.id }} submit={t('common.publish')} />}
@@ -53,19 +53,19 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
           </Table>
         )}
         {data.rights.manage && (
-          <Editor summary="Nouvelle information">
+          <Editor summary={t('exn.new_information')}>
             <ActionForm action={api + 'exams'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.save_draft')}>
               <label>{t('common.name_of')}<input name="title" required maxLength={200} /></label>
-              <label>Autorité organisatrice<input name="authority" required maxLength={200} /></label>
+              <label>{t('exn.authority')}<input name="authority" required maxLength={200} /></label>
               <label>{t('common.session')}<input name="sessionLabel" required maxLength={120} /></label>
-              <label>Lien officiel (https)<input type="url" name="officialUrl" maxLength={2000} /></label>
+              <label>{t('exn.official_link')}<input type="url" name="officialUrl" maxLength={2000} /></label>
               <label className="studio-wide">{t('common.information')}<textarea name="description" required rows={4} maxLength={6000} /></label>
             </ActionForm>
           </Editor>
         )}
       </Panel>
-      <Panel title="Pièces déposées et vérifications" id="pieces">
-        {data.evidence.length === 0 ? <p>Aucune pièce.</p> : data.evidence.map(item => (
+      <Panel title={t('exn.documents')} id="pieces">
+        {data.evidence.length === 0 ? <p>{t('exn.no_document')}</p> : data.evidence.map(item => (
           <section key={item.id} className="studio-panel">
             <h3>{item.name} — {item.exam} <Badge tone={item.state === 'verified' ? 'ok' : item.state === 'rejected' ? 'danger' : 'warn'}>{evidenceStates[item.state]}</Badge></h3>
             <p>{kindLabels[item.kind]} délivré par <strong>{item.issuing_authority}</strong>{item.document_reference ? ` · réf. ${item.document_reference}` : ''}
@@ -76,10 +76,10 @@ export default async function ExamensAdmin({ searchParams }: { searchParams: Pro
             {data.rights.verify && !['verified', 'rejected'].includes(item.state) && (
               <form method="post" action={api + 'verify'} encType="multipart/form-data" className="studio-form">
                 <Hidden values={{ return: back, evidenceId: item.id }} />
-                <label>Étape<select name="step">{item.state === 'deposited' && <option value="in_review">Engager la vérification</option>}<option value="verified">Authenticité confirmée</option><option value="rejected">Rejeter (non authentique ou illisible)</option></select></label>
+                <label>{t('exn.step')}<select name="step">{item.state === 'deposited' && <option value="in_review">{t('exn.start_verification')}</option>}<option value="verified">{t('exn.authentic')}</option><option value="rejected">{t('exn.reject')}</option></select></label>
                 <label>{t('common.method')}<select name="method">{Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                <label className="studio-wide">Constat<textarea name="note" required maxLength={2000} /></label>
-                <label className="studio-wide">Preuve de vérification (facultatif)<input type="file" name="proof" accept=".pdf,.png,.jpg,.jpeg" /></label>
+                <label className="studio-wide">{t('exn.finding')}<textarea name="note" required maxLength={2000} /></label>
+                <label className="studio-wide">{t('exn.proof_optional')}<input type="file" name="proof" accept=".pdf,.png,.jpg,.jpeg" /></label>
                 <div className="studio-wide"><button className="action" type="submit">{t('common.save')}</button></div>
               </form>
             )}

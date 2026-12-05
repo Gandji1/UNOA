@@ -23,7 +23,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   if (!data) {
     return (
       <main id="contenu" className="studio">
-        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">Notes et jurys</a> › <span aria-current="page">{t('entry.eyebrow')}</span></nav>
+        <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration/notes">{t('marks.title')}</a> › <span aria-current="page">{t('entry.eyebrow')}</span></nav>
         <section className="studio-heading"><h1>{t('entry.title')}</h1></section>
         <p className="studio-notice" role="alert">{t('entry.not_found')}</p>
       </main>
@@ -35,7 +35,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
   const shown = (item: ReturnType<typeof entry>) => !item ? '—' : item.absence !== 'none' ? t(absenceLabels[item.absence]) : String(Number(item.mark));
   return (
     <main id="contenu" className="studio">
-      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>Notes et jurys</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
+      <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › <a href={`/administration/notes?scope=${data.cohort.owner_scope_id}`}>{t('marks.title')}</a> › <span aria-current="page">{data.cohort.label} · {data.period.label}</span></nav>
       <section className="studio-heading"><p className="eyebrow">{data.cohort.label}</p><h1>Notes — {data.period.label}</h1>
         <p>{data.policy ? `Règle en vigueur : ${data.policy.label} (sur ${Number(data.policy.scale_max)}, seuil ${Number(data.policy.unit_pass_mark)}).` : t('entry.no_policy')}
           {' '}Une note saisie est provisoire jusqu’à sa validation par une autre personne ; toute modification garde l’historique et son motif.</p></section>
@@ -47,7 +47,7 @@ export default async function Saisie({ searchParams }: { searchParams: Promise<{
             actions={data.rights?.validate ? <ActionForm inline action={api + 'validate-all'} back={back} hidden={{ cohortId: data.cohort.id, unitId: unit.id, session: 'first' }} submit={t('entry.validate_provisional')} /> : undefined}>
             <p className="muted">{Number(unit.credits)} crédit(s) · coefficient {Number(unit.coefficient)}</p>
             {registered.length === 0 ? <p>{t('entry.no_student')}</p> : (
-              <Table label={'Notes de ' + unit.code} head={[t('role.student'), sessionLabels.first, sessionLabels.resit, t('entry.enter')]}>
+              <Table label={t('entry.marks_of') + unit.code} head={[t('role.student'), sessionLabels.first, sessionLabels.resit, t('entry.enter')]}>
                 {registered.map(student => {
                   const first = entry(student.id, unit.id, 'first');
                   const resit = entry(student.id, unit.id, 'resit');

@@ -436,4 +436,6 @@ GRANT INSERT (calendar_id, kind, label, starts_on, ends_on, ordinal),
       UPDATE (kind, label, starts_on, ends_on, ordinal), DELETE ON unoa.calendar_period TO :"web_role";
 GRANT INSERT (scope_id, day, label, kind, recurring, created_by),
       UPDATE (label, kind, recurring), DELETE ON unoa.non_working_day TO :"web_role";
+-- Monnaie héritée du périmètre (0042)
+GRANT EXECUTE ON FUNCTION unoa.scope_currency(uuid) TO :"web_role";
 COMMIT;

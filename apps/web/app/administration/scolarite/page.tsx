@@ -137,7 +137,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
           <p>{t('scol.lead')}</p></section>
         {notice}
         <Panel title={t('scol.matricule')} id="matricule">
-          <p>{data.rule ? <>Motif en vigueur : <code>{data.rule.pattern}</code> · prochain numéro : {data.rule.next_value}</> : t('scol.no_pattern')}</p>
+          <p>{data.rule ? <>{t('scol.pattern_in_force_prefix')} <code>{data.rule.pattern}</code> · prochain numéro : {data.rule.next_value}</> : t('scol.no_pattern')}</p>
           {data.rights.manage && (
             <ActionForm inline action={api + 'rule'} back={back} hidden={{ institutionId }} submit={t('scol.save_pattern')}>
               <input name="pattern" required maxLength={60} defaultValue={data.rule?.pattern ?? ''} placeholder="ex. {AAAA}-{SEQ:5}" aria-label="Motif de matricule ({AAAA}, {AA}, {SEQ:n})" />
@@ -153,7 +153,7 @@ export default async function Scolarite({ searchParams }: { searchParams: Promis
                   <td>{item.state === 'open' ? <Badge tone="ok">{t('state.open_f')}</Badge> : <Badge tone="muted">{t('state.closed_f')}</Badge>}</td>
                   <td>{data.rights.manage && item.state === 'open' && <>
                     <ActionForm inline action={api + 'groups'} back={back} hidden={{ cohortId: item.id }} submit={t('scol.add_group')}>
-                      <input name="label" required maxLength={120} placeholder={t('scol.group')} aria-label={'Nouveau groupe de ' + item.label} />
+                      <input name="label" required maxLength={120} placeholder={t('scol.group')} aria-label={t('scol.new_group_of') + item.label} />
                     </ActionForm>
                     <ActionForm inline action={api + 'close-cohort'} back={back} hidden={{ cohortId: item.id }} submit={t('act.close_item')} />
                   </>}</td></tr>

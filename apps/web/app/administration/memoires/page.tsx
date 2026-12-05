@@ -7,7 +7,10 @@ import { Notice } from '@/lib/i18n/ui';
 import { speak } from '@/lib/i18n/locale';
 import type { Key } from '@unoa/domain/i18n';
 
-export const metadata: Metadata = { title: 'Mémoires et thèses' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await speak();
+  return { title: t('thes.title') };
+}
 export const dynamic = 'force-dynamic';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -23,12 +26,12 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
   const notice = <Notice t={t} error={field(search.error)} message={field(search.message)} />;
   const scopeId = field(search.scope);
   const data = scopeIdFormat.test(scopeId) ? await thesisOverview(settings, actor, scopeId).catch(refusedAs(null)) : null;
-  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>Mémoires et thèses</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">Mémoires et thèses</span>}</nav>;
+  const crumbs = <nav aria-label={t('common.breadcrumb')} className="crumbs"><a href="/administration">{t('common.administration')}</a> › {data ? <><a href={path}>{t('thes.title')}</a> › <span aria-current="page">{data.scope.label}</span></> : <span aria-current="page">{t('thes.title')}</span>}</nav>;
   if (!data) {
     const scopes = await thesisContexts(settings, actor);
     return (
       <main id="contenu" className="studio">{crumbs}
-        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>Mémoires et thèses</h1><p>Choisissez un établissement ou une composante.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('thes.title')}</h1><p>{t('thes.pick_scope')}</p></section>
         {notice}
         {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>}
       </main>
@@ -39,48 +42,48 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
   return (
     <main id="contenu" className="studio">{crumbs}
       <section className="studio-heading"><p className="eyebrow">{t('common.research')}</p><h1>Mémoires et thèses — {data.scope.label}</h1>
-        <p>Règlement des soutenances par niveau, catalogue de sujets, validation des projets, encadrement, jurys et archives.</p></section>
+        <p>{t('thes.lead')}</p></section>
       {notice}
-      <Panel title="Règlement des soutenances" id="reglement">
-        {data.rules.length === 0 ? <p>Aucun règlement : définissez-en un par niveau avant de planifier une soutenance.</p> : (
-          <Table label="Règlements" head={[t('common.level'), t('common.reach'), 'Jury', 'Rapporteurs', 'Extérieur', 'Similarité', 'Embargo', 'Convocation', 'Doctorat', 'Effet']}>
+      <Panel title={t('thes.rules')} id="reglement">
+        {data.rules.length === 0 ? <p>{t('thes.no_rules')}</p> : (
+          <Table label={t('thes.rules_short')} head={[t('common.level'), t('common.reach'), t('thes.jury'), t('thes.reviewers'), t('thes.external'), t('thes.similarity'), t('thes.embargo'), t('thes.notice'), t('thes.doctorate'), t('thes.effect')]}>
             {data.rules.map(rule => <tr key={rule.id}><td>{levelLabels[rule.level]}</td><td>{rule.scope}</td><td>{rule.min_jury}</td><td>{rule.rapporteurs}</td><td>{rule.external_member ? 'requis' : 'non'}</td>
               <td>≥ {rule.similarity_threshold} %</td><td>{rule.max_embargo_years} an(s)</td><td>{rule.notice_days} j</td>
               <td>{rule.level === 'doctorat' ? `${rule.max_years ?? '—'} an(s), ${rule.training_hours ?? 0} h, éthique ${rule.ethics_required ? 'requise' : 'selon projet'}` : '—'}</td><td>{rule.effective_from}</td></tr>)}
           </Table>
         )}
         {can.manage && (
-          <Editor summary="Nouveau règlement (version datée)">
+          <Editor summary={t('thes.new_rules')}>
             <ActionForm action={api + 'rules'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('common.save')}>
               <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Membres du jury (minimum)<input name="minJury" required inputMode="numeric" /></label>
-              <label>Rapporteurs<input name="rapporteurs" inputMode="numeric" defaultValue="0" /></label>
-              <label className="studio-check"><input type="checkbox" name="externalMember" /> Membre extérieur requis</label>
-              <label>Seuil de similarité suspect (%)<input name="similarityThreshold" required inputMode="numeric" /></label>
-              <label>Embargo maximal (années)<input name="maxEmbargoYears" inputMode="numeric" defaultValue="0" /></label>
-              <label>Délai de convocation (jours)<input name="noticeDays" inputMode="numeric" defaultValue="0" /></label>
-              <label>Doctorat : durée maximale (années)<input name="maxYears" inputMode="numeric" /></label>
-              <label>Doctorat : heures de formation requises<input name="trainingHours" inputMode="numeric" /></label>
-              <label className="studio-check"><input type="checkbox" name="ethicsRequired" /> Avis éthique toujours requis</label>
+              <label>{t('thes.jury_min')}<input name="minJury" required inputMode="numeric" /></label>
+              <label>{t('thes.reviewers')}<input name="rapporteurs" inputMode="numeric" defaultValue="0" /></label>
+              <label className="studio-check"><input type="checkbox" name="externalMember" /> {t('thes.external_required')}</label>
+              <label>{t('thes.similarity_threshold')}<input name="similarityThreshold" required inputMode="numeric" /></label>
+              <label>{t('thes.embargo_max')}<input name="maxEmbargoYears" inputMode="numeric" defaultValue="0" /></label>
+              <label>{t('thes.notice_days')}<input name="noticeDays" inputMode="numeric" defaultValue="0" /></label>
+              <label>{t('thes.doctorate_max_years')}<input name="maxYears" inputMode="numeric" /></label>
+              <label>{t('thes.doctorate_hours')}<input name="trainingHours" inputMode="numeric" /></label>
+              <label className="studio-check"><input type="checkbox" name="ethicsRequired" /> {t('thes.ethics_always')}</label>
               <label>{t('common.effective_from')}<input type="date" name="effectiveFrom" required /></label>
             </ActionForm>
           </Editor>
         )}
       </Panel>
-      <Panel title="Sujets" id="sujets">
-        {data.topics.length === 0 ? <p>Aucun sujet.</p> : (
-          <Table label="Sujets" head={['Sujet', t('common.level'), 'Proposé par', t('common.state'), '']}>
+      <Panel title={t('thes.topics')} id="sujets">
+        {data.topics.length === 0 ? <p>{t('thes.no_topic')}</p> : (
+          <Table label={t('thes.topics')} head={[t('thes.topic'), t('common.level'), t('thes.proposed_by'), t('common.state'), '']}>
             {data.topics.map(topic => <tr key={topic.id}><td>{topic.title}</td><td>{levelLabels[topic.level]}</td><td>{topic.name}</td><td>{t(topicStates[topic.state])}</td>
               <td>{can.validate && topic.state === 'proposed' && topic.proposed_by !== actor && <div className="studio-actions">
                 <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'open' }} submit={t('common.open')} />
                 <ActionForm inline action={api + 'validate-topic'} back={back} hidden={{ topicId: topic.id, decision: 'closed' }} submit={t('act.refuse')} /></div>}</td></tr>)}
           </Table>
         )}
-        <Editor summary="Proposer un sujet">
+        <Editor summary={t('thes.propose_topic')}>
           <ActionForm action={api + 'topics'} back={back} hidden={{ scopeId: data.scope.id }} submit={t('act.propose')}>
             <label>{t('common.level')}<select name="level">{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className="studio-wide">Sujet<input name="title" required maxLength={300} /></label>
-            <label className="studio-wide">Présentation<textarea name="summary" required maxLength={6000} /></label>
+            <label className="studio-wide">{t('thes.topic')}<input name="title" required maxLength={300} /></label>
+            <label className="studio-wide">{t('thes.presentation')}<textarea name="summary" required maxLength={6000} /></label>
           </ActionForm>
         </Editor>
       </Panel>
@@ -88,7 +91,7 @@ export default async function MemoiresAdmin({ searchParams }: { searchParams: Pr
         {data.projects.length === 0 ? <p>{t('empty.no_project')}</p> : (
           <Table label={t('common.projects')} head={[t('common.title'), t('common.author'), t('common.level'), t('role.director'), t('common.state')]}>
             {data.projects.map(item => <tr key={item.id}><td><a href={`/memoires/projet?id=${item.id}`}>{item.title}</a>{item.confidential && <> <Badge tone="muted">confidentiel</Badge></>}</td>
-              <td>{item.author}</td><td>{levelLabels[item.level]}</td><td>{item.director ?? <Badge tone="warn">à désigner</Badge>}</td><td>{projectStates[item.state]}</td></tr>)}
+              <td>{item.author}</td><td>{levelLabels[item.level]}</td><td>{item.director ?? <Badge tone="warn">{t('thes.to_appoint')}</Badge>}</td><td>{projectStates[item.state]}</td></tr>)}
           </Table>
         )}
       </Panel>

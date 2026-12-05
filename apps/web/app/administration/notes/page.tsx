@@ -33,7 +33,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
     return (
       <main id="contenu" className="studio">
         {crumbs()}
-        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('marks.title')}</h1><p>Choisissez un établissement, une faculté ou un département.</p></section>
+        <section className="studio-heading"><p className="eyebrow">{t('common.administration')}</p><h1>{t('marks.title')}</h1><p>{t('staff.pick_scope')}</p></section>
         {notice}
         {scopes.length === 0 ? <p className="card-note">{t('empty.no_scope_reachable')}</p> : (
           <ul className="program-grid">{scopes.map(item => <li key={item.id} className="program-card"><h2><a href={`${path}?scope=${item.id}`}>{item.label}</a></h2></li>)}</ul>
@@ -53,7 +53,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
       <Panel title={t('marks.policies')} id="regles">
         <p className="studio-help">{t('marks.policy_help')}</p>
         {data.policies.length === 0 ? <p>{t('marks.no_policy')}</p> : (
-          <Table label={t('marks.policies')} head={[t('marks.policy'), t('common.reach'), t('marks.scale'), t('marks.compensation'), t('marks.session_two'), 'Jury', 'Effet', t('common.state'), '']}>
+          <Table label={t('marks.policies')} head={[t('marks.policy'), t('common.reach'), t('marks.scale'), t('marks.compensation'), t('marks.session_two'), t('thes.jury'), t('fin.effect'), t('common.state'), '']}>
             {data.policies.map(item => <tr key={item.id}><td>{item.label}</td><td>{item.scope_label}{item.version_title ? ' · ' + item.version_title : ''}</td>
               <td>sur {Number(item.scale_max)} · moyenne {Number(item.pass_mark)} · unité {Number(item.unit_pass_mark)}<br /><span className="muted">{roundingLabels[item.rounding]}, {item.decimals} déc.</span></td>
               <td>{item.compensation ? `oui (plancher ${Number(item.compensation_floor)})` : 'non'}</td><td>{item.resit ? (item.resit_rule === 'best' ? 'oui, meilleure note' : 'oui, remplace') : 'non'}</td>
@@ -87,7 +87,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
 
       <Panel title={t('marks.cohorts')} id="cohortes">
         {data.cohorts.length === 0 ? <p>{t('marks.no_cohort')}</p> : (
-          <Table label="Cohortes" head={['Cohorte', 'Formation', t('marks.policy_in_force'), t('common.periods')]}>
+          <Table label={t('scol.cohorts')} head={[t('scol.cohort'), t('scol.program'), t('marks.policy_in_force'), t('common.periods')]}>
             {data.cohorts.map(item => <tr key={item.id}><td>{item.label}<br /><span className="muted">{item.code} · {item.academic_year}</span></td><td>{item.version_title}</td>
               <td>{item.policy_id ? data.policies.find(policy => policy.id === item.policy_id)?.label ?? t('marks.policy_inherited') : <Badge tone="warn">aucune</Badge>}</td>
               <td><ul>{item.periods.map(period => <li key={period.id}><a href={`${path}/saisie?cohorte=${item.id}&periode=${period.id}`}>{period.label} — notes</a></li>)}</ul>
@@ -107,7 +107,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Se
 
       <Panel title={t('marks.juries')} id="jurys">
         {data.juries.length === 0 ? <p>{t('marks.no_jury')}</p> : (
-          <Table label={t('marks.juries')} head={['Jury', 'Cohorte', t('common.session'), t('common.publication'), t('marks.decisions'), t('common.state')]}>
+          <Table label={t('marks.juries')} head={[t('thes.jury'), t('scol.cohort'), t('common.session'), t('common.publication'), t('marks.decisions'), t('common.state')]}>
             {data.juries.map(item => <tr key={item.id}><td><a href={`${path}/jury?id=${item.id}`}>{item.label}</a></td><td>{item.cohort}</td><td>{sessionLabels[item.session]}</td>
               <td>{moment(item.publish_at)}</td><td>{item.decisions}</td><td><Badge tone={juryStates[item.state][1]}>{t(juryStates[item.state][0])}</Badge></td></tr>)}
           </Table>

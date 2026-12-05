@@ -519,7 +519,7 @@ export async function b2bOverview(settings: IamSettings, actor: string, scope: s
   const granted = await requireRight(store, actor, scopeId, 'read');
   const { rows: [fin] } = await store.query<{ invoice: boolean }>("SELECT unoa.has_scope_permission($1, 'fin.invoice', $2) AS invoice", [actor, scopeId]);
   const [label, requests, contracts, projects, sponsorships, events, companies, sessions, people] = await Promise.all([
-    store.query<{ label: string }>('SELECT label FROM unoa.scope WHERE id = $1', [scopeId]),
+    store.query<{ label: string; currency: string | null }>('SELECT label, unoa.scope_currency($1) AS currency FROM unoa.scope WHERE id = $1', [scopeId]),
     store.query<{ id: string; company: string; kind: string; title: string; need: string; participants: number | null; confidential: boolean; state: string; proposals: number }>(`
       SELECT request.id, company.name AS company, request.kind, request.title, request.need, request.participants, request.confidential, request.state,
         (SELECT count(*)::int FROM unoa.b2b_proposal WHERE request_id = request.id) AS proposals FROM unoa.b2b_request AS request JOIN unoa.company ON company.id = request.company_id
@@ -549,7 +549,7 @@ export async function b2bOverview(settings: IamSettings, actor: string, scope: s
   ensure(label.rows[0], 404, 'Établissement introuvable');
   const detailed = [];
   for (const contract of contracts.rows) detailed.push({ ...contract, invoices: await invoicesOf(store, contract.id), participants: await participantsOf(store, contract.id, false) });
-  return { scope: { id: scopeId, label: label.rows[0].label }, rights: { ...granted, invoice: !!fin?.invoice }, requests: requests.rows, contracts: detailed, projects: projects.rows,
+  return { scope: { id: scopeId, label: label.rows[0].label, currency: label.rows[0].currency }, rights: { ...granted, invoice: !!fin?.invoice }, requests: requests.rows, contracts: detailed, projects: projects.rows,
     sponsorships: sponsorships.rows, events: events.rows, companies: companies.rows, sessions: sessions.rows, people: people.rows, impact: impactOf(detailed, projects.rows, sponsorships.rows, events.rows) };
 }
 
