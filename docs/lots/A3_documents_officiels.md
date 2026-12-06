@@ -98,8 +98,11 @@ A2 : un code distinct apprend à un tiers qu'une pièce existe. Consigné dans
   habilitation ; un tiers ne voit ni le fichier ni la feuille.
 - Recette navigateur : la page `/documents/acte` passe les contrôles WCAG 2.2 AA
   au même titre que les autres écrans.
-- Mesure indépendante du bandeau (cibles ≥ 24 px, contraste, aucun débord) après
-  l'ajout de l'outil de recherche du lot A2.
+- Mesure indépendante du bandeau (cibles ≥ 24 px, aucun outil hors du fond
+  marine, contraste, aucun débord de page) à 390, 360 et 320 px, après l'ajout
+  de l'outil de recherche du lot A2. Deux écarts de contraste successifs y ont
+  été corrigés : le bouton de compte sorti du bandeau par le retour à la ligne,
+  puis la liste de langues déclarée `transparent` sur `inherit`.
 
 ## 8. Non terminé
 

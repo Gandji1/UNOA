@@ -484,3 +484,11 @@ sortir du fond marine — texte blanc sur fond clair, écart de contraste sur si
 écrans. Les outils gardent leur taille et le bandeau défile. Mesuré à 390, 360
 et 320 px : aucune cible sous 24 px, aucun outil hors du bandeau, aucun débord
 de page, aucun écart de contraste.
+
+Second écart de contraste attrapé par la même recette, sur la liste de langues
+du bandeau : elle était déclarée `background: transparent; color: inherit`, ce
+qui n'est plus calculable depuis que le bandeau est un conteneur de défilement —
+ni par un outil de contrôle, ni par les listes natives de certaines
+plateformes. Couleurs explicites. Mon harnais de reproduction l'avait signalé à
+360 px et je l'avais écarté comme un artefact : il avait raison, et c'est la
+recette sur l'application réelle qui a tranché.
