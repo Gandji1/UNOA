@@ -23,6 +23,7 @@ const icons: Record<string, string> = {
   menu: 'M4 5h16M4 12h16M4 19h16',
   close: 'M18 6 6 18M6 6l12 12',
   moon: 'M20.99 12.49a9 9 0 1 1-9.48-9.48c.41-.02.62.46.4.8a6 6 0 0 0 8.27 8.27c.35-.21.83 0 .8.4',
+  search: 'M21 21l-4.34-4.34M17 11a6 6 0 1 0-12 0 6 6 0 0 0 12 0',
   wifi: 'M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0',
 };
 
@@ -66,6 +67,7 @@ export interface ShellWords {
   campus: string; spaces: string; mainNav: string; quickAccess: string; menuSpaces: string; closeMenu: string;
   homeOf: string; unconfigured: string; ecoOn: string; ecoOff: string; ecoTitle: string; myAccount: string;
   addAccount: string; signOut: string; signIn: string; darkTitle: string; language: string; changeLanguage: string;
+  searchLabel: string; searchPlaceholder: string; searchSubmit: string;
 }
 
 export function Shell({ groups, brand, title, children, words, languages = [], language, signedIn = false, accounts = [] }: {
@@ -115,6 +117,12 @@ export function Shell({ groups, brand, title, children, words, languages = [], l
               <span className="head-title">{current?.label ?? ''}</span>
             </div>
             <div className="head-tools">
+              {signedIn && (
+                <a className={path === '/recherche' ? 'tool on' : 'tool'} href="/recherche"
+                  aria-current={path === '/recherche' ? 'page' : undefined} title={words.searchLabel}>
+                  <Icon name="search" /><span>{words.searchSubmit}</span>
+                </a>
+              )}
               {languages.length > 1 && (
                 <form method="post" action="/api/v1/me/preferences" className="tool language-tool">
                   <label className="sr" htmlFor="shell-language">{words.language}</label>

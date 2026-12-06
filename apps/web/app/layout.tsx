@@ -30,6 +30,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
     myAccount: t('shell.my_account'), addAccount: t('shell.add_account'), signOut: t('shell.sign_out'),
     signIn: t('shell.sign_in'), darkTitle: t('shell.dark_title'),
     language: t('shell.language'), changeLanguage: t('shell.language_change'),
+    searchLabel: t('search.label'), searchPlaceholder: t('search.placeholder'),
+    searchSubmit: t('search.submit'),
   };
   return (
     <html lang={resolved.language} dir={resolved.direction}>

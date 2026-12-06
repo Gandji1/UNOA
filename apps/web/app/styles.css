@@ -373,3 +373,31 @@ main { width: 100%; max-width: 88rem; margin: 0 auto; padding: clamp(1.1rem, 2.6
 .language-tool select { border: 0; background: transparent; color: inherit; font: inherit; padding: .15rem .2rem; max-width: 9rem; }
 .language-tool button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 620; cursor: pointer; padding: .15rem .35rem; border-radius: .4rem; }
 .language-tool button:hover, .language-tool button:focus-visible { background: color-mix(in oklab, currentColor 14%, transparent); }
+
+/* Recherche globale (lot A2) */
+.search-bar { display: flex; gap: .5rem; align-items: center; min-width: 0; }
+.search-bar input[type=search] {
+  flex: 1 1 auto; min-width: 0; min-height: 2.65rem;
+  border: 1px solid var(--field); border-radius: .45rem; padding: .4rem .6rem;
+  font: inherit; color: var(--ink); background: var(--surface-alt);
+}
+.search-kinds { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+.search-hits { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.search-hits > li > a {
+  display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: .15rem .9rem;
+  padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .5rem;
+  text-decoration: none; color: inherit; background: var(--surface);
+}
+.search-hits > li > a:hover, .search-hits > li > a:focus-visible { border-color: var(--navy); }
+.hit-kind {
+  grid-row: 1 / span 3; align-self: start; font-size: .82rem; font-weight: 650;
+  color: var(--navy); text-transform: uppercase; letter-spacing: .04em;
+}
+.hit-title { grid-column: 2; }
+.hit-subtitle, .hit-scope, .hit-date { grid-column: 2; font-size: .9rem; opacity: .78; }
+.hit-date { font-variant-numeric: tabular-nums; }
+@media (max-width: 52rem) {
+  .search-hits > li > a { grid-template-columns: 1fr; }
+  .hit-kind { grid-row: auto; }
+  .hit-title, .hit-subtitle, .hit-scope, .hit-date { grid-column: 1; }
+}

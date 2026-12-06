@@ -438,4 +438,10 @@ GRANT INSERT (scope_id, day, label, kind, recurring, created_by),
       UPDATE (label, kind, recurring), DELETE ON unoa.non_working_day TO :"web_role";
 -- Monnaie héritée du périmètre (0042)
 GRANT EXECUTE ON FUNCTION unoa.scope_currency(uuid) TO :"web_role";
+-- Recherche globale (0043) : le rôle web n'obtient que les fonctions ; le
+-- contrôle d'habilitation est porté par `search_all`, qui est SECURITY DEFINER.
+GRANT SELECT ON unoa.search_kind TO :"web_role";
+GRANT EXECUTE ON FUNCTION unoa.fold(text), unoa.searchable(text, text, text, text),
+      unoa.search_terms(text), unoa.search_all(uuid, text, text[], integer),
+      unoa.search_counts(uuid, text) TO :"web_role";
 COMMIT;

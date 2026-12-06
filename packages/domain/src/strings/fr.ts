@@ -3974,4 +3974,33 @@ export const fr = {
 
   // Export de rémunération
   'staff.pay_csv_head': 'Nom;Fonction;Début;Fin;Heures;Taux horaire;Monnaie;Montant;État',
+
+  // Recherche globale (lot A2)
+  'search.title': 'Recherche',
+  'search.placeholder': 'Formation, cours, personne, document, décision…',
+  'search.submit': 'Rechercher',
+  'search.label': 'Rechercher dans le campus',
+  'search.open': 'Ouvrir la recherche',
+  'search.lead': 'Une seule barre pour tout ce que vous avez le droit de consulter.',
+  'search.prompt': 'Saisissez un mot pour commencer.',
+  'search.none': 'Aucun résultat pour « {phrase} ».',
+  'search.none_hint': 'Vérifiez l’orthographe ou essayez un mot plus court. La recherche ne montre que ce que vos habilitations autorisent.',
+  'search.results.other': '{total} résultats pour « {phrase} »',
+  'search.truncated': 'Seuls les {shown} résultats les plus proches sont affichés. Précisez votre recherche pour en voir d’autres.',
+  'search.all_kinds': 'Toutes les natures',
+  'search.filter': 'Filtrer par nature',
+  'search.in_scope': 'dans {scope}',
+  'search.kind.program': 'Formations',
+  'search.kind.unit': 'Unités d’enseignement',
+  'search.kind.course': 'Cours',
+  'search.kind.lesson': 'Leçons',
+  'search.kind.session': 'Séances',
+  'search.kind.structure': 'Structures',
+  'search.kind.person': 'Personnes',
+  'search.kind.student': 'Étudiants',
+  'search.kind.credential': 'Documents délivrés',
+  'search.kind.decision': 'Décisions',
+  'search.kind.company': 'Entreprises',
+  'search.kind.job': 'Offres',
+  'search.results.one': '{total} résultat pour « {phrase} »',
 } satisfies Record<string, string>;

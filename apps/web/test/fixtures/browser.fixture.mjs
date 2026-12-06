@@ -44,6 +44,7 @@ export async function exerciseBrowser({ issuer, login, origin, evidence }) {
       public: ['/', '/formations', '/structures', '/connexion', '/inscription', '/decisions', '/examens-nationaux', '/formations-courtes', '/verifier', '/verifier/' + 'A'.repeat(26), '/mentions-legales', '/confidentialite', '/a-propos', '/invitation/' + 'x'.repeat(43)],
       'iam-admin': ['/espace', '/administration', '/administration/acces', '/administration/acces?vue=roles', '/administration/structures',
         '/administration/catalogue', '/administration/cours', '/administration/admissions', '/administration/site', '/administration/territoires',
+        '/recherche', '/recherche?q=licence', '/recherche?q=zzzzintrouvable',
         '/administration/parametres', '/administration/notifications', '/administration/scolarite', '/administration/guide', '/administration/creer', '/administration/creer?quoi=faculte', '/administration/gouvernance', '/conseils', '/administration/enseignants', '/enseignement', '/evaluations', '/evaluations/gestion', '/evaluations/copie', '/administration/notes', '/administration/notes/saisie', '/administration/notes/jury', '/resultats', '/examens-nationaux/suivi', '/administration/examens-nationaux', '/administration/finances', '/finances', '/paiement/sandbox', '/administration/documents', '/documents', '/documents/voir', '/administration/formations-courtes', '/formations-courtes/mes', '/apprendre', '/candidature', '/etudiant'],
       'not-candidate': ['/espace', '/candidature', '/apprendre'],
     };
@@ -54,7 +55,7 @@ export async function exerciseBrowser({ issuer, login, origin, evidence }) {
         if (who !== 'public') await context.addCookies(sessions[who]);
         for (const path of paths) {
           const page = await audit(context, path, `${shape} · ${who} · ${path}`);
-          if (shape !== 'zoom200' && ['/', '/formations', '/administration', '/espace', '/administration/acces'].includes(path)) {
+          if (shape !== 'zoom200' && ['/', '/formations', '/administration', '/espace', '/administration/acces', '/recherche?q=licence'].includes(path)) {
             await page.screenshot({ path: `${evidence}/${shape}-${who}-${path.replace(/[^a-z0-9]+/gi, '_') || 'accueil'}.png`, fullPage: false });
           }
           await page.close();

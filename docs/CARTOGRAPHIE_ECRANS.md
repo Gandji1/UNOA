@@ -664,3 +664,29 @@ portées filles paginées, rattachements datés avec clôture, et formulaires de
 création, de modification, de traduction, de rattachement et de déclaration de
 type. États vides, messages d'erreur par code HTTP, tableaux annoncés aux
 lecteurs d'écran et navigation au clavier sans script client.
+
+## Écran livré — recherche globale (lot A2)
+
+`/recherche` : une barre unique, atteignable depuis **chaque** écran par une
+entrée placée dans la barre d'outils, au même rang que la langue, le débit et le
+compte. Le champ reçoit le curseur d'emblée : une recherche tient en un clic
+puis une frappe. Formulaire GET : la recherche se partage par son adresse,
+revient par le bouton « précédent » et fonctionne sans JavaScript.
+
+Contenu de l'écran : filtres par nature avec compteur, liste des résultats
+portant chacun sa nature, son titre, son sous-titre, son établissement et sa
+date, et un lien profond vers l'écran du module.
+
+Trois états distincts, jamais confondus :
+
+- **phrase absente** — l'écran invite à saisir un mot, sans message d'erreur ;
+- **aucun résultat** — la phrase est rappelée, avec le rappel que la recherche
+  ne montre que ce que les habilitations autorisent ;
+- **plafond atteint** — les quarante résultats les plus proches sont affichés et
+  l'écran invite à préciser.
+
+**Vérification :** `role="search"` et étiquette pour le lecteur d'écran,
+`aria-current` sur le filtre actif, `aria-live="polite"` sur les résultats,
+`enterKeyHint="search"` sur mobile, résultats sur une colonne en dessous de
+52 rem, aucun lien mort, et refus explicites (401 sans session, 400 pour une
+phrase trop longue ou une nature inconnue).

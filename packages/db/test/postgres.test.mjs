@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,53 +10,19 @@ import { migrate } from '../src/migrations.mjs';
 
 const connectionString = process.env.UNOA_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Définir UNOA_TEST_DATABASE_URL vers le serveur PostgreSQL de test.');
-const initial = '0001_scopes.sql';
-const next = '0002_identity_audit.sql';
-const sessions = '0003_sessions.sql';
-const config = '0004_configuration.sql';
-const territories = '0005_territories.sql';
-const organisation = '0006_organisation.sql';
-const catalogue = '0007_catalogue.sql';
-const learning = '0008_learning.sql';
-const sites = '0009_sites.sql';
-const admissions = '0010_admissions.sql';
-const administration = '0011_administration.sql';
-const notifications = '0012_notifications.sql';
-const local = '0013_local_credentials.sql';
-const students = '0014_students.sql';
-const templates = '0015_role_templates.sql';
-const hierarchy = '0016_admin_hierarchy.sql';
-const registration = '0017_local_registration.sql';
-const development = '0018_development_mode.sql';
-const governance = '0019_governance.sql';
-const teachers = '0020_teachers.sql';
-const assessments = '0021_assessments.sql';
-const grades = '0022_grades.sql';
-const externalExams = '0023_external_exams.sql';
-const finance = '0024_finance.sql';
-const credentials = '0025_credentials.sql';
-const shortCourses = '0026_short_courses.sql';
-const cascade = '0027_cascade.sql';
-const roleScopes = '0028_role_scopes.sql';
-const roleLevels = '0029_role_levels.sql';
-const unitsByHead = '0030_units_by_head.sql';
-const accountSpaces = '0031_account_spaces.sql';
-const theses = '0032_theses.sql';
-const doctorate = '0033_doctorate.sql';
-const companiesInternships = '0034_companies_internships.sql';
-const careersJobs = '0035_careers_jobs.sql';
-const b2b = '0036_b2b.sql';
-const studio = '0037_studio.sql';
-const teachingStudio = '0038_teaching_studio.sql';
-const liveRoom = '0039_live_room.sql';
-const corrections = '0040_corrections.sql';
-const i18n = '0041_i18n.sql';
+// The migration directory is the only list of migrations: reading it here keeps
+// this recipe correct when a lot adds one, instead of going red on a name
+// nobody thought to copy into the test.
+const migrations = (await readdir(new URL('../migrations/', import.meta.url)))
+  .filter(file => file.endsWith('.sql')).sort();
+assert.ok(migrations.length > 1, 'Aucune migration trouvée.');
+const [initial, ...afterInitial] = migrations;
 
 test('Socle PostgreSQL UNOA', async context => {
   const name = 'unoa_test_' + randomUUID().replaceAll('-', '');
   const admin = new pg.Pool({ connectionString, connectionTimeoutMillis: 5_000 });
   context.after(() => admin.end());
-  await admin.query(`CREATE DATABASE ${name} TEMPLATE template0`);
+  await admin.query(`CREATE DATABASE ${name} TEMPLATE template0 ENCODING 'UTF8'`);
   const databaseUrl = new URL(connectionString);
   databaseUrl.pathname = '/' + name;
   const database = new pg.Pool({ connectionString: databaseUrl.href, connectionTimeoutMillis: 5_000 });
@@ -105,7 +71,7 @@ test('Socle PostgreSQL UNOA', async context => {
       [campus, alpha],
     );
     const results = await Promise.all([migrate(database), migrate(database)]);
-    assert.deepEqual(results.flat(), [next, sessions, config, territories, organisation, catalogue, learning, sites, admissions, administration, notifications, local, students, templates, hierarchy, registration, development, governance, teachers, assessments, grades, externalExams, finance, credentials, shortCourses, cascade, roleScopes, roleLevels, unitsByHead, accountSpaces, theses, doctorate, companiesInternships, careersJobs, b2b, studio, teachingStudio, liveRoom, corrections, i18n]);
+    assert.deepEqual(results.flat(), afterInitial);
     assert.deepEqual(await migrate(database), []);
     assert.equal((await one('SELECT count(*)::int AS total FROM unoa.scope')).total, 4);
     assert.equal((await one('SELECT count(*)::int AS total FROM unoa.account')).total, 0);
@@ -168,51 +134,12 @@ test('Socle PostgreSQL UNOA', async context => {
   });
 
   await context.test('Échec atomique et refus de modification de l’historique', async () => {
-    await copyMigration(next);
-    await copyMigration(sessions);
-    await copyMigration(config);
-    await copyMigration(territories);
-    await copyMigration(organisation);
-    await copyMigration(catalogue);
-    await copyMigration(learning);
-    await copyMigration(sites);
-    await copyMigration(admissions);
-    await copyMigration(administration);
-    await copyMigration(notifications);
-    await copyMigration(local);
-    await copyMigration(students);
-    await copyMigration(templates);
-    await copyMigration(hierarchy);
-    await copyMigration(registration);
-    await copyMigration(development);
-    await copyMigration(governance);
-    await copyMigration(teachers);
-    await copyMigration(assessments);
-    await copyMigration(grades);
-    await copyMigration(externalExams);
-    await copyMigration(finance);
-    await copyMigration(credentials);
-    await copyMigration(shortCourses);
-    await copyMigration(cascade);
-    await copyMigration(roleScopes);
-    await copyMigration(roleLevels);
-    await copyMigration(unitsByHead);
-    await copyMigration(accountSpaces);
-    await copyMigration(theses);
-    await copyMigration(doctorate);
-    await copyMigration(companiesInternships);
-    await copyMigration(careersJobs);
-    await copyMigration(b2b);
-    await copyMigration(studio);
-    await copyMigration(teachingStudio);
-    await copyMigration(liveRoom);
-    await copyMigration(corrections);
-    await copyMigration(i18n);
+    for (const file of afterInitial) await copyMigration(file);
     const broken = join(directory, '0099_atomic.sql');
     await writeFile(broken, 'CREATE TABLE unoa.atomic_test (id int); SELECT 1 / 0;');
     await assert.rejects(migrate(database, directory), { code: '22012' });
     assert.equal((await one("SELECT to_regclass('unoa.atomic_test') AS relation")).relation, null);
-    assert.equal((await one('SELECT count(*)::int AS total FROM unoa_meta.migration')).total, 41);
+    assert.equal((await one('SELECT count(*)::int AS total FROM unoa_meta.migration')).total, migrations.length);
     await writeFile(join(directory, initial), 'SELECT 1');
     await assert.rejects(migrate(database, directory), /Historique incohérent/);
 

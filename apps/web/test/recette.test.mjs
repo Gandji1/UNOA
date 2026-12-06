@@ -35,6 +35,7 @@ import { exerciseInternships } from './fixtures/internships.fixture.mjs';
 import { exerciseCareers } from './fixtures/careers.fixture.mjs';
 import { exerciseB2b } from './fixtures/b2b.fixture.mjs';
 import { exerciseLanguages } from './fixtures/i18n.fixture.mjs';
+import { exerciseSearch } from './fixtures/search.fixture.mjs';
 
 const ownerUrl = process.env.UNOA_TEST_DATABASE_URL;
 assert.ok(ownerUrl, 'UNOA_TEST_DATABASE_URL est requis.');
@@ -47,7 +48,7 @@ test('Connexion, droits et configuration via HTTP', { timeout: 2_400_000 }, asyn
   const admin = new pg.Client({ connectionString: ownerUrl, connectionTimeoutMillis: 5000 });
   await admin.connect();
   context.after(() => admin.end());
-  await admin.query(`CREATE DATABASE ${name} TEMPLATE template0`);
+  await admin.query(`CREATE DATABASE ${name} TEMPLATE template0 ENCODING 'UTF8'`);
   await admin.query(`CREATE ROLE ${role} LOGIN PASSWORD '${password}'`);
   const dataUrl = new URL(ownerUrl);
   dataUrl.pathname = '/' + name;
@@ -323,6 +324,9 @@ test('Connexion, droits et configuration via HTTP', { timeout: 2_400_000 }, asyn
     );
     await context.test('Langues : liste proposée et héritée, mots de l’établissement, repli, préférences, année universitaire, jours non ouvrés, heure légale', () =>
       exerciseLanguages({ database, issuer, call, login, origin }),
+    );
+    await context.test('Recherche globale : pertinence, accents, isolement par habilitation, refus, audit et liens profonds', () =>
+      exerciseSearch({ database, issuer, call, login, origin }),
     );
     await context.test('Notifications : modèles, consentements, file durable, relais, rejeu et confidentialité', () =>
       exerciseNotifications({ database, issuer, call, login, origin, relay, jobsToken }),

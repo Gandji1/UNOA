@@ -59,7 +59,7 @@ Constatées sur le code, avec leur preuve :
 | | Constat | Preuve | Effet |
 |---|---|---|---|
 | T1 | **Interface monolingue.** 688 textes français écrits en dur dans les écrans. Seuls les messages de notification et le site public sont bilingues | relevé sur `apps/web/app` | Une université ouest-africaine ne peut pas accueillir un étudiant anglophone. Rédhibitoire pour une comparaison internationale |
-| T2 | **Aucune recherche globale.** On ne trouve un cours, une personne, un document ou une décision qu’en connaissant le chemin | aucune occurrence dans le code | Une plateforme de premier rang se parcourt par la recherche, pas par l’arborescence |
+| T2 | ~~**Aucune recherche globale.**~~ **Traitée par le lot A2** (6 décembre). On ne trouve un cours, une personne, un document ou une décision qu’en connaissant le chemin | aucune occurrence dans le code | Une plateforme de premier rang se parcourt par la recherche, pas par l’arborescence |
 | T3 | **Documents officiels en texte brut.** Diplômes, procès-verbaux, conventions et attestations sont rendus en texte simple | `credentials/store.ts` : `rendered` = titre + corps | Un diplôme doit être un document imprimable, scellé, avec QR et mise en page institutionnelle |
 | T4 | **Rien hors ligne.** Pas d’application installable, pas de reprise après coupure, pas de brouillon synchronisé hors éditeur de leçon | aucun manifeste ni agent de service | Contraire au TDR §16.9 ; inutilisable dans les zones à connexion intermittente |
 | T5 | **Tenue en charge non prouvée.** Sous rafale de 70 écrans simultanés, 2 réponses en erreur sur 71 | mesure du 3 décembre, registre des blocages INT-001 | Une ouverture publique est impossible tant que ce n’est pas corrigé et mesuré |
@@ -181,7 +181,7 @@ Ces points n’empêchent aucun développement : la plateforme est livrée prêt
 
 | Palier | Lots | État |
 |---|---|---|
-| A — mise à niveau du livré | A1 à A6 | à faire |
+| A — mise à niveau du livré | A1 à A6 | A1 livré (langues) ; **A2 livré** (recherche globale, [fiche](lots/A2_recherche.md)) ; A3 à A6 à faire |
 | B — compléter l’université | B1 à B6 | à faire |
 | C — industrialiser | C1 à C4 | à faire |
 | D — durcir et recevoir | D1 à D4 | à faire |

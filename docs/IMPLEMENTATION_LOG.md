@@ -401,3 +401,40 @@ Preuves : `npx tsc --noEmit` silencieux ; `pnpm build` « Compiled successfully 
 Reste du lot A1, non masqué : REQ-I18N-003 (traduction des intitulés de structures et de
 programmes), REQ-I18N-007 (adaptation pédagogique par territoire), REQ-I18N-009 (tests
 d'échéances aux changements d'heure légale). Aucun blocage externe.
+
+## 6 décembre 2026 — Lot A2, recherche globale
+
+Preuves exécutées sur PostgreSQL 18.7 en UTF8, même version majeure que la base
+institutionnelle Neon.
+
+| Contrôle | Commande | Résultat |
+|---|---|---|
+| Intégrité du référentiel | `pnpm trace` | PASS — 533 exigences |
+| Unitaires | `pnpm test` | 53 PASS |
+| Socle PostgreSQL | `pnpm test:integration` | 7 PASS — 43 migrations |
+| Recette HTTP | `pnpm test:http` | voir ci-dessous |
+| Compilation | `pnpm build` | succès, route `/recherche` |
+
+Recette dédiée `apps/web/test/fixtures/search.fixture.mjs` — neuf preuves :
+
+1. Pertinence et **isolement** : deux pays fictifs, la même phrase donne deux
+   réponses disjointes ; aucun résultat ne traverse la frontière.
+2. Accents : la saisie sans accent trouve la forme décomposée (e + U+0301) et la
+   forme composée ; la saisie accentuée trouve le texte sans accent.
+3. Permission **par nature** : un lecteur sans `iam.read` ne voit aucune
+   personne, mais garde l'accès à son catalogue.
+4. Compteurs par nature et filtre.
+5. Refus : 401 sans session, 400 phrase trop longue, 400 nature inventée ;
+   phrase vide tolérée sans erreur.
+6. **Concordance de `readable_scopes` et de `has_scope_permission`** sur tous
+   les comptes, toutes les portées et toutes les natures — l'assertion qui
+   interdit aux deux expressions de la règle d'habilitation de dériver.
+7. Audit : la recherche est tracée sous `search.query`, la phrase cherchée n'est
+   jamais écrite.
+8. Le lien profond d'un résultat ouvre un écran réel pour ce lecteur (200).
+9. Le plan d'exécution emploie bien l'index `program_search`.
+
+Correction incluse : la liste des migrations du test du socle était figée à
+`0041`, ce qui laissait la CI rouge sur `master`. Cause et remède en fiche de
+lot.
+

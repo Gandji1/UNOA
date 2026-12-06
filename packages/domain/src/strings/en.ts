@@ -3973,4 +3973,33 @@ export const en: Record<keyof typeof fr, string> = {
 
   // Export de rémunération
   'staff.pay_csv_head': 'Name;Office;Start;End;Hours;Hourly rate;Currency;Amount;State',
+
+  // Global search (lot A2)
+  'search.title': 'Search',
+  'search.placeholder': 'Programme, course, person, document, decision…',
+  'search.submit': 'Search',
+  'search.label': 'Search the campus',
+  'search.open': 'Open search',
+  'search.lead': 'One bar for everything you are allowed to consult.',
+  'search.prompt': 'Type a word to begin.',
+  'search.none': 'No result for “{phrase}”.',
+  'search.none_hint': 'Check the spelling or try a shorter word. Search only shows what your authorisations allow.',
+  'search.results.one': '{total} result for “{phrase}”',
+  'search.results.other': '{total} results for “{phrase}”',
+  'search.truncated': 'Only the {shown} closest results are shown. Narrow your search to see others.',
+  'search.all_kinds': 'All kinds',
+  'search.filter': 'Filter by kind',
+  'search.in_scope': 'in {scope}',
+  'search.kind.program': 'Programmes',
+  'search.kind.unit': 'Teaching units',
+  'search.kind.course': 'Courses',
+  'search.kind.lesson': 'Lessons',
+  'search.kind.session': 'Sessions',
+  'search.kind.structure': 'Structures',
+  'search.kind.person': 'People',
+  'search.kind.student': 'Students',
+  'search.kind.credential': 'Issued documents',
+  'search.kind.decision': 'Decisions',
+  'search.kind.company': 'Companies',
+  'search.kind.job': 'Openings',
 };

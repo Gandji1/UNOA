@@ -65,3 +65,25 @@
 - Lot 014. Scolarité : matricule configurable, cohortes et groupes, inscription depuis l'admission acceptée,
   validation par un tiers, inscription pédagogique, statuts, historique, tableau de bord étudiant, export.
   [Fiche](lots/LOT_014.md).
+
+## 6 décembre 2026
+
+- **Correction de la chaîne d'intégration.** `packages/db/test/postgres.test.mjs`
+  maintenait à la main la liste des fichiers de migration et s'était arrêté à
+  `0041` : les migrations `0042` et `0043` faisaient échouer cinq sous-tests, et
+  la CI de `master` était rouge depuis plusieurs commits. La liste est lue dans
+  le répertoire des migrations. Les bases de test sont créées explicitement en
+  UTF8, pour ne plus dépendre de l'encodage du serveur hôte.
+
+- **Lot A2. Recherche globale** — première incomplétude transversale du
+  [plan de finalisation](PLAN_FINALISATION.md) traitée (T2). Une barre unique
+  dans l'en-tête de chaque écran, sur douze natures : formations, unités
+  d'enseignement, cours, leçons, séances, structures, personnes, étudiants,
+  documents délivrés, décisions, entreprises, offres. Les résultats sont filtrés
+  par la permission de lecture propre à chaque module, en base. Aucune table
+  d'index : la recherche lit les tables des modules, donc aucun résultat ne peut
+  survivre à l'enregistrement qu'il désigne ni se montrer à qui n'y a plus
+  droit. Repli des accents par normalisation Unicode, dans les deux sens et les
+  deux formes. Voir [la fiche de lot](lots/A2_recherche.md) et
+  [l'ADR-0009](ADR/0009-recherche-globale.md).
+

@@ -72,3 +72,35 @@ une modification. Un rattachement exige en outre la lecture de la portée visée
 afin qu'aucun établissement ne revendique un territoire qu'il ne voit pas. La
 définition d'un type de portée et d'une règle de hiérarchie n'est possible qu'à la
 racine de la plateforme.
+
+## Recherche globale (lot A2)
+
+La recherche n'introduit **aucune** permission nouvelle. Chaque nature de
+résultat est gouvernée par la permission de lecture du module dont elle vient,
+déclarée dans la table `unoa.search_kind` :
+
+| Nature | Permission exigée |
+|---|---|
+| Formations, unités d'enseignement | `catalog.read` |
+| Cours, leçons, séances | `lms.read` |
+| Structures | `org.read` |
+| Personnes | `iam.read` |
+| Étudiants | `sis.read` |
+| Documents délivrés | `cred.read` |
+| Décisions | `gov.read` |
+| Entreprises | `ent.read` |
+| Offres | `tea.read` |
+
+La permission est vérifiée en base, sur la portée de chaque résultat, par la
+fonction `unoa.search_all`. Un lecteur qui perd une habilitation cesse
+immédiatement de voir les résultats correspondants : il n'existe aucune table
+d'index où la décision aurait pu être recopiée.
+
+Une personne est visible du lecteur qui détient `iam.read` sur une portée où
+cette personne possède une habilitation — la même règle que la console des
+accès. Un lecteur sans aucune habilitation obtient zéro résultat, et non une
+erreur qui révélerait l'existence d'un enregistrement.
+
+La recherche est tracée sous `search.query`, et un refus sous `search.access`.
+La phrase cherchée n'est jamais journalisée : elle peut porter le nom d'une
+personne.

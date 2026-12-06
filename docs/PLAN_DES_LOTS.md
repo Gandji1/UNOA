@@ -14,6 +14,12 @@ définition de Done complète ; tant qu'un élément manque, ses exigences reste
 | P6 | CAMP SUP ALUM QMS DPO ANA AI | — | vie universitaire, support, alumni, qualité, protection des données, statistiques, IA |
 | P7 | toutes | — | tests globaux, durcissement, déploiement |
 
+Depuis le 4 décembre, l'ordre des travaux est donné par le
+[plan de finalisation](PLAN_FINALISATION.md), qui remplace ce découpage par
+phases : palier A (mise à niveau du livré), B (compléter l'université),
+C (industrialiser), D (durcir et recevoir). Lots A1 (langues) et
+A2 (recherche globale) livrés.
+
 ## Mise en service d'une base vierge (sans contenu prédéfini)
 
 1. Migrations (`pnpm db:migrate`), droits du rôle web (`infra/postgres/grant-web.psql`), contrôle (`verify-web.psql`).
