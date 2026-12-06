@@ -309,8 +309,17 @@ export async function credentialView(settings: IamSettings, actor: string, id: s
   const store = database(settings);
   const { rows: [credential] } = await store.query<{ id: string; number: string; state: string; rendered: string; sha256: string; verification_code: string; issued_at: Date | null;
     type: string; category: string; scope_id: string; account_id: string; institution: string; content: Record<string, unknown>;
+    legal_name: string | null; contact: string | null; legal_notice: string | null;
     signatures: { signer: string | null; at: string }[] }>(`SELECT credential.id, credential.number, credential.state, credential.rendered, credential.sha256, credential.verification_code,
       credential.issued_at, kind.label AS type, kind.category, kind.scope_id, credential.holder_id AS account_id, scope.label AS institution, credential.content,
+      scope.legal_name, scope.contact,
+      -- Les mentions légales du document sont celles que l'établissement
+      -- émetteur a publiées sur son site, dans sa langue par défaut : elles ne
+      -- dépendent pas de l'hôte consulté, car un acte n'est pas une page web.
+      (SELECT published.legal_notice FROM unoa.site
+         JOIN unoa.site_text AS published ON published.site_id = site.id AND published.state = 'published'
+           AND published.language = site.default_language
+         WHERE site.scope_id = kind.scope_id LIMIT 1) AS legal_notice,
       coalesce((SELECT jsonb_agg(jsonb_build_object('signer', signer.display_name, 'at', signature.signed_at) ORDER BY signature.signed_at) FROM unoa.credential_signature AS signature
         JOIN unoa.account AS signer ON signer.id = signature.signer_id WHERE signature.credential_id = credential.id), '[]') AS signatures
     FROM unoa.credential JOIN unoa.credential_type AS kind ON kind.id = credential.type_id

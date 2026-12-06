@@ -117,7 +117,8 @@ export async function MeetingView({ data, back }: { data: Data; back: string }) 
       <Panel title={t('gov.minutes')} id="pv">
         {data.minutes ? <>
           <pre className="minutes">{data.minutes.body}</pre>
-          {data.minutes.signed_at ? <p><Badge tone="ok">{t('state.signed_m')}</Badge> {t('gov.signed_by', { signer: data.minutes.signer ?? '', at: moment(data.minutes.signed_at) })} <code>{data.minutes.sha256?.slice(0, 16)}…</code></p>
+          {data.minutes.signed_at ? <p><Badge tone="ok">{t('state.signed_m')}</Badge> {t('gov.signed_by', { signer: data.minutes.signer ?? '', at: moment(data.minutes.signed_at) })} <code>{data.minutes.sha256?.slice(0, 16)}…</code>{' '}
+            <a className="action" href={`/documents/acte?nature=pv&id=${meeting.id}`}>{t('doc.show_print')}</a></p>
             : <p><Badge tone="warn">{t('gov.unsigned')}</Badge></p>}
           {!data.minutes.signed_at && data.canSign && <ActionForm inline action={api + 'sign'} back={back} hidden={hidden} submit={t('gov.sign_minutes')} />}
         </> : <p>{meeting.state === 'closed' ? t('gov.minutes_todo') : t('gov.minutes_after_close')}</p>}

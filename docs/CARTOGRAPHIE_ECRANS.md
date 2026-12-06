@@ -690,3 +690,40 @@ Trois états distincts, jamais confondus :
 `enterKeyHint="search"` sur mobile, résultats sur une colonne en dessous de
 52 rem, aucun lien mort, et refus explicites (401 sans session, 400 pour une
 phrase trop longue ou une nature inconnue).
+
+## Écrans livrés — actes imprimables (lot A3)
+
+`/documents/voir?id=` : un document du registre (diplôme institutionnel,
+attestation, relevé) présenté comme une pièce. `/documents/acte?nature=&id=` :
+les actes des autres modules — `pv` pour un procès-verbal de séance signé,
+`convention` pour une convention de stage scellée, `recu` pour un reçu de
+paiement.
+
+Les deux écrans rendent la **même feuille** : en-tête portant l'identité légale
+déclarée par l'établissement (ou son seul nom d'usage, et la feuille le dit),
+sceau dessiné depuis les initiales, nature de l'acte, titre, numéro, date de
+délivrance, corps, signatures datées, QR et code de vérification, empreinte, et
+les mentions légales publiées par l'établissement émetteur.
+
+Un bouton d'impression réel ouvre la boîte d'impression du navigateur ; il
+disparaît de la page imprimée, comme le fil d'Ariane et les mentions d'état. La
+feuille d'impression passe en A4 avec marges, force l'encre noire sur papier
+blanc, déplie les liens et empêche les coupures à l'intérieur de l'en-tête, du
+titre, des signatures et de chaque mention.
+
+Les actes sont atteignables depuis l'écran où la pièce se trouve : le
+procès-verbal signé depuis la séance, la convention depuis l'espace du
+stagiaire, le reçu depuis les finances — côté administration comme côté payeur.
+
+Trois états distincts :
+
+- **acte lisible** — la feuille, prête à imprimer ;
+- **acte non délivré, non signé ou réservé** — un seul message, le même dans les
+  trois cas, pour ne pas apprendre à un tiers qu'une pièce existe ;
+- **document du registre non délivré** — la feuille porte sa mention d'état, car
+  une pièce en attente de signature ne doit jamais passer pour un acte.
+
+**Vérification :** titre de niveau 1 unique, sections de signatures et de
+mentions annoncées, QR décrit pour les lecteurs d'écran, une seule colonne en
+dessous de 34 rem, et contrôle WCAG 2.2 AA dans la recette navigateur au même
+titre que les autres écrans.

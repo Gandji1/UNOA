@@ -37,7 +37,7 @@ une table d'index alimentée par des déclencheurs ou un worker, ou une
 interrogation directe des tables des modules.
 
 **Retenu : interrogation directe**, documentée dans
-[ADR-0009](../ADR/0009-recherche-globale.md). Une table d'index aurait
+[ADR-0019](../ADR/0019-recherche-globale.md). Une table d'index aurait
 constitué une seconde source de vérité : un résultat pourrait survivre à
 l'enregistrement supprimé, contredire un titre corrigé, ou — le plus grave —
 rester visible après le retrait d'une habilitation, le temps d'une
@@ -156,7 +156,7 @@ dépendre de l'encodage du serveur hôte.
 ## Différences par rapport au TdR
 
 Le TdR écrit « index tenu en base ». La lecture retenue est une interrogation
-indexée des tables des modules, sans table d'index séparée : voir ADR-0009.
+indexée des tables des modules, sans table d'index séparée : voir ADR-0019.
 L'exigence fonctionnelle — retrouver sans connaître le chemin, filtré par
 habilitation — est tenue.
 

@@ -31,3 +31,5 @@
 | 2026-11-25 | Cascade stricte : chaque niveau crée le niveau inférieur et en nomme le responsable, les niveaux supérieurs suivent | Décision du propriétaire (ADR-0016) | Appliqué |
 | 2026-11-27 | Plusieurs comptes ouverts dans le même navigateur, bascule sans déconnexion, droits de la seule session active | ADR-0017 | Appliqué |
 | 2026-12-05 | Cinq voix d’adressage (écran, notification, document scellé, document personnel, diagnostic machine) ; `problem+json` en langue de base, charges utiles API en clés de catalogue + `values` | ADR-0018, preuve qu’aucun diagnostic n’atteint un écran (redirection `?error=<statut>`) | Appliqué |
+| 2026-12-06 | Recherche globale par requête indexée des tables des modules, sans table d’index : aucun résultat ne survit à l’enregistrement qu’il désigne ni ne se montre à qui n’y a plus droit | ADR-0019, assertion de concordance `readable_scopes` / `has_scope_permission` | Appliqué |
+| 2026-12-06 | Une feuille unique pour tous les actes imprimables, et un registre des natures d’actes ; le reçu en texte brut du module Finances est supprimé au profit de ce registre ; un acte illisible répond 404 et non 403 | ADR-0020 | Appliqué |

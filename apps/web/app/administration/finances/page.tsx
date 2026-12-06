@@ -171,7 +171,7 @@ export default async function FinancesAdmin({ searchParams }: { searchParams: Pr
           <Table label={t('fin.payments')} head={[t('common.date'), t('fin.payer'), t('fin.invoice_label'), t('common.amount'), t('common.state'), t('fin.receipt'), '']}>
             {(data.payments as Row[]).map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{item.payer}</td><td>{item.number}</td><td>{money(item.amount_minor, item.currency)}</td>
               <td>{t(paymentStates[item.state])}{item.failure ? ` (${item.failure})` : ''}{item.reconciled && <> <Badge tone="ok">{t('fin.reconciled_lc')}</Badge></>}<br /><span className="muted">{item.provider} · {item.provider_ref}</span></td>
-              <td>{item.receipt_id ? <a href={`${api}receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td>
+              <td>{item.receipt_id ? <a href={`/documents/acte?nature=recu&id=${item.receipt_id}`}>{item.receipt}</a> : '—'}</td>
               <td>{can.invoice && item.state === 'confirmed' && Number(item.refund_engaged) < Number(item.amount_minor) && (
                 <Editor summary={t('fin.refund')}>
                   <ActionForm action={api + 'refunds'} back={back} hidden={{ paymentId: item.id }} submit={t('fin.request')}>

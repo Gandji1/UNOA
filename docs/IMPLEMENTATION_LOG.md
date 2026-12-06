@@ -438,3 +438,49 @@ Correction incluse : la liste des migrations du test du socle était figée à
 `0041`, ce qui laissait la CI rouge sur `master`. Cause et remède en fiche de
 lot.
 
+
+## Lot A3 — Documents officiels imprimables (6 décembre 2026)
+
+Écart T3 du plan de finalisation : les pièces officielles étaient rendues en
+texte brut. Les preuves existaient déjà — empreinte SHA-256, QR, code de
+vérification, signatures datées ; ce qui manquait était la pièce elle-même.
+
+Fiche : `docs/lots/A3_documents_officiels.md`. Décision :
+`docs/ADR/0020-actes-imprimables.md`. **Aucune migration** : le modèle portait
+déjà tout.
+
+Livré : une feuille d'acte commune (`apps/web/app/documents/sheet.tsx`), un
+registre des natures d'actes (`apps/web/lib/documents/acts.ts`), une route
+imprimable `/documents/acte`, la mise en page A4 et la feuille d'impression,
+l'identité légale de l'émetteur et ses mentions légales publiées, et un bouton
+d'impression réel. Les liens sont branchés depuis les écrans où la pièce se
+trouve : procès-verbal signé, convention de stage, reçu côté administration et
+côté payeur.
+
+Ce qui n'a pas été recodé, vérifié avant d'écrire : `credentialView` fournissait
+déjà QR, URL, code, empreinte, signatures et état. Et surtout, un reçu existait
+déjà — en texte brut, avec ses intitulés français écrits dans le code et sa
+propre règle d'accès. Il n'a pas été doublé : `receiptDocument` a été **supprimé**
+et la route `/api/v1/fin/receipts/:id` compose son fichier depuis le même acte
+que la feuille. Un reçu téléchargé ne peut donc plus dire autre chose que le
+reçu affiché.
+
+L'empreinte n'a pas bougé : le SHA-256 reste calculé sur le texte canonique
+scellé à l'encaissement. Hacher une présentation invaliderait tous les reçus
+déjà délivrés au premier changement de libellé.
+
+Changement de comportement assumé : un reçu qui existe mais n'est pas pour vous
+répondait 403 ; il répond 404. Un code distinct apprenait à un tiers qu'une
+pièce existait pour quelqu'un d'autre. Même règle que la recherche du lot A2, et
+la recette fixe le code pour qu'une régression se voie.
+
+Trois textes français écrits dans le code ont été retirés au passage (empreinte
+et signatures de la convention, intitulés du reçu), et cinq clés `dview.*`
+devenues des doublons de `doc.*` ont été supprimées des deux catalogues.
+
+Correction d'accessibilité incluse : le plancher de taille de cible posé avec le
+lot A2 autorisait les outils du bandeau à revenir à la ligne, ce qui les faisait
+sortir du fond marine — texte blanc sur fond clair, écart de contraste sur six
+écrans. Les outils gardent leur taille et le bandeau défile. Mesuré à 390, 360
+et 320 px : aucune cible sous 24 px, aucun outil hors du bandeau, aucun débord
+de page, aucun écart de contraste.

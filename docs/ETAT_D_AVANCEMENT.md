@@ -85,5 +85,18 @@
   survivre à l'enregistrement qu'il désigne ni se montrer à qui n'y a plus
   droit. Repli des accents par normalisation Unicode, dans les deux sens et les
   deux formes. Voir [la fiche de lot](lots/A2_recherche.md) et
-  [l'ADR-0009](ADR/0009-recherche-globale.md).
+  [l'ADR-0019](ADR/0019-recherche-globale.md).
+
+- **Lot A3. Documents officiels imprimables** — deuxième incomplétude
+  transversale traitée (T3). Diplôme, attestation, procès-verbal de séance,
+  convention de stage et reçu de paiement sortent d'une feuille commune :
+  en-tête portant l'identité légale déclarée, sceau dessiné depuis les
+  initiales, numéro, date, corps, signatures datées, QR et code de vérification,
+  empreinte, mentions légales publiées par l'établissement, impression A4. Un
+  registre décrit les natures d'actes : chacune déclare la permission qui l'ouvre
+  et la requête qui la lit, et la personne dont l'acte est la pièce le lit sans
+  habilitation. Le reçu en texte brut du module Finances a été supprimé au profit
+  de ce registre : le fichier téléchargé et la feuille imprimable sont désormais
+  le même acte. Voir [la fiche de lot](lots/A3_documents_officiels.md) et
+  [l'ADR-0020](ADR/0020-actes-imprimables.md).
 

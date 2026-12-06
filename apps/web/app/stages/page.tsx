@@ -122,7 +122,8 @@ async function Detail({ data, notice }: { data: Data; notice: React.ReactNode })
         {item.agreement ? (
           <>
             <pre className="agreement">{item.agreement}</pre>
-            <p className="muted">Empreinte : {item.agreement_sha256?.slice(0, 16)}… · Signatures : {(['student', 'company', 'institution'] as const).map(key => `${t(partyLabels[key])} ${signed.has(key) ? '✓' : '—'}`).join(' · ')}</p>
+            <p className="muted">{t('doc.fingerprint')} {item.agreement_sha256?.slice(0, 16)}… · {t('doc.signed_by')} : {(['student', 'company', 'institution'] as const).map(key => `${t(partyLabels[key])} ${signed.has(key) ? '✓' : '—'}`).join(' · ')}</p>
+            <p><a className="action" href={`/documents/acte?nature=convention&id=${item.id}`}>{t('doc.show_print')}</a></p>
             {item.state === 'signing' && mySide && !signed.has(mySide) && (
               <ActionForm inline action={api + 'sign'} back={back} hidden={{ internshipId: item.id, sha256: item.agreement_sha256 ?? '' }} submit={t('myplc.sign_for') + t(partyLabels[mySide]).toLowerCase()} />
             )}

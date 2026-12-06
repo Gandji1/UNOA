@@ -85,7 +85,12 @@ export async function exerciseCredentials({ database, issuer, login, call, origi
   assert.ok((await database.query("SELECT 1 FROM unoa.notification WHERE account_id = $1 AND kind = 'cred.issued'", [students.s1.account_id])).rows[0]);
   const page = await (await get(`/documents/voir?id=${prepared.credentialId}`, 's1')).text();
   assert.match(page, /<svg/, 'QR code');
-  assert.match(page, /Version 2 : Notes s1 est inscrit/);
+  // Depuis le lot A3 le document est une feuille : une ligne « Intitulé : valeur »
+  // du gabarit devient une mention présentée en regard de son intitulé.
+  assert.match(page, /doc-sheet/, 'feuille d’acte');
+  assert.match(page, /<dt>Version 2<\/dt>/);
+  assert.match(page, /<dd>Notes s1 est inscrit/);
+  assert.match(page, /Empreinte du document/, 'empreinte imprimée');
   const issued = await credential('ATT', 's1');
   assert.match(issued.verification_code, /^[A-Z2-7]{26}$/);
 

@@ -575,20 +575,6 @@ export async function paymentForCheckout(settings: IamSettings, actor: string, r
   return payment;
 }
 
-export async function receiptDocument(settings: IamSettings, actor: string, id: string) {
-  const store = database(settings);
-  const { rows: [receipt] } = await store.query<{ number: string; sha256: string; institution_id: string; account_id: string; payment_id: string; amount_minor: string; currency: string;
-    provider_ref: string; confirmed_at: Date; institution: string; payer: string | null; invoice: string }>(`
-    SELECT receipt.number, receipt.sha256, receipt.institution_id, payment.account_id, payment.id AS payment_id, payment.amount_minor, payment.currency, payment.provider_ref,
-      payment.confirmed_at, scope.label AS institution, account.display_name AS payer, invoice.number AS invoice FROM unoa.receipt JOIN unoa.payment ON payment.id = receipt.payment_id
-    JOIN unoa.scope ON scope.id = receipt.institution_id JOIN unoa.account ON account.id = payment.account_id JOIN unoa.invoice ON invoice.id = payment.invoice_id WHERE receipt.id = $1`, [uuid(id)]);
-  ensure(receipt, 404, 'Reçu introuvable');
-  ensure(receipt.account_id === actor || (await rights(store, actor, receipt.institution_id))?.read, 403, 'Reçu réservé');
-  return ['REÇU DE PAIEMENT', receipt.institution, '', `Numéro : ${receipt.number}`, `Payeur : ${receipt.payer ?? ''}`, `Facture : ${receipt.invoice}`,
-    `Montant : ${formatMinor(Number(receipt.amount_minor), receipt.currency)}`, `Référence prestataire : ${receipt.provider_ref}`,
-    `Paiement confirmé par le prestataire le : ${receipt.confirmed_at.toISOString()}`, '', `Empreinte de vérification : ${receipt.sha256}`].join('\n');
-}
-
 export async function finContexts(settings: IamSettings, actor: string) {
   const { rows } = await database(settings).query<{ id: string; label: string }>(`
     SELECT scope.id, scope.label FROM unoa.scope JOIN unoa.scope_type AS kind ON kind.code = scope.type_code

@@ -62,12 +62,14 @@ p { max-width: 72ch; margin: 0 0 .6rem; }
 .dark .nav-item.active { color: #93c5fd; }
 .workspace { margin-left: var(--sidebar); min-height: 100vh; display: flex; flex-direction: column; min-width: 0; }
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 3px 12px #16315c0c; }
-.head-line { height: 3.5rem; padding: 0 clamp(1rem, 2.5vw, 1.5rem); display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: var(--navy); color: white; }
+.head-line { min-height: 3.5rem; padding: 0 clamp(1rem, 2.5vw, 1.5rem); display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: var(--navy); color: white; }
 .head-left { display: flex; align-items: center; gap: .7rem; min-width: 0; }
 .head-badge { font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .head-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .head-title:not(:empty)::before { content: '/'; margin-right: .7rem; color: #9fb7e2; }
-.head-tools { display: flex; gap: .45rem; flex-wrap: wrap; justify-content: flex-end; }
+/* Les outils gardent leur taille et le bandeau défile : enveloppés, ils
+   sortaient du fond marine et leur texte blanc tombait sur fond clair. */
+.head-tools { display: flex; gap: .45rem; justify-content: flex-end; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: .3rem 0; }
 /* Plancher de taille de cible (WCAG 2.5.8) : un outil de plus dans le bandeau
    ne doit jamais comprimer les autres sous 24 px. */
 .tool, .icon-button {
@@ -284,6 +286,75 @@ main { width: 100%; max-width: 88rem; margin: 0 auto; padding: clamp(1.1rem, 2.6
 .qr { width: 11rem; max-width: 100%; background: #fff; padding: .4rem; border-radius: .4rem; }
 .qr svg { display: block; width: 100%; height: auto; }
 @media print { .sidebar, .topbar, .site-footer, .skip { display: none !important; } .credential { box-shadow: none; border: 0; } }
+
+/* Documents officiels (lot A3) : une seule feuille pour le diplôme,
+   l'attestation, le relevé, le procès-verbal, la convention et le reçu. */
+.doc-sheet {
+  max-width: 48rem; margin: 0 auto; padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; color: var(--ink);
+}
+.doc-head { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: center;
+  border-bottom: 2px solid var(--navy); padding-bottom: .9rem; }
+.doc-seal {
+  grid-row: 1 / span 2; display: grid; place-items: center; width: 3.6rem; height: 3.6rem;
+  border: 2px solid var(--navy); border-radius: 50%; color: var(--navy);
+  font-weight: 700; font-size: 1.05rem; letter-spacing: .04em;
+}
+.doc-issuer { display: grid; gap: .1rem; min-width: 0; }
+.doc-issuer strong { font-size: 1.05rem; color: var(--navy); }
+.doc-usual, .doc-contact { font-size: .85rem; color: var(--muted); }
+.doc-kind { grid-column: 2; margin: 0; text-transform: uppercase; letter-spacing: .12em;
+  font-size: .72rem; font-weight: 700; color: var(--muted); }
+.doc-actions { display: flex; justify-content: flex-end; margin: 0 0 .6rem; }
+.doc-title { text-align: center; margin: 1.8rem 0 1.4rem; }
+.doc-title h1 { font-size: clamp(1.5rem, 3.5vw, 2.1rem); margin: 0 0 .5rem; }
+.doc-number, .doc-date { margin: .15rem 0; font-size: .92rem; color: var(--muted); }
+.doc-number span { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--ink); }
+.doc-body { line-height: 1.75; }
+.doc-body p { margin: 0 0 .8rem; max-width: none; }
+.doc-fields { display: grid; gap: .35rem; margin: 0 0 1rem; }
+.doc-fields > div { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: .25rem 1rem;
+  padding-bottom: .3rem; border-bottom: 1px dotted var(--line); }
+.doc-fields dt { font-weight: 650; color: var(--muted); }
+.doc-fields dd { margin: 0; }
+.doc-signatures { margin-top: 1.8rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+.doc-signatures h2, .doc-legal h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted); margin: 0 0 .5rem; font-family: inherit; font-weight: 700; }
+.doc-signatures ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.doc-signatures li { display: grid; }
+.doc-signatures li span { font-size: .88rem; color: var(--muted); }
+.doc-foot { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap;
+  margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.doc-qr { flex: 0 0 auto; width: 6.5rem; }
+.doc-qr svg { width: 100%; height: auto; display: block; }
+.doc-proof { flex: 1 1 16rem; min-width: 0; font-size: .85rem; }
+.doc-proof p { margin: .15rem 0; }
+.doc-proof code { word-break: break-all; }
+.doc-fingerprint { color: var(--muted); }
+.doc-legal { margin-top: 1.2rem; font-size: .82rem; color: var(--muted); }
+.doc-legal p { white-space: pre-wrap; }
+@media (max-width: 34rem) {
+  .doc-fields > div { grid-template-columns: 1fr; }
+  .doc-head { grid-template-columns: 1fr; }
+  .doc-seal { grid-row: auto; }
+  .doc-kind { grid-column: 1; }
+}
+
+/* À l'impression, la feuille est le document : le reste de l'écran disparaît,
+   la page est en A4 et aucun bloc n'est coupé en deux. La numérotation des
+   pages est celle du navigateur : CSS ne sait pas la produire dans Chromium,
+   et un numéro faux vaudrait moins que pas de numéro. */
+@page { size: A4; margin: 16mm 14mm; }
+@media print {
+  :root { --surface: #fff; --paper: #fff; --ink: #000; --muted: #333; --line: #999; --navy: #000; }
+  body { background: #fff; }
+  .doc-sheet { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+  .doc-sheet a { color: inherit; text-decoration: none; }
+  .doc-head, .doc-title, .doc-foot { break-inside: avoid; }
+  .doc-signatures, .doc-legal, .doc-fields > div { break-inside: avoid; }
+  .doc-title { break-after: avoid; }
+  .doc-actions, .doc-print, .crumbs, .studio-notice { display: none !important; }
+}
 .markup-figure { margin: 1.2rem 0; text-align: center; }
 .markup-figure img { display: block; margin: 0 auto; width: 100%; max-width: 680px; height: auto; border-radius: .6rem; border: 1px solid var(--line); background: #fff; }
 .markup-figure figcaption { font-size: .9rem; color: var(--muted, #555); margin-top: .4rem; }

@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { Problem } from '@/lib/shared/validation';
 import { studioGet, studioPost } from '@/lib/server/route';
-import { finAction, finContexts, financeExport, finOverview, myFinances, receiptDocument, sandboxOutcome } from '@/lib/finance/store';
+import { finAction, finContexts, financeExport, finOverview, myFinances, sandboxOutcome } from '@/lib/finance/store';
+import { act, actToText } from '@/lib/documents/acts';
+import { speak } from '@/lib/i18n/locale';
 
 type RouteContext = { params: Promise<{ operation: string[] }> };
 const options = { path: '/api/v1/fin', studio: '/administration/finances', denial: 'fin.access', label: 'fin', returns: ['/finances', '/paiement'] };
@@ -22,7 +24,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       return {};
     }
     if (resource === 'receipts' && operation.length === 2) {
-      file = { body: await receiptDocument(settings, actor, id), type: 'text/plain; charset=utf-8', name: 'recu.txt' };
+      // Le reçu téléchargé est le même acte que le reçu imprimable
+      // (`/documents/acte?nature=recu`) : une seule lecture, un seul contrôle.
+      const { t, resolved } = await speak();
+      const piece = await act(settings, actor, 'recu', id, resolved.language);
+      file = { body: actToText(piece, t), type: 'text/plain; charset=utf-8', name: `${piece.number}.txt` };
       return {};
     }
     return null;

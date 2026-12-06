@@ -104,3 +104,18 @@ erreur qui révélerait l'existence d'un enregistrement.
 La recherche est tracée sous `search.query`, et un refus sous `search.access`.
 La phrase cherchée n'est jamais journalisée : elle peut porter le nom d'une
 personne.
+
+## Actes imprimables (lot A3)
+
+| Acte | Route | Permission | Lecture sans habilitation |
+|---|---|---|---|
+| Document du registre | `/documents/voir?id=` | `cred.read` sur la portée émettrice | son titulaire |
+| Procès-verbal de séance | `/documents/acte?nature=pv` | `gov.read` sur la portée de la séance | — |
+| Convention de stage | `/documents/acte?nature=convention` | `stg.read` sur la portée du stage | le stagiaire |
+| Reçu de paiement | `/documents/acte?nature=recu` | `fin.read` sur l'établissement | le payeur |
+
+L'habilitation est vérifiée sur la portée que l'acte déclare, lue en base, jamais
+sur une portée fournie par l'appelant. Un acte illisible et un acte inexistant
+répondent tous deux 404 : un code distinct apprendrait à un tiers qu'une pièce
+existe pour quelqu'un d'autre. Un procès-verbal non signé et une convention non
+scellée ne sont pas des actes et ne se servent pas.

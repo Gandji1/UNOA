@@ -1,4 +1,4 @@
-# ADR-0009 — Recherche globale sans table d'index
+# ADR-0019 — Recherche globale sans table d'index
 
 Date : 6 décembre 2026. État : adoptée. Lot : A2.
 

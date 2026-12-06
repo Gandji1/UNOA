@@ -116,9 +116,18 @@ export async function exerciseFinance({ database, issuer, login, call, origin, p
   let mine = await okay(await get('/api/v1/fin/me', 'payer'));
   const paid = mine.payments.find(item => item.state === 'confirmed');
   assert.match(paid.receipt, /^REC-\d{4}-\d{6}$/);
+  // Le reçu téléchargé et le reçu imprimable sont le même acte (lot A3) : ses
+  // intitulés viennent du catalogue de langues, et un tiers reçoit 404 plutôt
+  // que 403, pour ne pas lui apprendre que le reçu existe.
   const receipt = await (await get(`/api/v1/fin/receipts/${paid.receipt_id}`, 'payer')).text();
-  assert.match(receipt, /REÇU DE PAIEMENT[\s\S]*Empreinte de vérification : [0-9a-f]{64}/);
-  await status(get(`/api/v1/fin/receipts/${paid.receipt_id}`, 'payer2'), 403, 'reçu réservé');
+  assert.match(receipt, /Reçu de paiement[\s\S]*Montant encaissé : [\s\S]*Empreinte du document : [0-9a-f]{64}/);
+  assert.match(receipt, new RegExp(`Numéro : ${paid.receipt}`));
+  await status(get(`/api/v1/fin/receipts/${paid.receipt_id}`, 'payer2'), 404, 'reçu réservé');
+  const sheet = await (await get(`/documents/acte?nature=recu&id=${paid.receipt_id}`, 'payer')).text();
+  assert.match(sheet, /doc-sheet/, 'le payeur imprime son reçu sans habilitation');
+  assert.match(sheet, new RegExp(paid.receipt), 'le numéro figure sur la feuille');
+  const refused = await get(`/documents/acte?nature=recu&id=${paid.receipt_id}`, 'payer2');
+  assert.doesNotMatch(await refused.text(), new RegExp(paid.receipt), 'un tiers ne voit pas le reçu');
 
   // 5. Mobile-money failure through the sandbox checkout, then an overpayment refunded.
   const failing = await okay(await checkout({ amount: '10000', idempotencyKey: randomUUID().replace(/-/g, '') }));

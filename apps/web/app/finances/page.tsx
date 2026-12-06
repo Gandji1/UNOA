@@ -58,7 +58,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
         {data.payments.length === 0 ? <p>{t('empty.no_payment')}</p> : (
           <Table label={t('fin.payments')} head={[t('common.date'), t('common.amount'), t('common.state'), t('fin.receipt')]}>
             {data.payments.map(item => <tr key={item.id}><td>{moment(item.created_at)}</td><td>{money(item.amount_minor, item.currency)}</td>
-              <td>{t(paymentStates[item.state])}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/api/v1/fin/receipts/${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
+              <td>{t(paymentStates[item.state])}{item.failure ? ` (${item.failure})` : ''}</td><td>{item.receipt_id ? <a href={`/documents/acte?nature=recu&id=${item.receipt_id}`}>{item.receipt}</a> : '—'}</td></tr>)}
           </Table>
         )}
       </Panel>
