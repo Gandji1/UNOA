@@ -102,7 +102,7 @@ GRANT SELECT ON unoa.site, unoa.site_host, unoa.site_text TO :"web_role";
 GRANT INSERT (scope_id, default_language, created_by), UPDATE (default_language, online, changed_by, changed_at)
 ON unoa.site TO :"web_role";
 GRANT INSERT (host, site_id, created_by), DELETE ON unoa.site_host TO :"web_role";
-GRANT INSERT (site_id, language, name, short_name, tagline, hero_title, hero_text, hero_image_url, about, contact,
+GRANT INSERT (site_id, language, name, short_name, tagline, hero_title, hero_text, hero_image_url, logo_url, about, contact,
               legal_notice, privacy_notice, footer, author_id),
       UPDATE (state, published_by, published_at) ON unoa.site_text TO :"web_role";
 GRANT EXECUTE ON FUNCTION unoa.public_rounds(uuid, uuid) TO :"web_role";

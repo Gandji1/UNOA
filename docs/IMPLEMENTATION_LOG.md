@@ -492,3 +492,34 @@ ni par un outil de contrôle, ni par les listes natives de certaines
 plateformes. Couleurs explicites. Mon harnais de reproduction l'avait signalé à
 360 px et je l'avais écarté comme un artefact : il avait raison, et c'est la
 recette sur l'application réelle qui a tranché.
+
+## Marque, partage social et indexation (6 décembre 2026)
+
+Un lien partagé n'affichait aucune image et le navigateur aucune icône. Les
+deux viennent désormais du logo publié par l'établissement — colonne `logo_url`
+versionnée avec le texte du site (migration 0044), champ dans le formulaire CMS,
+métadonnées `icons`, `openGraph` et `twitter` dans `layout.tsx`. La marque de la
+plateforme ne sert que de repli : sans cela, un établissement porterait la
+marque d'un autre sur ses propres liens.
+
+L'adresse de l'image est absolue, construite depuis l'hôte demandé : les réseaux
+sociaux refusent une adresse relative, et la plateforme sert plusieurs hôtes.
+
+La convention de fichiers de Next (`app/icon.png`) a été écartée à dessein :
+elle aurait ajouté une icône fixe **en plus** de celle du site, donc deux
+logiques en parallèle. Une seule source, `generateMetadata`.
+
+Indexation : le `noindex` global est levé pour un site publié, et seulement pour
+lui ; un hôte sans site configuré reste hors index. `app/robots.ts` écarte par
+préfixe les espaces authentifiés et l'API — l'autorisation serveur les ferme
+déjà, mais leurs adresses n'ont rien à faire dans un moteur de recherche, et le
+préfixe couvre les écrans ajoutés plus tard.
+
+Défaut attrapé par la recette, et par elle seule : les droits du rôle web sur
+`site_text` sont déclarés **colonne par colonne**. Une colonne neuve n'en hérite
+pas, donc le rôle pouvait lire `logo_url` sans pouvoir l'écrire, et **toute
+publication de texte de site** tombait en 503 — pas seulement le logo. Correction
+dans `grant-web.psql`, contrôle explicite ajouté dans `verify-web.psql` (colonne
+insérable mais non modifiable : un logo se change en publiant une version, jamais
+en réécrivant une version publiée), et avertissement en tête de la migration pour
+que la prochaine colonne ne retombe pas dedans.

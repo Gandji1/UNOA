@@ -19,6 +19,10 @@ SELECT current_database() AS base,
        has_function_privilege(:'web_role', 'unoa.public_site(text,text)', 'EXECUTE') AS public_site,
        NOT has_table_privilege(:'web_role', 'unoa.site_text', 'DELETE, TRUNCATE') AS site_texts_preserved,
        NOT has_column_privilege(:'web_role', 'unoa.site_text', 'name', 'UPDATE') AS site_texts_versioned,
+       -- Le logo suit la même règle que le reste du texte : il se change en
+       -- publiant une version, jamais en réécrivant une version publiée.
+       NOT has_column_privilege(:'web_role', 'unoa.site_text', 'logo_url', 'UPDATE') AS site_logo_versioned,
+       has_column_privilege(:'web_role', 'unoa.site_text', 'logo_url', 'INSERT') AS site_logo_writable,
        has_table_privilege(:'web_role', 'unoa.teaching_unit', 'INSERT') AS curriculum_edit,
        NOT has_table_privilege(:'web_role', 'unoa.program_version', 'DELETE, TRUNCATE') AS versions_preserved,
        NOT has_table_privilege(:'web_role', 'unoa.program_authorization', 'DELETE, TRUNCATE') AS authorizations_preserved,

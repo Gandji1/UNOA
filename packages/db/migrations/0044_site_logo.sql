@@ -68,6 +68,11 @@ AS $$
     WHERE host.host = lower(requested_host);
 $$;
 
+-- Attention : les droits du rôle web sur `site_text` sont déclarés colonne par
+-- colonne, donc une colonne neuve n'en hérite pas. `grant-web.psql` doit être
+-- rejoué après cette migration, sinon toute publication de texte de site est
+-- refusée — et `verify-web.psql` le contrôle désormais explicitement.
+--
 -- Le remplacement d'une fonction rend l'exécution publique par défaut : la
 -- restriction posée en 0009 est reconduite, et le rôle web la retrouve par
 -- `infra/postgres/grant-web.psql`.
