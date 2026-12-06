@@ -67,9 +67,13 @@ p { max-width: 72ch; margin: 0 0 .6rem; }
 .head-badge { font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .head-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .head-title:not(:empty)::before { content: '/'; margin-right: .7rem; color: #9fb7e2; }
-.head-tools { display: flex; gap: .45rem; }
+.head-tools { display: flex; gap: .45rem; flex-wrap: wrap; justify-content: flex-end; }
+/* Plancher de taille de cible (WCAG 2.5.8) : un outil de plus dans le bandeau
+   ne doit jamais comprimer les autres sous 24 px. */
 .tool, .icon-button {
-  display: inline-flex; align-items: center; gap: .35rem; border: 1px solid #ffffff40; background: #ffffff1a; color: white;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  flex: 0 0 auto; min-width: 2.25rem; min-height: 2.25rem;
+  border: 1px solid #ffffff40; background: #ffffff1a; color: white;
   border-radius: .7rem; padding: .35rem .6rem; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
 }
 .tool.on { background: var(--orange); color: var(--orange-ink); border-color: var(--orange); }
