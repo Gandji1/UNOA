@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { headers } from 'next/headers';
 import { currentSite } from '@/lib/site/store';
 import { navigation } from '@/lib/iam/navigation';
 import { speak } from '@/lib/i18n/locale';
@@ -8,12 +9,34 @@ import './styles.css';
 
 // Brand, titles and footer come from the public site of the requested host.
 // Without a configured site, the chrome stays neutral.
+//
+// L'icône du navigateur et l'image affichée à la place d'un lien partagé sont
+// le logo que l'établissement a publié ; la marque de la plateforme ne sert que
+// de repli, pour qu'un hôte non configuré ne soit pas sans visage et qu'un
+// établissement ne porte jamais la marque d'un autre.
+const platformMark = { icon: '/marque/icone-512.png', apple: '/marque/icone-180.png', share: '/marque/partage.jpg' };
+
 export async function generateMetadata(): Promise<Metadata> {
-  const [site, { t }] = await Promise.all([currentSite(), speak()]);
+  const [site, { t }, list] = await Promise.all([currentSite(), speak(), headers()]);
+  const host = list.get('host');
+  // Les réseaux sociaux exigent une adresse absolue : elle est construite depuis
+  // l'hôte demandé, car la plateforme sert plusieurs établissements.
+  const base = host ? new URL((list.get('x-forwarded-proto') ?? 'https') + '://' + host) : undefined;
+  const mark = site?.logo_url ?? platformMark.icon;
+  const share = site?.logo_url ?? platformMark.share;
   return {
+    metadataBase: base,
     title: site ? { template: '%s · ' + site.short_name, default: site.name } : { template: '%s', default: t('shell.unconfigured') },
     description: site?.tagline ?? undefined,
-    robots: { index: false, follow: false },
+    icons: { icon: mark, shortcut: mark, apple: site?.logo_url ?? platformMark.apple },
+    openGraph: site
+      ? { type: 'website', siteName: site.name, title: site.name, description: site.tagline ?? undefined,
+          locale: site.language, images: [{ url: share, alt: site.name }] }
+      : undefined,
+    twitter: site ? { card: 'summary_large_image', title: site.name, description: site.tagline ?? undefined, images: [share] } : undefined,
+    // Seul un site publié est indexable ; un hôte sans site configuré ne l'est
+    // pas, et les espaces authentifiés sont écartés par `robots.ts`.
+    robots: site ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
 

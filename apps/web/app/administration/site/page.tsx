@@ -119,6 +119,8 @@ export default async function SiteStudio({ searchParams }: { searchParams: Promi
                   <label>{t('site.tagline')}<input name="tagline" maxLength={200} defaultValue={latest?.tagline ?? ''} /></label>
                   <label>{t('site.home_title')}<input name="heroTitle" maxLength={160} defaultValue={latest?.hero_title ?? ''} /></label>
                   <label>{t('site.illustration')}<input type="url" name="heroImageUrl" maxLength={2000} defaultValue={latest?.hero_image_url ?? ''} /></label>
+                  <label>{t('site.logo')}<input type="url" name="logoUrl" maxLength={2000} defaultValue={latest?.logo_url ?? ''} />
+                    <span className="studio-help">{t('site.logo_help')}</span></label>
                   <label className="studio-wide">{t('site.home_text')}<textarea name="heroText" maxLength={1000} defaultValue={latest?.hero_text ?? ''} /></label>
                   <label className="studio-wide">{t('site.about')}<textarea name="about" maxLength={20000} rows={6} defaultValue={latest?.about ?? ''} /></label>
                   <label className="studio-wide">{t('common.contacts')}<textarea name="contact" maxLength={2000} defaultValue={latest?.contact ?? ''} /></label>

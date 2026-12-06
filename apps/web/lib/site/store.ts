@@ -13,8 +13,8 @@ import { audit, transaction, type Queryable } from '@/lib/server/db';
 export interface PublicSite {
   site_id: string; scope_id: string; language: string; default_language: string; languages: string[];
   name: string; short_name: string; tagline: string | null; hero_title: string | null; hero_text: string | null;
-  hero_image_url: string | null; about: string | null; contact: string | null; legal_notice: string | null;
-  privacy_notice: string | null; footer: string | null;
+  hero_image_url: string | null; logo_url: string | null; about: string | null; contact: string | null;
+  legal_notice: string | null; privacy_notice: string | null; footer: string | null;
 }
 
 const hostFormat = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$/;
@@ -91,7 +91,7 @@ export async function siteDetails(settings: IamSettings, actor: string, scopeId:
     store.query<{ host: string; created_at: Date }>('SELECT host, created_at FROM unoa.site_host WHERE site_id = $1 ORDER BY host', [site[0].id]),
     store.query<{
       id: string; language: string; state: string; name: string; short_name: string; tagline: string | null; hero_title: string | null;
-      hero_text: string | null; hero_image_url: string | null; about: string | null; contact: string | null; legal_notice: string | null;
+      hero_text: string | null; hero_image_url: string | null; logo_url: string | null; about: string | null; contact: string | null; legal_notice: string | null;
       privacy_notice: string | null; footer: string | null; author_id: string; created_at: Date; published_at: Date | null;
     }>('SELECT * FROM unoa.site_text WHERE site_id = $1 ORDER BY language, created_at DESC LIMIT 200', [site[0].id]),
   ]);
@@ -136,11 +136,12 @@ export async function siteAction(settings: IamSettings, actor: string, id: strin
       };
       const { rows } = await store.query<{ id: string }>(`
         INSERT INTO unoa.site_text(site_id, language, name, short_name, tagline, hero_title, hero_text, hero_image_url,
-          about, contact, legal_notice, privacy_notice, footer, author_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id
+          logo_url, about, contact, legal_notice, privacy_notice, footer, author_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id
       `, [siteId, language(input.language), boundedText(input.name, 160, 'Nom'), boundedText(input.shortName, 24, 'Nom court'),
         optional(input.tagline, text(200, 'Accroche')), optional(input.heroTitle, text(160, 'Titre d’accueil')),
         optional(input.heroText, text(1000, 'Texte d’accueil')), optional(input.heroImageUrl, value => https(value, 'Illustration')),
+        optional(input.logoUrl, value => https(value, 'Logo')),
         optional(input.about, long(20000, 'Présentation')), optional(input.contact, long(2000, 'Contacts')),
         optional(input.legalNotice, long(40000, 'Mentions légales')), optional(input.privacyNotice, long(40000, 'Confidentialité')),
         optional(input.footer, text(500, 'Pied de page')), actor]);

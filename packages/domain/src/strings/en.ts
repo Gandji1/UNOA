@@ -1306,6 +1306,8 @@ export const en: Record<keyof typeof fr, string> = {
   'site.close_signup': 'Close account creation',
   'site.open_signup': 'Open account creation',
   'site.texts': 'Published texts and versions',
+  'site.logo': 'Institution logo (https URL)',
+  'site.logo_help': 'Used as the browser icon and as the image shown in place of the link on social networks. A square image of at least 512 px is recommended. Without a logo, the platform mark is used.',
   'site.illustration': 'Illustration (HTTPS)',
   'site.text_versions': 'Versions of the texts',
   'site.short_name': 'Short name (brand)',

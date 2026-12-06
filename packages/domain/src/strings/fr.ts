@@ -1307,6 +1307,8 @@ export const fr = {
   'site.close_signup': 'Fermer la création de compte',
   'site.open_signup': 'Ouvrir la création de compte',
   'site.texts': 'Textes publiés et versions',
+  'site.logo': 'Logo de l’établissement (URL https)',
+  'site.logo_help': 'Sert d’icône dans le navigateur et d’image affichée à la place du lien sur les réseaux sociaux. Format carré d’au moins 512 px recommandé. Sans logo, la marque de la plateforme est utilisée.',
   'site.illustration': 'Illustration (HTTPS)',
   'site.text_versions': 'Versions des textes',
   'site.short_name': 'Nom court (marque)',
